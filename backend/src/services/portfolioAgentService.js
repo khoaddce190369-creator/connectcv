@@ -769,14 +769,14 @@ function expandMajorName(rawMajor) {
 
 function isPureConversationalQuery(rawCmd) {
   const s = rawCmd.trim();
-  if (/^(?:xin chào|chào bạn|chào bot|chào|hello|hi|hey|cảm ơn|thanks|thank you|ok|oke|tuyệt|hay quá)\b[!.?\s]*$/i.test(s)) {
+  const hasConcreteProfileData =
+    /(?:@|\b0\d{8,10}\b|https?:\/\/|(?:từng\s+làm|làm\s+việc|thực\s+tập|học\s+(?:tại|ở)|ngành|chuyên\s+ngành|vị\s+trí|chức\s+danh|kỹ\s+năng|biết\s+[A-Za-z0-9]|trường|đổi|sửa|xóa|bỏ|thêm)\s*[:\s]+\S)/i.test(s);
+  if (/^(?:xin chào|chào bạn|chào bot|chào|hello|hi|hey|cảm ơn|thanks|thank you|ok|oke|tuyệt|hay quá|ổn rồi|được rồi)\b/i.test(s) && s.length < 80 && !hasConcreteProfileData) {
     return true;
   }
   const hasQuestionIntent =
     /(?:\?$|chứ\??$|không\??$|được không|làm sao|như thế nào|thế nào|những gì|gì nữa|làm được gì|giúp được gì|hướng dẫn|tư vấn|bắt đầu)/i.test(s) ||
     /^(?:bạn\s+(?:có\s+thể|làm\s+được|giúp\s+được|biết\s+làm)|cho\s+(?:tôi|mình)\s+hỏi)/i.test(s);
-  const hasConcreteProfileData =
-    /(?:@|\b0\d{8,10}\b|https?:\/\/|(?:từng\s+làm|làm\s+việc|thực\s+tập|học\s+(?:tại|ở)|ngành|chuyên\s+ngành|vị\s+trí|chức\s+danh|kỹ\s+năng|biết\s+[A-Za-z0-9]|trường)\s*[:\s]+\S)/i.test(s);
   return hasQuestionIntent && !hasConcreteProfileData;
 }
 
@@ -912,27 +912,84 @@ function tryBuildStructuredPortfolioPatch(rawCmd, currentPortfolio = {}) {
   };
 }
 
+function answerConversationalPortfolioFallback(cmd, currentPortfolio = {}) {
+  const s = cmd.trim();
+  const prof = currentPortfolio?.profile || {};
+  const exps = Array.isArray(currentPortfolio?.experiences) ? currentPortfolio.experiences : [];
+  const edus = Array.isArray(currentPortfolio?.educations) ? currentPortfolio.educations : [];
+  const projs = Array.isArray(currentPortfolio?.projects) ? currentPortfolio.projects : [];
+  const skills = Array.isArray(prof.skills) ? prof.skills : [];
+
+  if (/^(?:cảm ơn|thanks|thank you|ok|oke|tuyệt|hay quá|ổn rồi|được rồi)\b/i.test(s)) {
+    return 'Không có gì nhé! Nếu bạn muốn bổ sung thêm dự án, sửa kinh nghiệm hay đổi mẫu giao diện khác, cứ nhắn tự nhiên cho mình nha.';
+  }
+
+  if (/(?:đánh giá|nhận xét|thiếu gì|ổn chưa|cần thêm gì|review|kiểm tra)/i.test(s)) {
+    const missing = [];
+    if (!prof.role || /ứng viên\s*\/\s*chuyên viên/i.test(prof.role)) missing.push('Chức danh chuyên môn');
+    if (!prof.bio) missing.push('Giới thiệu bản thân (Bio)');
+    if (exps.length === 0) missing.push('Kinh nghiệm làm việc (VD: "Từng làm Dev ở FPT")');
+    if (edus.length === 0) missing.push('Học vấn / Ngành học (VD: "Ngành ATTT ở ĐH FPT")');
+    if (skills.length === 0) missing.push('Kỹ năng (VD: "Biết Python, Docker")');
+    if (projs.length === 0) missing.push('Dự án tiêu biểu (dán link GitHub repo để tôi tự tạo)');
+
+    if (missing.length === 0) {
+      return `Portfolio của ${prof.name || 'bạn'} hiện khá đầy đủ rồi (${exps.length} kinh nghiệm, ${edus.length} học vấn, ${skills.length} kỹ năng, ${projs.length} dự án)! Bạn có muốn mình trau chuốt lại Bio hay thử chuyển sang mẫu giao diện khác (Read.cv, Bento.me, Notion...) không?`;
+    }
+    return `Mình xem qua Portfolio của ${prof.name || 'bạn'} thì thấy bạn nên bổ sung thêm:\n• ${missing.join('\n• ')}\nBạn cứ nhắn từng ý ngắn cho mình sửa giúp ngay nhé!`;
+  }
+
+  return 'Chắc chắn rồi! Bạn cứ trò chuyện tự nhiên từng ý nhỏ, mình sẽ chỉnh thẳng lên Portfolio giúp bạn:\n• Ngành học / Trường: VD "Ngành ATTT" hoặc "Học tại ĐH FPT"\n• Kinh nghiệm: VD "Từng làm Security Intern ở FPT"\n• Kỹ năng: VD "Biết Python, Linux, Docker"\n• Dự án: Dán link GitHub repo hoặc tải file CV (PDF/DOCX)\n• Sửa / Xóa mục: VD "Sửa bio thành...", "Xóa kỹ năng PHP", "Đổi mẫu sang Bento.me"';
+}
+
 function buildDeterministicCommandResponse(cmd, currentPortfolio = {}) {
   const prof = currentPortfolio?.profile || {};
   const exps = Array.isArray(currentPortfolio?.experiences) ? currentPortfolio.experiences : [];
   const projs = Array.isArray(currentPortfolio?.projects) ? currentPortfolio.projects : [];
   const existingSkills = Array.isArray(prof.skills) ? prof.skills : [];
 
-  // 1. Conversational greeting / question (NEVER fake-edit Portfolio!)
-  if (isPureConversationalQuery(cmd)) {
+  // 1. Conversational greeting / question / review / ack (NEVER fake-edit Portfolio!)
+  if (isPureConversationalQuery(cmd) || /(?:đánh giá|nhận xét|thiếu gì|ổn chưa|review)/i.test(cmd)) {
     return {
-      reply: 'Chắc chắn rồi! Tôi là AI Agent Portfolio — bạn cứ trò chuyện tự nhiên theo từng ý nhỏ, tôi sẽ cập nhật thẳng lên Portfolio cho bạn:\n• Ngành học / Trường: VD "Ngành ATTT" hoặc "Học tại ĐH FPT"\n• Kinh nghiệm: VD "Từng làm Security Intern ở FPT"\n• Kỹ năng: VD "Biết Python, Linux, Docker"\n• Dự án: Dán thẳng link GitHub repo hoặc tải file CV (PDF/DOCX)\n• Giao diện: VD "Đổi mẫu sang Bento.me" hoặc "Sửa Bio"',
+      reply: answerConversationalPortfolioFallback(cmd, currentPortfolio),
       patch: {},
       appliedSections: [],
       usedAi: false
     };
   }
 
-  // 2. Structured creation / natural fact updates ("Tạo portfolio...", "Ngành ATTT", "Từng làm việc ở FPT", "Biết Python...")
+  // 2. Direct Bio / About edit ("đổi bio thành ...", "sửa phần giới thiệu thành ...")
+  const directBioM = cmd.match(/(?:đổi|sửa|viết|cập nhật|thay)\s+(?:phần\s+)?(?:giới thiệu(?:\s+bản thân)?|bio|mô tả bản thân)\s*(?:thành|sang|là|:)\s*([^\n]{5,500})$/i);
+  if (directBioM && directBioM[1]) {
+    const newBio = cleanText(directBioM[1], 500);
+    return {
+      reply: 'Đã cập nhật phần Giới thiệu bản thân (Bio) trên Portfolio cho bạn.',
+      patch: { profile: { bio: newBio } },
+      appliedSections: ['profile'],
+      usedAi: false
+    };
+  }
+
+  // 3. Remove skill ("xóa kỹ năng PHP", "bỏ Docker")
+  const rmSkillM = cmd.match(/^(?:xóa|bỏ|gỡ)\s+(?:kỹ năng|skills?)?\s*([^\n,;!?]{1,50})$/i);
+  if (rmSkillM && rmSkillM[1] && !/\b(?:kinh nghiệm|dự án|học vấn)\b/i.test(rmSkillM[1])) {
+    const target = rmSkillM[1].trim().toLowerCase();
+    const filtered = existingSkills.filter(s => String(s || '').toLowerCase() !== target);
+    if (filtered.length < existingSkills.length) {
+      return {
+        reply: `Đã gỡ kỹ năng "${rmSkillM[1].trim()}" khỏi Portfolio.`,
+        patch: { skills: filtered },
+        appliedSections: ['skills'],
+        usedAi: false
+      };
+    }
+  }
+
+  // 4. Structured creation / natural fact updates ("Tạo portfolio...", "Ngành ATTT", "Từng làm việc ở FPT", "Biết Python...")
   const structuredRes = tryBuildStructuredPortfolioPatch(cmd, currentPortfolio);
   if (structuredRes) return structuredRes;
 
-  // 3. Explicit skill add: "thêm kỹ năng React, Node.js, Docker"
+  // 5. Explicit skill add: "thêm kỹ năng React, Node.js, Docker"
   const addSkillMatch = cmd.match(/(?:thêm|bổ sung|cập nhật)\s+(?:các\s+)?(?:kỹ năng|skills?)\s*(?::|gồm|là|thành)?\s*(.+)$/i);
   if (addSkillMatch && addSkillMatch[1]) {
     const incoming = addSkillMatch[1]
@@ -950,8 +1007,8 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}) {
     }
   }
 
-  // 4. Explicit role update
-  const roleMatch = cmd.match(/(?:đổi|sửa|cập nhật)\s+(?:chức danh|vị trí|role|title)\s*(?:thành|là|:)\s*(.+)$/i);
+  // 6. Explicit role / location / name update
+  const roleMatch = cmd.match(/(?:đổi|sửa|cập nhật)\s+(?:phần\s+)?(?:chức danh|vị trí|role|title)\s*(?:thành|là|:)\s*(.+)$/i);
   if (roleMatch && roleMatch[1]) {
     const newRole = cleanText(roleMatch[1], 100);
     if (newRole) {
@@ -964,8 +1021,7 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}) {
     }
   }
 
-  // 5. Explicit location update
-  const locMatch = cmd.match(/(?:đổi|sửa|cập nhật)\s+(?:địa điểm|thành phố|location|nơi ở)\s*(?:thành|là|:)\s*(.+)$/i);
+  const locMatch = cmd.match(/(?:đổi|sửa|cập nhật)\s+(?:phần\s+)?(?:địa điểm|thành phố|location|nơi ở)\s*(?:thành|là|:)\s*(.+)$/i);
   if (locMatch && locMatch[1]) {
     const newLoc = cleanText(locMatch[1], 120);
     if (newLoc) {
@@ -978,8 +1034,7 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}) {
     }
   }
 
-  // 6. Explicit name update
-  const nameMatch = cmd.match(/(?:đổi|sửa|cập nhật)\s+(?:họ tên|tên|họ và tên)\s*(?:thành|là|:)\s*(.+)$/i);
+  const nameMatch = cmd.match(/(?:đổi|sửa|cập nhật)\s+(?:phần\s+)?(?:họ tên|tên|họ và tên)\s*(?:thành|là|:)\s*(.+)$/i);
   if (nameMatch && nameMatch[1]) {
     const newName = cleanText(nameMatch[1], 80);
     if (newName) {
@@ -992,7 +1047,7 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}) {
     }
   }
 
-  // 7. ONLY polish Bio when user explicitly asks to optimize/write Bio or summary!
+  // 7. Explicit Bio polish
   if (/(?:tối ưu|viết(?:\s+lại)?|làm mới|cải thiện|polish|rewrite)\b.*\b(?:bio|giới thiệu|tóm tắt|summary)\b|\b(?:tối ưu bio|viết bio)\b/i.test(cmd)) {
     const tagSkills = projs.flatMap(p => Array.isArray(p.tags) ? p.tags : []);
     const mergedSkills = Array.from(new Set([...existingSkills, ...tagSkills].map(s => cleanText(s, 60)).filter(Boolean))).slice(0, 20);
@@ -1110,12 +1165,7 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
     };
   }
 
-  // 4. Handle pure conversational questions cleanly & deterministically
-  if (isPureConversationalQuery(cmd)) {
-    return buildDeterministicCommandResponse(cmd, currentPortfolio);
-  }
-
-  // 5. Offline / zero-key deterministic mode
+  // 4. Offline / zero-key deterministic mode (handles both conversational chat and direct edits!)
   if (!callGeminiJSON || (keyManager && keyManager.keys.length === 0)) {
     return buildDeterministicCommandResponse(cmd, currentPortfolio);
   }
