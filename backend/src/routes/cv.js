@@ -665,7 +665,7 @@ router.get('/templates', (req, res) => {
         badge: '100% ATS',
         category: 'ats',
         description: 'Bố cục 1 cột tối giản chuẩn Jake\'s Resume, tối ưu máy quét ATS.',
-        imageUrl: 'assets/templates/preview_ats-standard.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_ats-standard.png?v=20261201v8',
         style: 'Chuẩn ATS 1 Cột',
         atsCompliant: true
       },
@@ -676,7 +676,7 @@ router.get('/templates', (req, res) => {
         badge: 'Phổ biến nhất',
         category: 'modern',
         description: 'Ảnh tròn viền nổi bật, chia cột thời gian và kinh nghiệm mạch lạc.',
-        imageUrl: 'assets/templates/preview_topcv-modern.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_topcv-modern.png?v=20261201v8',
         style: 'Hiện Đại',
         atsCompliant: true
       },
@@ -687,7 +687,7 @@ router.get('/templates', (req, res) => {
         badge: 'Quản lý & Senior',
         category: 'professional',
         description: 'Ảnh tròn viền xanh rêu hiện đại, thẻ liên hệ nổi bật và đề mục thanh dọc tinh tế.',
-        imageUrl: 'assets/templates/preview_executive-pro.png?v=20261201v7',
+        imageUrl: 'assets/templates/preview_executive-pro.png?v=20261201v8',
         style: 'Chuyên Nghiệp',
         atsCompliant: true
       },
@@ -709,7 +709,7 @@ router.get('/templates', (req, res) => {
         badge: 'Thanh lịch',
         category: 'modern',
         description: 'Khung ảnh thẻ viền mảnh kết hợp dải tiêu đề màu nhẹ nhàng chuẩn TopCV.',
-        imageUrl: 'assets/templates/preview_minimalist-clean.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_minimalist-clean.png?v=20261201v8',
         style: 'Thanh Nhã',
         atsCompliant: true
       },
@@ -720,7 +720,7 @@ router.get('/templates', (req, res) => {
         badge: 'Chuẩn Harvard',
         category: 'academic',
         description: 'Font Serif cổ điển trang trọng cho học thuật, nghiên cứu và tài chính.',
-        imageUrl: 'assets/templates/preview_academic-harvard.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_academic-harvard.png?v=20261201v8',
         style: 'Học Thuật',
         atsCompliant: true
       },
@@ -731,7 +731,7 @@ router.get('/templates', (req, res) => {
         badge: 'Tinh tế',
         category: 'modern',
         description: 'Sidebar màu dịu mắt bên trái kết hợp cột nội dung rộng rãi bên phải.',
-        imageUrl: 'assets/templates/preview_corporate-business.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_corporate-business.png?v=20261201v8',
         style: 'Hiện Đại 2 Cột',
         atsCompliant: true
       },
@@ -742,7 +742,7 @@ router.get('/templates', (req, res) => {
         badge: 'Ấn tượng',
         category: 'creative',
         description: 'Góc bo mềm mại ôm ảnh đại diện cùng tông màu ấm nổi bật cá tính.',
-        imageUrl: 'assets/templates/preview_creative-accent.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_creative-accent.png?v=20261201v8',
         style: 'Sáng Tạo',
         atsCompliant: true
       },
@@ -753,7 +753,7 @@ router.get('/templates', (req, res) => {
         badge: 'Fresher',
         category: 'modern',
         description: 'Nhãn tiêu đề bo tròn trẻ trung kèm thẻ kinh nghiệm theo dòng thời gian.',
-        imageUrl: 'assets/templates/preview_fresh-graduate.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_fresh-graduate.png?v=20261201v8',
         style: 'Fresher',
         atsCompliant: true
       },
@@ -764,7 +764,7 @@ router.get('/templates', (req, res) => {
         badge: '1 Trang Gọn',
         category: 'ats',
         description: 'Sidebar tối màu toàn trang kết hợp huy hiệu tròn đánh dấu từng mục.',
-        imageUrl: 'assets/templates/preview_compact-one-page.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_compact-one-page.png?v=20261201v8',
         style: '1 Trang Gọn',
         atsCompliant: true
       },
@@ -775,7 +775,7 @@ router.get('/templates', (req, res) => {
         badge: 'Nổi bật',
         category: 'creative',
         description: 'Dải 3 cột thông tin – học vấn – kỹ năng kẹp viền đỏ đô tinh tế.',
-        imageUrl: 'assets/templates/preview_elegant-sidebar.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_elegant-sidebar.png?v=20261201v8',
         style: 'Thanh Lịch',
         atsCompliant: true
       },
@@ -786,7 +786,7 @@ router.get('/templates', (req, res) => {
         badge: 'Tương phản',
         category: 'professional',
         description: 'Thanh tiêu đề đen tương phản mạnh kết hợp trục timeline dọc rõ nét.',
-        imageUrl: 'assets/templates/preview_bold-modern.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_bold-modern.png?v=20261201v8',
         style: 'Tương Phản',
         atsCompliant: true
       }
