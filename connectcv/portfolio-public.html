@@ -240,6 +240,42 @@
         </button>
       </div>
 
+      <!-- AI AGENT ASSISTANT & CV SYNC BAR -->
+      <div class="p-3.5 rounded-xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/30 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"/></svg>
+            </span>
+            <div>
+              <span class="font-bold text-neutral-900 dark:text-white text-xs block">Portfolio AI Agent</span>
+              <span class="text-[10px] text-neutral-500 dark:text-neutral-400">Tự động lấy từ CV hoặc dán link GitHub Repo để điền Portfolio</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input id="inpCvFileImport" type="file" accept=".pdf,.docx,.txt,.json,.md" class="hidden" onchange="handleCvFileImport(this)" />
+            <button type="button" onclick="importFromSavedCv(['profile','experience','education','skills','projects'])" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-800 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-semibold text-[11px] inline-flex items-center gap-1 hover:bg-blue-50 dark:hover:bg-neutral-700 transition-colors cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+              <span>Lấy toàn bộ từ CV</span>
+            </button>
+            <button type="button" onclick="document.getElementById('inpCvFileImport').click()" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 font-semibold text-[11px] inline-flex items-center gap-1 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+              <span>Tải file CV (PDF/DOCX)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="inpPortfolioAgentCmd" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();runPortfolioAgentCommand();}" placeholder="VD: Dán link GitHub repo để tự tạo dự án, hoặc 'Viết lại Bio chuyên nghiệp hơn'..." class="flex-1 h-9 px-3 bg-white dark:bg-neutral-900 border border-blue-200/80 dark:border-neutral-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+          <button id="btnRunPortfolioAgent" type="button" onclick="runPortfolioAgentCommand()" class="px-3.5 h-9 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
+            <span>Chạy Agent</span>
+          </button>
+        </div>
+
+        <p id="portfolioAgentStatus" class="hidden text-[11px] font-medium text-blue-800 dark:text-blue-300 bg-white/80 dark:bg-neutral-900/80 px-3 py-1.5 rounded-lg border border-blue-200/60 dark:border-blue-800/60"></p>
+      </div>
+
       <!-- Navigation Tabs Inside Modal (1 dòng gọn gàng + SVG icon) -->
       <div class="flex items-center gap-1.5 border-b border-neutral-100 dark:border-neutral-800 pb-2.5 text-xs font-medium overflow-x-auto">
         <button onclick="switchCustomTab('profile')" id="custTabBtn-profile" class="px-3 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer">
@@ -266,6 +302,13 @@
 
       <!-- TAB 1: THÔNG TIN CÁ NHÂN & MẠNG XÃ HỘI -->
       <div id="custTab-profile" class="space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">Điền thủ công hoặc lấy nhanh từ CV đã tạo trên ConnectCV</span>
+          <button type="button" onclick="importFromSavedCv(['profile'])" class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 font-semibold text-[11px] inline-flex items-center gap-1 hover:bg-blue-100 transition-colors cursor-pointer shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+            <span>Lấy thông tin từ CV</span>
+          </button>
+        </div>
         <!-- Upload Ảnh Đại Diện từ máy tính + Bộ Avatar Mẫu -->
         <div class="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-700/80 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -390,38 +433,76 @@
 
       <!-- TAB 2: KINH NGHIỆM -->
       <div id="custTab-experience" class="hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <span class="font-medium text-neutral-500">Danh sách kinh nghiệm:</span>
-          <button type="button" onclick="addExperienceRow()" class="px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 text-neutral-800 dark:text-white font-semibold text-xs flex items-center gap-1 cursor-pointer">
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-            <span>Thêm Mục Mới</span>
-          </button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-medium text-neutral-500">Danh sách kinh nghiệm làm việc:</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="importFromSavedCv(['experience'])" class="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 font-semibold text-xs inline-flex items-center gap-1 hover:bg-blue-100 transition-colors cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+              <span>Lấy từ CV</span>
+            </button>
+            <button type="button" onclick="addExperienceRow()" class="px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 text-neutral-800 dark:text-white font-semibold text-xs flex items-center gap-1 cursor-pointer">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              <span>Thêm Mục Mới</span>
+            </button>
+          </div>
         </div>
         <div id="custExpList" class="space-y-3"></div>
       </div>
 
       <!-- TAB 3: HỌC VẤN -->
       <div id="custTab-education" class="hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <span class="font-medium text-neutral-500">Danh sách học vấn &amp; trường:</span>
-          <button type="button" onclick="addEducationRow()" class="px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 text-neutral-800 dark:text-white font-semibold text-xs flex items-center gap-1 cursor-pointer">
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-            <span>Thêm Trường Mới</span>
-          </button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-medium text-neutral-500">Danh sách học vấn &amp; bằng cấp:</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="importFromSavedCv(['education'])" class="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 font-semibold text-xs inline-flex items-center gap-1 hover:bg-blue-100 transition-colors cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+              <span>Lấy từ CV</span>
+            </button>
+            <button type="button" onclick="addEducationRow()" class="px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 text-neutral-800 dark:text-white font-semibold text-xs flex items-center gap-1 cursor-pointer">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              <span>Thêm Trường Mới</span>
+            </button>
+          </div>
         </div>
         <div id="custEduList" class="space-y-3"></div>
       </div>
 
       <!-- TAB 4: KỸ NĂNG -->
       <div id="custTab-skills" class="hidden space-y-3">
-        <label class="block font-medium text-neutral-700 dark:text-neutral-300">
-          Kỹ Năng &amp; Công Nghệ (Cách nhau bởi dấu phẩy):
-        </label>
-        <textarea id="inpCustSkills" rows="4" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white leading-relaxed font-mono" placeholder="TypeScript, Next.js, React, Tailwind CSS, FastAPI, PostgreSQL, Docker"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="font-medium text-neutral-700 dark:text-neutral-300">
+            Kỹ năng &amp; Công nghệ (cách nhau bởi dấu phẩy)
+          </label>
+          <button type="button" onclick="importFromSavedCv(['skills'])" class="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 font-semibold text-xs inline-flex items-center gap-1 hover:bg-blue-100 transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+            <span>Lấy từ CV</span>
+          </button>
+        </div>
+        <textarea id="inpCustSkills" rows="4" class="w-full px-3 py-2.5 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 leading-relaxed font-mono" placeholder="TypeScript, Next.js, React, Tailwind CSS, FastAPI, PostgreSQL, Docker"></textarea>
       </div>
 
       <!-- TAB 5: DỰ ÁN -->
       <div id="custTab-projects" class="hidden space-y-4">
+        <!-- AI GitHub Repo Auto-Fill Card -->
+        <div class="p-3.5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/30 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-neutral-800 dark:text-white fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+              <span class="font-bold text-xs text-neutral-900 dark:text-white">AI Tự Điền Dự Án Từ GitHub Repo</span>
+            </div>
+            <button type="button" onclick="importFromSavedCv(['projects'])" class="px-2.5 py-1 rounded-lg bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-blue-700 dark:text-blue-300 font-semibold text-[11px] inline-flex items-center gap-1 hover:bg-blue-50 transition-colors cursor-pointer">
+              <span>Lấy dự án từ CV</span>
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input id="inpRepoUrlAgent" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();autoFillProjectFromGitHub();}" placeholder="Dán link repo (VD: https://github.com/vercel/next.js)" class="flex-1 h-9 px-3 bg-white dark:bg-neutral-900 border border-indigo-200/80 dark:border-neutral-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            <button id="btnGitHubAgentFill" type="button" onclick="autoFillProjectFromGitHub()" class="px-3.5 h-9 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-bold text-xs inline-flex items-center gap-1.5 shrink-0 hover:opacity-90 transition-opacity cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+              <span>AI Tự Điền</span>
+            </button>
+          </div>
+        </div>
+
         <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 space-y-3">
           <span class="font-semibold text-neutral-900 dark:text-white block">Thêm dự án mới</span>
           <input id="inpNewPTitle" type="text" placeholder="Tiêu đề dự án (*)" class="w-full h-9 px-3 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
@@ -2323,6 +2404,7 @@
       renderCustExpList();
       renderCustEduList();
       renderCustProjList();
+      setPortfolioAgentStatus('');
 
       switchCustomTab(tab);
       document.getElementById('modalCustomizer').classList.remove('hidden');
@@ -2439,11 +2521,354 @@
       selectAvatarPreset(SAMPLE_AVATARS[sampleAvtIdx]);
     }
 
+    // --- PORTFOLIO AI AGENT & CV SYNC ---
+    function setPortfolioAgentStatus(msg, isError = false) {
+      const el = document.getElementById('portfolioAgentStatus');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.className = isError
+        ? 'text-[11px] font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800'
+        : 'text-[11px] font-medium text-blue-800 dark:text-blue-300 bg-white/90 dark:bg-neutral-900/90 px-3 py-1.5 rounded-lg border border-blue-200/70 dark:border-blue-800/70';
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function isUntouchedSampleBuilderCv(parsed) {
+      if (!parsed || typeof parsed !== 'object') return false;
+      return (
+        parsed.id === 'connectcv-sample-01' &&
+        parsed.profile?.email === 'nguyenvanan.sales@gmail.com' &&
+        parsed.experience?.[0]?.company === 'CÔNG TY CP TẬP ĐOÀN CÔNG NGHỆ NEXTTECH'
+      );
+    }
+
+    function getStoredCvPayload() {
+      try {
+        const builderRaw = localStorage.getItem('connectcv_builder_cv_data');
+        if (builderRaw) {
+          const parsed = JSON.parse(builderRaw);
+          if (parsed && typeof parsed === 'object' && !isUntouchedSampleBuilderCv(parsed) && (parsed.profile || parsed.experience || parsed.education || parsed.skills)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      try {
+        const savedRaw = localStorage.getItem('connectcv_saved_cv');
+        if (savedRaw) {
+          const parsed = JSON.parse(savedRaw);
+          if (parsed && typeof parsed === 'object' && (parsed.fullName || parsed.jobTitle || parsed.summary || parsed.expHtml || parsed.skillsHtml)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function getCurrentPortfolioSnapshot() {
+      const rawSkills = document.getElementById('inpCustSkills')?.value || '';
+      const skills = rawSkills.split(',').map(s => s.trim()).filter(Boolean);
+      return {
+        profile: {
+          name: document.getElementById('inpCustName')?.value.trim() || currentProfile?.name || '',
+          role: document.getElementById('inpCustRole')?.value.trim() || currentProfile?.role || '',
+          location: document.getElementById('inpCustLocation')?.value.trim() || currentProfile?.location || '',
+          bio: document.getElementById('inpCustBio')?.value.trim() || currentProfile?.bio || '',
+          skills
+        },
+        experiences: currentExperiences,
+        educations: currentEducations,
+        projects: currentProjects
+      };
+    }
+
+    function applyExtractedPortfolioData(extracted, sections = ['profile', 'experience', 'education', 'skills', 'projects']) {
+      if (!extracted) return [];
+      const set = new Set(sections);
+      const applied = [];
+
+      if (set.has('profile') && extracted.profile) {
+        const p = extracted.profile;
+        const soc = p.socials || {};
+        if (p.name) document.getElementById('inpCustName').value = p.name;
+        if (p.role) document.getElementById('inpCustRole').value = p.role;
+        if (p.location) document.getElementById('inpCustLocation').value = p.location;
+        if (p.bio) document.getElementById('inpCustBio').value = p.bio;
+        if (p.email) document.getElementById('inpCustEmail').value = p.email;
+        if (p.phone) document.getElementById('inpCustPhone').value = p.phone;
+        if (p.githubUsername) document.getElementById('inpCustGithub').value = p.githubUsername;
+        if (soc.linkedin) document.getElementById('inpCustLinkedin').value = soc.linkedin;
+        if (soc.blog) document.getElementById('inpCustBlog').value = soc.blog;
+        if (p.avatar && !p.avatar.includes('default-cv-avatar')) {
+          document.getElementById('inpCustAvatar').value = p.avatar;
+          const avtPrev = document.getElementById('custAvatarPreview');
+          if (avtPrev) avtPrev.src = p.avatar;
+          renderAvatarPresetStrip();
+        }
+        applied.push('Thông tin');
+      }
+
+      if (set.has('experience') && Array.isArray(extracted.experiences) && extracted.experiences.length > 0) {
+        currentExperiences = extracted.experiences.map(e => ({ ...e }));
+        renderCustExpList();
+        applied.push(`Kinh nghiệm (${currentExperiences.length})`);
+      }
+
+      if (set.has('education') && Array.isArray(extracted.educations) && extracted.educations.length > 0) {
+        currentEducations = extracted.educations.map(ed => ({ ...ed }));
+        renderCustEduList();
+        applied.push(`Học vấn (${currentEducations.length})`);
+      }
+
+      if (set.has('skills') && Array.isArray(extracted.skills) && extracted.skills.length > 0) {
+        document.getElementById('inpCustSkills').value = extracted.skills.join(', ');
+        applied.push(`Kỹ năng (${extracted.skills.length})`);
+      }
+
+      if (set.has('projects') && Array.isArray(extracted.projects) && extracted.projects.length > 0) {
+        const existingTitles = new Set(currentProjects.map(x => String(x.title || '').toLowerCase().trim()));
+        let addedCount = 0;
+        extracted.projects.forEach(pr => {
+          if (!existingTitles.has(String(pr.title || '').toLowerCase().trim())) {
+            currentProjects.push({ ...pr });
+            addedCount++;
+          }
+        });
+        if (addedCount > 0) {
+          renderCustProjList();
+          applied.push(`Dự án (+${addedCount})`);
+        }
+      }
+
+      return applied;
+    }
+
+    async function importFromSavedCv(sections = ['profile', 'experience', 'education', 'skills', 'projects']) {
+      const cvData = getStoredCvPayload();
+      if (!cvData) {
+        setPortfolioAgentStatus('Chưa có dữ liệu CV đã lưu trong trình duyệt. Hãy tạo CV ở mục Tạo CV hoặc bấm "Tải file CV (PDF/DOCX)" để đọc file CV từ máy.', true);
+        showToast('Chưa tìm thấy CV đã lưu — hãy tải file CV từ máy!');
+        return;
+      }
+
+      setPortfolioAgentStatus('AI Agent đang trích xuất và chuẩn hóa dữ liệu từ CV...');
+      try {
+        const token = localStorage.getItem('jwtToken');
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch('/api/portfolios/ai-agent/from-cv', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            cvData,
+            useAi: sections.includes('profile')
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Không thể đọc dữ liệu CV.');
+        }
+
+        const applied = applyExtractedPortfolioData(data.extracted, sections);
+        if (applied.length === 0) {
+          setPortfolioAgentStatus('CV hiện tại chưa có mục phù hợp để lấy cho phần này.', true);
+          return;
+        }
+        const msg = `Đã lấy từ CV: ${applied.join(', ')}. Bấm "Lưu Toàn Bộ Hồ Sơ" để áp dụng ra link công khai.`;
+        setPortfolioAgentStatus(msg);
+        showToast(`Đã đồng bộ ${applied.join(', ')} từ CV!`);
+      } catch (err) {
+        setPortfolioAgentStatus(err.message || 'Lỗi khi lấy dữ liệu từ CV.', true);
+        showToast(err.message || 'Lỗi khi lấy dữ liệu từ CV.');
+      }
+    }
+
+    async function handleCvFileImport(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      setPortfolioAgentStatus(`AI Agent đang đọc file CV "${file.name}"...`);
+
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Không thể đọc file CV.'));
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.readAsDataURL(file);
+        });
+
+        const token = localStorage.getItem('jwtToken');
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch('/api/portfolios/ai-agent/from-cv', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            fileBase64: base64,
+            fileMimeType: file.type,
+            fileName: file.name,
+            useAi: true
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Không thể trích xuất nội dung file CV.');
+        }
+
+        const applied = applyExtractedPortfolioData(data.extracted, ['profile', 'experience', 'education', 'skills', 'projects']);
+        const msg = applied.length > 0
+          ? `Đã trích xuất từ "${file.name}": ${applied.join(', ')}. Bấm "Lưu Toàn Bộ Hồ Sơ" để lưu.`
+          : `Đã đọc "${file.name}" nhưng chưa tìm thấy trường phù hợp.`;
+        setPortfolioAgentStatus(msg, applied.length === 0);
+        showToast(applied.length > 0 ? 'AI đã trích xuất CV vào Portfolio!' : 'Chưa trích xuất được mục nào từ CV.');
+      } catch (err) {
+        setPortfolioAgentStatus(err.message || 'Không thể đọc file CV này.', true);
+        showToast(err.message || 'Lỗi đọc file CV.');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    function setNewProjectCoverPreview(url, labelText) {
+      document.getElementById('inpNewPImage').value = url || '';
+      const thumb = document.getElementById('newPImageThumbWrap');
+      const label = document.getElementById('newPImageLabel');
+      if (thumb) {
+        thumb.innerHTML = url
+          ? `<img src="${escHtml(url)}" alt="Cover" class="w-full h-full object-cover" />`
+          : '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>';
+      }
+      if (label) label.textContent = labelText || 'Chọn ảnh bìa dự án từ máy tính (*)';
+    }
+
+    async function autoFillProjectFromGitHub() {
+      const repoInput = document.getElementById('inpRepoUrlAgent');
+      const btn = document.getElementById('btnGitHubAgentFill');
+      const repoUrl = repoInput?.value.trim() || '';
+      if (!repoUrl) {
+        showToast('Vui lòng dán link GitHub repository.');
+        repoInput?.focus();
+        return;
+      }
+
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Đang phân tích...</span>';
+      }
+      setPortfolioAgentStatus(`AI Agent đang đọc repository ${repoUrl}...`);
+
+      try {
+        const token = localStorage.getItem('jwtToken');
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch('/api/portfolios/ai-agent/from-github', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ repoUrl })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.project) {
+          throw new Error(data.message || 'Không thể phân tích repository.');
+        }
+
+        const pr = data.project;
+        document.getElementById('inpNewPTitle').value = pr.title || '';
+        document.getElementById('inpNewPDemo').value = pr.demoUrl || '';
+        document.getElementById('inpNewPGithub').value = pr.githubUrl || '';
+        document.getElementById('inpNewPTags').value = Array.isArray(pr.tags) ? pr.tags.join(', ') : '';
+        document.getElementById('inpNewPDesc').value = pr.description || '';
+        setNewProjectCoverPreview(pr.image || '/assets/default-project-cover.svg', `Ảnh tự động từ ${data.meta?.fullName || 'GitHub'} (có thể tải ảnh khác)`);
+
+        setPortfolioAgentStatus(`AI đã điền xong thông tin dự án từ ${data.meta?.fullName || 'GitHub'}! Kiểm tra lại và bấm "Thêm vào danh sách".`);
+        showToast('AI đã tự điền dự án từ GitHub!');
+      } catch (err) {
+        setPortfolioAgentStatus(err.message || 'Lỗi phân tích GitHub repo.', true);
+        showToast(err.message || 'Không thể lấy thông tin repo GitHub.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
+    }
+
+    async function runPortfolioAgentCommand() {
+      const cmdInput = document.getElementById('inpPortfolioAgentCmd');
+      const btn = document.getElementById('btnRunPortfolioAgent');
+      const instruction = cmdInput?.value.trim() || '';
+      if (!instruction) {
+        showToast('Hãy nhập yêu cầu hoặc dán link GitHub repo cho AI Agent.');
+        cmdInput?.focus();
+        return;
+      }
+
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Đang xử lý...</span>';
+      }
+      setPortfolioAgentStatus('Portfolio AI Agent đang thực hiện yêu cầu...');
+
+      try {
+        const token = localStorage.getItem('jwtToken');
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch('/api/portfolios/ai-agent/command', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            instruction,
+            currentPortfolio: getCurrentPortfolioSnapshot(),
+            cvData: getStoredCvPayload()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'AI Agent chưa thể xử lý yêu cầu.');
+        }
+
+        const patch = data.patch || {};
+        if (patch.addProject) {
+          currentProjects.unshift(patch.addProject);
+          renderCustProjList();
+          switchCustomTab('projects');
+        }
+        applyExtractedPortfolioData({
+          profile: patch.profile,
+          experiences: patch.experiences,
+          educations: patch.educations,
+          skills: patch.skills,
+          projects: patch.projects
+        }, ['profile', 'experience', 'education', 'skills', 'projects']);
+
+        setPortfolioAgentStatus(data.reply || 'Đã cập nhật xong!', Boolean(data.needsCvFile));
+        if (!data.needsCvFile) {
+          cmdInput.value = '';
+          showToast('AI Agent đã cập nhật Portfolio!');
+        }
+      } catch (err) {
+        setPortfolioAgentStatus(err.message || 'Lỗi kết nối Portfolio AI Agent.', true);
+        showToast(err.message || 'AI Agent gặp lỗi khi xử lý.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
+    }
+
     // Experience CRUD in Modal
     function renderCustExpList() {
       const container = document.getElementById('custExpList');
       if (currentExperiences.length === 0) {
-        container.innerHTML = '<p class="text-xs text-neutral-400">Chưa có mục nào. Hãy bấm "Thêm Mục Mới" phía trên.</p>';
+        container.innerHTML = '<p class="text-xs text-neutral-400">Chưa có mục nào. Hãy bấm "Lấy từ CV" hoặc "Thêm Mục Mới" phía trên.</p>';
         return;
       }
       container.innerHTML = currentExperiences.map((exp, idx) => `
@@ -2453,11 +2878,11 @@
             <button type="button" onclick="removeExperienceRow(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-semibold cursor-pointer">Xóa</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <input type="text" value="${exp.title}" oninput="currentExperiences[${idx}].title = this.value" placeholder="Vị trí (VD: Fullstack Developer)" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
-            <input type="text" value="${exp.company}" oninput="currentExperiences[${idx}].company = this.value" placeholder="Tên công ty" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
+            <input type="text" value="${escHtml(exp.title || '')}" oninput="currentExperiences[${idx}].title = this.value" placeholder="Vị trí (VD: Fullstack Developer)" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
+            <input type="text" value="${escHtml(exp.company || '')}" oninput="currentExperiences[${idx}].company = this.value" placeholder="Tên công ty" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
           </div>
-          <input type="text" value="${exp.period}" oninput="currentExperiences[${idx}].period = this.value" placeholder="Thời gian (VD: 2024 — Nay)" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
-          <textarea rows="2" oninput="currentExperiences[${idx}].description = this.value" placeholder="Mô tả công việc..." class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs">${exp.description || ''}</textarea>
+          <input type="text" value="${escHtml(exp.period || '')}" oninput="currentExperiences[${idx}].period = this.value" placeholder="Thời gian (VD: 2024 — Nay)" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
+          <textarea rows="2" oninput="currentExperiences[${idx}].description = this.value" placeholder="Mô tả công việc..." class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs">${escHtml(exp.description || '')}</textarea>
         </div>
       `).join('');
     }
@@ -2481,7 +2906,7 @@
     function renderCustEduList() {
       const container = document.getElementById('custEduList');
       if (currentEducations.length === 0) {
-        container.innerHTML = '<p class="text-xs text-neutral-400">Chưa có thông tin học vấn.</p>';
+        container.innerHTML = '<p class="text-xs text-neutral-400">Chưa có thông tin học vấn. Hãy bấm "Lấy từ CV" hoặc "Thêm Trường Mới".</p>';
         return;
       }
       container.innerHTML = currentEducations.map((edu, idx) => `
@@ -2490,10 +2915,10 @@
             <span class="font-semibold text-neutral-900 dark:text-white">Trường #${idx + 1}</span>
             <button type="button" onclick="removeEducationRow(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-semibold cursor-pointer">Xóa</button>
           </div>
-          <input type="text" value="${edu.school}" oninput="currentEducations[${idx}].school = this.value" placeholder="Tên trường (VD: ĐH FPT)" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
+          <input type="text" value="${escHtml(edu.school || '')}" oninput="currentEducations[${idx}].school = this.value" placeholder="Tên trường (VD: ĐH FPT)" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
           <div class="grid grid-cols-2 gap-2">
-            <input type="text" value="${edu.degree}" oninput="currentEducations[${idx}].degree = this.value" placeholder="Bằng cấp / Ngành" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
-            <input type="text" value="${edu.period}" oninput="currentEducations[${idx}].period = this.value" placeholder="Niên khóa (VD: 2020 — 2024)" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
+            <input type="text" value="${escHtml(edu.degree || '')}" oninput="currentEducations[${idx}].degree = this.value" placeholder="Bằng cấp / Ngành" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
+            <input type="text" value="${escHtml(edu.period || '')}" oninput="currentEducations[${idx}].period = this.value" placeholder="Niên khóa (VD: 2020 — 2024)" class="w-full px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded text-xs" />
           </div>
         </div>
       `).join('');
@@ -2523,10 +2948,10 @@
       container.innerHTML = currentProjects.map((p, idx) => `
         <div class="p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 truncate">
-            <img src="${p.image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=100'}" class="w-8 h-8 rounded object-cover shrink-0" />
+            <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" class="w-8 h-8 rounded object-cover shrink-0 bg-neutral-100" />
             <div class="truncate">
-              <p class="font-semibold text-neutral-900 dark:text-white truncate">${p.title}</p>
-              <p class="text-[11px] text-neutral-400 truncate">${(p.tags || []).join(', ')}</p>
+              <p class="font-semibold text-neutral-900 dark:text-white truncate">${escHtml(p.title)}</p>
+              <p class="text-[11px] text-neutral-400 truncate">${escHtml((p.tags || []).join(', '))}</p>
             </div>
           </div>
           <button type="button" onclick="removeProject(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-semibold shrink-0 cursor-pointer">Xóa</button>
@@ -2536,14 +2961,14 @@
 
     function submitQuickProject() {
       const title = document.getElementById('inpNewPTitle').value.trim();
-      const image = document.getElementById('inpNewPImage').value.trim();
+      const image = document.getElementById('inpNewPImage').value.trim() || '/assets/default-project-cover.svg';
       const demoUrl = document.getElementById('inpNewPDemo').value.trim();
       const githubUrl = document.getElementById('inpNewPGithub').value.trim();
       const tagsStr = document.getElementById('inpNewPTags').value.trim();
       const desc = document.getElementById('inpNewPDesc').value.trim();
 
-      if (!title || !image) {
-        showToast('Vui lòng nhập tiêu đề và tải ảnh bìa dự án từ máy.');
+      if (!title) {
+        showToast('Vui lòng nhập tiêu đề dự án.');
         return;
       }
 
@@ -2561,15 +2986,13 @@
       renderCustProjList();
 
       document.getElementById('inpNewPTitle').value = '';
-      document.getElementById('inpNewPImage').value = '';
-      const thumb = document.getElementById('newPImageThumbWrap');
-      const label = document.getElementById('newPImageLabel');
-      if (thumb) thumb.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>';
-      if (label) label.textContent = 'Chọn ảnh bìa dự án từ máy tính (*)';
+      setNewProjectCoverPreview('', 'Chọn ảnh bìa dự án từ máy tính (*)');
       document.getElementById('inpNewPDemo').value = '';
       document.getElementById('inpNewPGithub').value = '';
       document.getElementById('inpNewPTags').value = '';
       document.getElementById('inpNewPDesc').value = '';
+      const repoInput = document.getElementById('inpRepoUrlAgent');
+      if (repoInput) repoInput.value = '';
       showToast('Đã thêm dự án mới vào danh sách!');
     }
 

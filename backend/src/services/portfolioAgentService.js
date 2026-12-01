@@ -1,0 +1,924 @@
+'use strict';
+
+const AdmZip = require('adm-zip');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
+
+let callGeminiJSON = null;
+let keyManager = null;
+try {
+  const geminiMod = require('../../features/connectcv/src/services/geminiService');
+  callGeminiJSON = geminiMod.callGeminiJSON;
+  keyManager = geminiMod.keyManager || require('../../features/connectcv/src/services/keyManager');
+} catch {
+  try {
+    const geminiMod = require('../features/connectcv/src/services/geminiService');
+    callGeminiJSON = geminiMod.callGeminiJSON;
+    keyManager = geminiMod.keyManager || require('../features/connectcv/src/services/keyManager');
+  } catch {}
+}
+
+function cleanText(val, maxLen = 2000) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function stripHtmlListToText(html) {
+  if (!html) return '';
+  return String(html)
+    .replace(/<\/(li|p|div|h[1-6]|tr)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .split('\n')
+    .map(s => s.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+function parseGitHubRepoUrl(rawUrl) {
+  const input = String(rawUrl || '').trim();
+  if (!input) return null;
+
+  // Support shorthand "owner/repo"
+  const shortMatch = input.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/);
+  if (shortMatch) {
+    return { owner: shortMatch[1], repo: shortMatch[2] };
+  }
+
+  let parsed;
+  try {
+    const normalized = /^https?:\/\//i.test(input) ? input : `https://${input}`;
+    parsed = new URL(normalized);
+  } catch {
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (host !== 'github.com' && host !== 'www.github.com') {
+    return null;
+  }
+
+  const parts = parsed.pathname.split('/').filter(Boolean);
+  if (parts.length < 2) return null;
+
+  const owner = parts[0];
+  const repo = parts[1].replace(/\.git$/i, '');
+  if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo)) {
+    return null;
+  }
+  return { owner, repo };
+}
+
+async function fetchGitHubRepoMetadata(owner, repo) {
+  const headers = {
+    'Accept': 'application/vnd.github+json',
+    'User-Agent': 'ConnectCV-Portfolio-Agent/1.0'
+  };
+  if (process.env.GITHUB_TOKEN) {
+    headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+
+  const repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+    headers,
+    signal: AbortSignal.timeout(12000)
+  });
+
+  if (repoRes.status === 404) {
+    const err = new Error('Không tìm thấy repository GitHub này (hoặc repo đang để chế độ Private).');
+    err.status = 404;
+    throw err;
+  }
+  if (!repoRes.ok) {
+    const err = new Error(`GitHub API trả về mã lỗi ${repoRes.status}. Vui lòng thử lại sau.`);
+    err.status = repoRes.status === 403 ? 429 : 502;
+    throw err;
+  }
+
+  const repoData = await repoRes.json();
+
+  let languages = [];
+  try {
+    const langRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/languages`, {
+      headers,
+      signal: AbortSignal.timeout(8000)
+    });
+    if (langRes.ok) {
+      const langObj = await langRes.json();
+      languages = Object.keys(langObj).slice(0, 6);
+    }
+  } catch {}
+
+  let readmeExcerpt = '';
+  try {
+    const readmeRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`, {
+      headers,
+      signal: AbortSignal.timeout(8000)
+    });
+    if (readmeRes.ok) {
+      const readmeJson = await readmeRes.json();
+      if (readmeJson?.content) {
+        const decoded = Buffer.from(readmeJson.content, 'base64').toString('utf8');
+        readmeExcerpt = decoded
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/[#`>*_~|]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 3500);
+      }
+    }
+  } catch {}
+
+  return {
+    owner,
+    repo,
+    fullName: repoData.full_name || `${owner}/${repo}`,
+    name: repoData.name || repo,
+    description: cleanText(repoData.description || '', 500),
+    homepage: repoData.homepage && /^https?:\/\//i.test(repoData.homepage) ? repoData.homepage.trim() : '',
+    htmlUrl: repoData.html_url || `https://github.com/${owner}/${repo}`,
+    topics: Array.isArray(repoData.topics) ? repoData.topics.slice(0, 8) : [],
+    languages,
+    primaryLanguage: repoData.language || languages[0] || '',
+    stars: Number(repoData.stargazers_count) || 0,
+    readmeExcerpt
+  };
+}
+
+function buildFallbackProjectFromGitHub(meta) {
+  const niceTitle = meta.name
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase());
+
+  const tags = Array.from(new Set([
+    ...(meta.languages || []),
+    ...(meta.topics || []).map(t => t.replace(/-/g, ' '))
+  ].map(t => cleanText(t, 28)).filter(Boolean))).slice(0, 5);
+
+  if (tags.length === 0) tags.push('Software Engineering');
+
+  let description = meta.description;
+  if (!description && meta.readmeExcerpt) {
+    description = meta.readmeExcerpt.slice(0, 220).trim();
+    if (meta.readmeExcerpt.length > 220) description += '...';
+  }
+  if (!description) {
+    description = `Dự án ${niceTitle} được phát triển với ${tags.join(', ')}, mã nguồn công khai trên GitHub.`;
+  }
+
+  return {
+    id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    title: niceTitle,
+    description,
+    tags,
+    demoUrl: meta.homepage || '',
+    githubUrl: meta.htmlUrl,
+    image: `https://opengraph.githubassets.com/1/${meta.owner}/${meta.repo}`,
+    source: 'github-fallback'
+  };
+}
+
+async function generateProjectFromGitHub(repoUrl) {
+  const parsed = parseGitHubRepoUrl(repoUrl);
+  if (!parsed) {
+    const err = new Error('Link GitHub Repository không hợp lệ. Vui lòng nhập dạng https://github.com/owner/repo');
+    err.status = 400;
+    throw err;
+  }
+
+  const meta = await fetchGitHubRepoMetadata(parsed.owner, parsed.repo);
+  const fallback = buildFallbackProjectFromGitHub(meta);
+
+  if (!callGeminiJSON || (keyManager && keyManager.keys.length === 0)) {
+    return { project: fallback, meta, usedAi: false };
+  }
+
+  const prompt = `Bạn là AI Portfolio Agent chuyên nghiệp cho nền tảng tuyển dụng ConnectCV.
+Hãy đọc thông tin thật của GitHub repository dưới đây và tạo JSON mô tả dự án chuẩn nhà tuyển dụng bằng tiếng Việt (giữ nguyên tên công nghệ tiếng Anh).
+
+QUY TẮC NGHIÊM NGẶT:
+- Chỉ dựa vào dữ liệu repository thực tế bên dưới, tuyệt đối KHÔNG bịa số liệu người dùng, doanh thu hay tính năng không có trong repo.
+- title: Tiêu đề dự án ngắn gọn, chuyên nghiệp (tối đa 70 ký tự).
+- description: 2-3 câu rõ ràng về mục tiêu bài toán, chức năng chính và công nghệ cốt lõi (tối đa 300 ký tự).
+- tags: Mảng 3-6 từ khóa công nghệ/kỹ năng nổi bật (VD: ["Next.js", "TypeScript", "Tailwind CSS"]).
+- demoUrl: Giữ nguyên "${meta.homepage}" nếu có, hoặc "".
+
+DỮ LIỆU REPOSITORY:
+- Tên repo: ${meta.fullName}
+- Mô tả gốc: ${meta.description || '(Không có)'}
+- Ngôn ngữ: ${meta.languages.join(', ') || meta.primaryLanguage || '(Không rõ)'}
+- Topics: ${meta.topics.join(', ') || '(Không có)'}
+- Homepage: ${meta.homepage || '(Không có)'}
+- Trích đoạn README: ${meta.readmeExcerpt || '(Không có README)'}
+
+Trả về JSON đúng schema:
+{
+  "title": "...",
+  "description": "...",
+  "tags": ["..."]
+}`;
+
+  try {
+    const aiOut = await callGeminiJSON(prompt, 'gemini-2.5-flash-lite', { timeoutMs: 20000 });
+    const tags = Array.isArray(aiOut?.tags) && aiOut.tags.length > 0
+      ? aiOut.tags.map(t => cleanText(t, 28)).filter(Boolean).slice(0, 6)
+      : fallback.tags;
+
+    return {
+      project: {
+        ...fallback,
+        title: cleanText(aiOut?.title, 90) || fallback.title,
+        description: cleanText(aiOut?.description, 380) || fallback.description,
+        tags,
+        source: 'github-ai'
+      },
+      meta,
+      usedAi: true
+    };
+  } catch (e) {
+    console.warn('[PortfolioAgent] GitHub AI fallback:', e.message);
+    return { project: fallback, meta, usedAi: false };
+  }
+}
+
+function formatPeriod(start, end, current) {
+  const s = cleanText(start, 30);
+  const e = current ? 'Nay' : cleanText(end, 30);
+  if (s && e) return `${s} — ${e}`;
+  return s || e || '';
+}
+
+function mapCvBuilderDataToPortfolio(rawCv = {}) {
+  const p = rawCv.profile || {};
+  const name = cleanText(p.fullName || rawCv.fullName || '', 80);
+  const role = cleanText(p.jobTitle || rawCv.jobTitle || '', 100);
+  const location = cleanText(p.address || rawCv.address || '', 120);
+  const email = cleanText(p.email || rawCv.email || '', 120);
+  const phone = cleanText(p.phone || rawCv.phone || '', 40);
+  const bio = cleanText(rawCv.objective || rawCv.summary || '', 600);
+  const linkedin = cleanText(p.linkedin || rawCv.linkedin || '', 240);
+  const website = cleanText(p.website || rawCv.website || '', 240);
+  let githubUsername = cleanText(p.github || rawCv.github || '', 120);
+  if (githubUsername.includes('github.com/')) {
+    githubUsername = githubUsername.split('github.com/').pop().replace(/^@/, '').split('/')[0];
+  } else {
+    githubUsername = githubUsername.replace(/^@/, '');
+  }
+
+  let avatar = '';
+  const rawAvatar = String(p.avatar || rawCv.avatar || '').trim();
+  if (rawAvatar && !rawAvatar.includes('default-cv-avatar')) {
+    avatar = rawAvatar;
+  }
+
+  const profile = {
+    ...(name ? { name } : {}),
+    ...(role ? { role } : {}),
+    ...(location ? { location } : {}),
+    ...(bio ? { bio } : {}),
+    ...(email ? { email } : {}),
+    ...(phone ? { phone } : {}),
+    ...(githubUsername ? { githubUsername } : {}),
+    ...(avatar ? { avatar } : {}),
+    socials: {
+      ...(linkedin ? { linkedin } : {}),
+      ...(website ? { blog: website } : {}),
+      ...(githubUsername ? { github: `https://github.com/${githubUsername}` } : {}),
+      ...(phone ? { phone } : {}),
+      ...(email ? { email } : {})
+    }
+  };
+
+  let experiences = [];
+  if (Array.isArray(rawCv.experience)) {
+    experiences = rawCv.experience
+      .map(e => ({
+        title: cleanText(e.position || e.title || '', 100),
+        company: cleanText(e.company || '', 100),
+        period: formatPeriod(e.startDate, e.endDate, e.current) || cleanText(e.period || '', 40),
+        description: Array.isArray(e.description)
+          ? e.description.map(d => cleanText(d, 300)).filter(Boolean).join(' • ')
+          : cleanText(e.description || '', 500)
+      }))
+      .filter(e => e.title || e.company);
+  } else if (rawCv.expHtml) {
+    const lines = stripHtmlListToText(rawCv.expHtml).split('\n').filter(Boolean);
+    if (lines.length > 0) {
+      experiences = [{
+        title: cleanText(lines[0], 100),
+        company: cleanText(lines[1] || 'Kinh nghiệm từ CV', 100),
+        period: '',
+        description: cleanText(lines.slice(1).join(' • '), 500)
+      }];
+    }
+  }
+
+  let educations = [];
+  if (Array.isArray(rawCv.education)) {
+    educations = rawCv.education
+      .map(ed => ({
+        school: cleanText(ed.school || '', 120),
+        degree: cleanText([ed.degree, ed.fieldOfStudy].filter(Boolean).join(' — '), 140),
+        period: formatPeriod(ed.startDate, ed.endDate, false) || cleanText(ed.period || '', 40)
+      }))
+      .filter(ed => ed.school || ed.degree);
+  }
+
+  let skills = [];
+  if (Array.isArray(rawCv.skills)) {
+    skills = rawCv.skills
+      .map(s => cleanText(typeof s === 'string' ? s : (s?.name || ''), 60))
+      .filter(Boolean);
+  } else if (rawCv.skillsHtml) {
+    skills = stripHtmlListToText(rawCv.skillsHtml)
+      .split(/[\n,|•]+/)
+      .map(s => cleanText(s, 60))
+      .filter(Boolean);
+  }
+  skills = Array.from(new Set(skills)).slice(0, 24);
+
+  let projects = [];
+  if (Array.isArray(rawCv.projects)) {
+    projects = rawCv.projects
+      .map((pr, idx) => {
+        const rawLink = cleanText(pr.link || pr.demoUrl || '', 260);
+        const isGh = /github\.com/i.test(rawLink);
+        const tags = pr.technologies
+          ? String(pr.technologies).split(/[,/|]+/).map(t => cleanText(t, 28)).filter(Boolean).slice(0, 5)
+          : (Array.isArray(pr.tags) ? pr.tags.slice(0, 5) : ['Project']);
+        const desc = Array.isArray(pr.description)
+          ? pr.description.map(d => cleanText(d, 260)).filter(Boolean).join(' • ')
+          : cleanText(pr.description || '', 400);
+        return {
+          id: `cv_p_${Date.now()}_${idx}`,
+          title: cleanText(pr.name || pr.title || '', 100),
+          description: desc || cleanText(pr.role || 'Dự án trích xuất từ CV.', 300),
+          tags: tags.length > 0 ? tags : ['Portfolio'],
+          demoUrl: !isGh ? rawLink : '',
+          githubUrl: isGh ? rawLink : cleanText(pr.githubUrl || '', 260),
+          image: cleanText(pr.image || '', 500) || '/assets/default-project-cover.svg'
+        };
+      })
+      .filter(pr => pr.title);
+  } else if (rawCv.projHtml) {
+    const lines = stripHtmlListToText(rawCv.projHtml).split('\n').filter(Boolean);
+    if (lines.length > 0) {
+      projects = [{
+        id: `cv_p_${Date.now()}_0`,
+        title: cleanText(lines[0], 100),
+        description: cleanText(lines.slice(1).join(' • ') || lines[0], 400),
+        tags: skills.slice(0, 3).length ? skills.slice(0, 3) : ['CV Project'],
+        demoUrl: '',
+        githubUrl: '',
+        image: '/assets/default-project-cover.svg'
+      }];
+    }
+  }
+
+  return { profile, experiences, educations, skills, projects };
+}
+
+function extractTextFromDocxBuffer(buf) {
+  const zip = new AdmZip(buf);
+  const docEntry = zip.getEntry('word/document.xml');
+  if (!docEntry) {
+    throw new Error('File DOCX không hợp lệ hoặc không đọc được nội dung.');
+  }
+  const xml = docEntry.getData().toString('utf8');
+  return xml
+    .replace(/<\/w:p>/g, '\n')
+    .replace(/<w:tab\/>/g, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function extractCvFromPlainTextFallback(text) {
+  const clean = String(text || '').replace(/\r/g, '');
+  const lines = clean.split('\n').map(l => l.trim()).filter(Boolean);
+  const emailMatch = clean.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  const phoneMatch = clean.match(/(?:\+84|0)(?:[\s.-]?\d){8,10}/);
+  const ghMatch = clean.match(/github\.com\/([A-Za-z0-9_.-]+)/i);
+  const liMatch = clean.match(/https?:\/\/(?:www\.)?linkedin\.com\/in\/[A-Za-z0-9_.-]+/i);
+
+  let name = '';
+  let role = '';
+  for (const line of lines.slice(0, 5)) {
+    if (!name && line.length <= 60 && !/@/.test(line) && !/https?:\/\//i.test(line) && !/^(cv|curriculum vitae|resume|hồ sơ)/i.test(line)) {
+      name = line;
+      continue;
+    }
+    if (name && !role && line.length <= 90 && !/@/.test(line) && !/^(email|phone|điện thoại|sđt|địa chỉ|address)/i.test(line)) {
+      role = line.split('|')[0].trim();
+      break;
+    }
+  }
+
+  const experiences = [];
+  const educations = [];
+  let skills = [];
+  const projects = [];
+
+  for (const line of lines) {
+    const expMatch = line.match(/^(?:kinh nghiệm(?:\s+làm việc)?|experience|work)\s*[:\-]\s*(.+)$/i);
+    if (expMatch) {
+      const body = expMatch[1].trim();
+      const periodM = body.match(/\(([^)]+)\)/);
+      const period = periodM ? periodM[1].trim() : '';
+      const core = body.replace(/\([^)]*\)/g, '').trim();
+      const atParts = core.split(/\s+(?:tại|at|@|-)\s+/i);
+      experiences.push({
+        title: cleanText(atParts[0] || core, 100),
+        company: cleanText(atParts[1] || 'Doanh nghiệp', 100),
+        period: cleanText(period, 40),
+        description: cleanText(body, 300)
+      });
+      continue;
+    }
+
+    const eduMatch = line.match(/^(?:học vấn|education)\s*[:\-]\s*(.+)$/i);
+    if (eduMatch) {
+      const body = eduMatch[1].trim();
+      const periodM = body.match(/\(([^)]+)\)/);
+      const period = periodM ? periodM[1].trim() : '';
+      const core = body.replace(/\([^)]*\)/g, '').trim();
+      const parts = core.split(/\s*[-—|]\s*/);
+      educations.push({
+        school: cleanText(parts[0] || core, 120),
+        degree: cleanText(parts.slice(1).join(' — ') || 'Cử nhân / Kỹ sư', 140),
+        period: cleanText(period, 40)
+      });
+      continue;
+    }
+
+    const skillMatch = line.match(/^(?:kỹ năng(?:\s+chuyên môn)?|skills?|tech\s*stack)\s*[:\-]\s*(.+)$/i);
+    if (skillMatch) {
+      const parsedSkills = skillMatch[1].split(/[,;|•]+/).map(s => cleanText(s, 50)).filter(Boolean);
+      skills.push(...parsedSkills);
+      continue;
+    }
+
+    const projMatch = line.match(/^(?:dự án(?:\s+tiêu biểu)?|projects?)\s*[:\-]\s*(.+)$/i);
+    if (projMatch) {
+      const body = projMatch[1].trim();
+      const parts = body.split(/\s*[-—:]\s*/);
+      projects.push({
+        id: `cv_fb_p_${Date.now()}_${projects.length}`,
+        title: cleanText(parts[0] || body, 100),
+        description: cleanText(parts.slice(1).join(' — ') || body, 320),
+        tags: skills.slice(0, 4).length ? skills.slice(0, 4) : ['Project'],
+        demoUrl: '',
+        githubUrl: '',
+        image: '/assets/default-project-cover.svg'
+      });
+    }
+  }
+
+  skills = Array.from(new Set(skills)).slice(0, 24);
+  const bioParts = [];
+  if (role) bioParts.push(role);
+  if (skills.length > 0) bioParts.push(`Thế mạnh kỹ năng: ${skills.slice(0, 6).join(', ')}`);
+  if (experiences.length > 0) bioParts.push(`Kinh nghiệm tại ${experiences.map(e => e.company).filter(Boolean).slice(0, 2).join(', ')}`);
+
+  return {
+    profile: {
+      ...(name ? { name } : {}),
+      ...(role ? { role } : {}),
+      ...(bioParts.length ? { bio: `${bioParts.join('. ')}.` } : {}),
+      ...(emailMatch ? { email: emailMatch[0] } : {}),
+      ...(phoneMatch ? { phone: phoneMatch[0].trim() } : {}),
+      ...(ghMatch ? { githubUsername: ghMatch[1] } : {}),
+      socials: {
+        ...(liMatch ? { linkedin: liMatch[0] } : {}),
+        ...(ghMatch ? { github: `https://github.com/${ghMatch[1]}` } : {}),
+        ...(emailMatch ? { email: emailMatch[0] } : {}),
+        ...(phoneMatch ? { phone: phoneMatch[0].trim() } : {})
+      }
+    },
+    experiences,
+    educations,
+    skills,
+    projects
+  };
+}
+
+async function callGeminiWithPdfOrText({ text, fileBase64, fileMimeType, prompt }) {
+  if (!keyManager || keyManager.keys.length === 0) {
+    throw new Error('NO_GEMINI_KEYS');
+  }
+  return keyManager.executeWithRetry(async (activeApiKey) => {
+    const client = new GoogleGenerativeAI(activeApiKey);
+    const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+    let lastErr = null;
+    for (const modelName of models) {
+      try {
+        const model = client.getGenerativeModel({
+          model: modelName,
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 4096,
+            thinkingConfig: { thinkingBudget: 0 }
+          }
+        }, { timeout: 35000 });
+
+        const parts = [{ text: prompt }];
+        if (fileBase64 && fileMimeType === 'application/pdf') {
+          parts.push({ inlineData: { mimeType: 'application/pdf', data: fileBase64 } });
+        } else if (text) {
+          parts.push({ text: `\n\nNỘI DUNG CV:\n${String(text).slice(0, 14000)}` });
+        }
+
+        const result = await model.generateContent(parts);
+        const raw = result.response.text().trim();
+        const fence = raw.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+        return JSON.parse((fence?.[1] || raw).trim());
+      } catch (err) {
+        if (keyManager.isAuthError(err)) throw err;
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('Gemini parse CV thất bại.');
+  }, 'portfolioParseCv');
+}
+
+function normalizeAiExtractedPortfolio(raw = {}) {
+  const prof = raw.profile || {};
+  const socials = prof.socials || {};
+  const profile = {
+    ...(prof.name ? { name: cleanText(prof.name, 80) } : {}),
+    ...(prof.role ? { role: cleanText(prof.role, 100) } : {}),
+    ...(prof.location ? { location: cleanText(prof.location, 120) } : {}),
+    ...(prof.bio ? { bio: cleanText(prof.bio, 600) } : {}),
+    ...(prof.email ? { email: cleanText(prof.email, 120) } : {}),
+    ...(prof.phone ? { phone: cleanText(prof.phone, 40) } : {}),
+    ...(prof.githubUsername ? { githubUsername: cleanText(prof.githubUsername, 80).replace(/^@/, '') } : {}),
+    socials: {
+      ...(socials.linkedin ? { linkedin: cleanText(socials.linkedin, 240) } : {}),
+      ...(socials.blog ? { blog: cleanText(socials.blog, 240) } : {}),
+      ...(socials.github ? { github: cleanText(socials.github, 240) } : {}),
+      ...(prof.phone ? { phone: cleanText(prof.phone, 40) } : {}),
+      ...(prof.email ? { email: cleanText(prof.email, 120) } : {})
+    }
+  };
+
+  const experiences = Array.isArray(raw.experiences)
+    ? raw.experiences.map(e => ({
+        title: cleanText(e.title || '', 100),
+        company: cleanText(e.company || '', 100),
+        period: cleanText(e.period || '', 40),
+        description: cleanText(e.description || '', 500)
+      })).filter(e => e.title || e.company)
+    : [];
+
+  const educations = Array.isArray(raw.educations)
+    ? raw.educations.map(ed => ({
+        school: cleanText(ed.school || '', 120),
+        degree: cleanText(ed.degree || '', 140),
+        period: cleanText(ed.period || '', 40)
+      })).filter(ed => ed.school || ed.degree)
+    : [];
+
+  const skills = Array.isArray(raw.skills)
+    ? Array.from(new Set(raw.skills.map(s => cleanText(s, 60)).filter(Boolean))).slice(0, 24)
+    : [];
+
+  const projects = Array.isArray(raw.projects)
+    ? raw.projects.map((pr, idx) => ({
+        id: `cv_ai_p_${Date.now()}_${idx}`,
+        title: cleanText(pr.title || '', 100),
+        description: cleanText(pr.description || '', 380),
+        tags: Array.isArray(pr.tags) ? pr.tags.map(t => cleanText(t, 28)).filter(Boolean).slice(0, 5) : ['Project'],
+        demoUrl: cleanText(pr.demoUrl || '', 260),
+        githubUrl: cleanText(pr.githubUrl || '', 260),
+        image: '/assets/default-project-cover.svg'
+      })).filter(pr => pr.title)
+    : [];
+
+  return { profile, experiences, educations, skills, projects };
+}
+
+async function importFromCv({ cvData, cvText, fileBase64, fileMimeType, fileName, useAi = true }) {
+  // Case 1: Structured CV JSON from ConnectCV Builder or uploaded JSON
+  if (cvData && typeof cvData === 'object' && Object.keys(cvData).length > 0) {
+    const mapped = mapCvBuilderDataToPortfolio(cvData);
+    let usedAi = false;
+
+    if (useAi && callGeminiJSON && (!keyManager || keyManager.keys.length > 0)) {
+      try {
+        const prompt = `Bạn là AI Portfolio Agent của ConnectCV. Dựa vào dữ liệu CV JSON dưới đây, hãy viết lại một đoạn bio (giới thiệu bản thân) súc tích 2-3 câu chuẩn nhà tuyển dụng bằng tiếng Việt (giữ nguyên 100% sự thật, KHÔNG bịa số liệu hay kinh nghiệm không có trong CV).
+Dữ liệu CV: ${JSON.stringify({
+          name: mapped.profile.name,
+          role: mapped.profile.role,
+          bio: mapped.profile.bio,
+          experiences: mapped.experiences,
+          educations: mapped.educations,
+          skills: mapped.skills
+        }).slice(0, 6000)}
+Trả về JSON: { "bio": "..." }`;
+        const aiRes = await callGeminiJSON(prompt, 'gemini-2.5-flash-lite', { timeoutMs: 15000 });
+        if (aiRes?.bio) {
+          mapped.profile.bio = cleanText(aiRes.bio, 550);
+          usedAi = true;
+        }
+      } catch {}
+    }
+
+    return { extracted: mapped, usedAi, sourceType: 'cv-builder' };
+  }
+
+  // Case 2: Uploaded CV file (JSON / DOCX / TXT / PDF) or raw CV text
+  let resolvedText = cleanText(cvText || '', 15000);
+  const lowerName = String(fileName || '').toLowerCase();
+
+  if (fileBase64) {
+    const buf = Buffer.from(String(fileBase64).replace(/^data:[^;]+;base64,/, ''), 'base64');
+    if (buf.length > 6 * 1024 * 1024) {
+      const err = new Error('File CV vượt quá giới hạn 6MB.');
+      err.status = 400;
+      throw err;
+    }
+
+    if (lowerName.endsWith('.json') || fileMimeType === 'application/json') {
+      const parsedJson = JSON.parse(buf.toString('utf8'));
+      return importFromCv({ cvData: parsedJson, useAi });
+    }
+
+    if (lowerName.endsWith('.txt') || lowerName.endsWith('.md') || fileMimeType === 'text/plain') {
+      resolvedText = buf.toString('utf8').slice(0, 15000);
+    } else if (lowerName.endsWith('.docx') || String(fileMimeType).includes('wordprocessingml')) {
+      resolvedText = extractTextFromDocxBuffer(buf).slice(0, 15000);
+    }
+  }
+
+  const parsePrompt = `Bạn là AI Portfolio Agent chuyên trích xuất CV sang dữ liệu Portfolio cá nhân chuẩn xác.
+QUY TẮC:
+- Trích xuất trung thực thông tin có trong CV, tuyệt đối KHÔNG bịa thêm công ty, trường học, năm tháng hay dự án.
+- Nếu thông tin nào không có trong CV thì để chuỗi rỗng "" hoặc mảng rỗng [].
+- Trả về JSON đúng schema:
+{
+  "profile": {
+    "name": "",
+    "role": "",
+    "location": "",
+    "bio": "Tóm tắt 2-3 câu chuyên nghiệp từ CV",
+    "email": "",
+    "phone": "",
+    "githubUsername": "",
+    "socials": { "linkedin": "", "blog": "", "github": "" }
+  },
+  "experiences": [{ "title": "", "company": "", "period": "", "description": "" }],
+  "educations": [{ "school": "", "degree": "", "period": "" }],
+  "skills": ["..."],
+  "projects": [{ "title": "", "description": "", "tags": ["..."], "demoUrl": "", "githubUrl": "" }]
+}`;
+
+  const isPdf = fileBase64 && (lowerName.endsWith('.pdf') || fileMimeType === 'application/pdf');
+  if (!isPdf && !resolvedText) {
+    const err = new Error('Chưa có dữ liệu CV để trích xuất. Vui lòng tạo/lưu CV trước hoặc tải file CV (PDF, DOCX, TXT, JSON).');
+    err.status = 400;
+    throw err;
+  }
+
+  try {
+    const rawAi = await callGeminiWithPdfOrText({
+      text: isPdf ? '' : resolvedText,
+      fileBase64: isPdf ? String(fileBase64).replace(/^data:[^;]+;base64,/, '') : null,
+      fileMimeType: isPdf ? 'application/pdf' : null,
+      prompt: parsePrompt
+    });
+    return {
+      extracted: normalizeAiExtractedPortfolio(rawAi),
+      usedAi: true,
+      sourceType: isPdf ? 'pdf-ai' : 'document-ai'
+    };
+  } catch (e) {
+    if (isPdf) {
+      const err = new Error('AI tạm thời không khả dụng để đọc file PDF. Vui lòng thử lại sau hoặc dùng file DOCX/TXT/JSON hoặc lấy trực tiếp từ Trình tạo CV.');
+      err.status = 503;
+      throw err;
+    }
+    return {
+      extracted: extractCvFromPlainTextFallback(resolvedText),
+      usedAi: false,
+      sourceType: 'text-fallback'
+    };
+  }
+}
+
+async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cvData = null }) {
+  const cmd = cleanText(instruction, 1000);
+  if (!cmd) {
+    const err = new Error('Vui lòng nhập yêu cầu cho Portfolio AI Agent.');
+    err.status = 400;
+    throw err;
+  }
+
+  // 1. Check if command contains a GitHub Repo URL -> auto-extract project via GitHub Agent
+  const ghUrlMatch = cmd.match(/https?:\/\/(?:www\.)?github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\.git)?[^\s]*/i);
+  if (ghUrlMatch) {
+    const ghResult = await generateProjectFromGitHub(ghUrlMatch[0]);
+    return {
+      reply: `Đã phân tích repository ${ghResult.meta.fullName} và tạo xong dự án "${ghResult.project.title}" vào Portfolio.`,
+      patch: {
+        addProject: ghResult.project
+      },
+      appliedSections: ['projects'],
+      usedAi: ghResult.usedAi
+    };
+  }
+
+  // 2. Check if user asks to pull/sync from CV
+  if (/\b(cv|hồ sơ|lý lịch)\b/i.test(cmd) && /(lấy|đồng bộ|nhập|import|sync|điền|chuyển|đưa)/i.test(cmd)) {
+    if (!cvData || Object.keys(cvData).length === 0) {
+      return {
+        reply: 'Chưa tìm thấy dữ liệu CV đã lưu trong trình duyệt. Bạn có thể bấm nút "Tải file CV (PDF/DOCX)" ngay bên cạnh để AI Agent đọc CV trực tiếp từ máy tính.',
+        patch: {},
+        appliedSections: [],
+        needsCvFile: true,
+        usedAi: false
+      };
+    }
+    const cvRes = await importFromCv({ cvData, useAi: true });
+    const ext = cvRes.extracted;
+    const wantAll = /toàn bộ|tất cả|hết|full|all/i.test(cmd);
+    const wantProfile = wantAll || /thông tin|họ tên|bio|giới thiệu|liên hệ|profile/i.test(cmd);
+    const wantExp = wantAll || /kinh nghiệm|experience/i.test(cmd);
+    const wantEdu = wantAll || /học vấn|bằng cấp|trường|education/i.test(cmd);
+    const wantSkills = wantAll || /kỹ năng|skills?/i.test(cmd);
+    const wantProjects = wantAll || /dự án|projects?/i.test(cmd);
+    const noneMatched = !wantProfile && !wantExp && !wantEdu && !wantSkills && !wantProjects;
+
+    const patch = {};
+    const sections = [];
+    if ((wantProfile || noneMatched) && ext.profile && Object.keys(ext.profile).length) {
+      patch.profile = ext.profile;
+      sections.push('profile');
+    }
+    if ((wantExp || noneMatched) && ext.experiences?.length) {
+      patch.experiences = ext.experiences;
+      sections.push('experiences');
+    }
+    if ((wantEdu || noneMatched) && ext.educations?.length) {
+      patch.educations = ext.educations;
+      sections.push('educations');
+    }
+    if ((wantSkills || noneMatched) && ext.skills?.length) {
+      patch.skills = ext.skills;
+      sections.push('skills');
+    }
+    if ((wantProjects || noneMatched) && ext.projects?.length) {
+      patch.projects = ext.projects;
+      sections.push('projects');
+    }
+
+    return {
+      reply: `Đã đồng bộ thành công thông tin từ CV sang Portfolio (${sections.join(', ') || 'không có mục mới'}). Hãy kiểm tra lại và bấm "Lưu Toàn Bộ Hồ Sơ" để cập nhật lên link công khai.`,
+      patch,
+      appliedSections: sections,
+      usedAi: cvRes.usedAi
+    };
+  }
+
+  // 3. General AI Agent editing/polishing command on currentPortfolio + optional cvData
+  const buildDeterministicPolish = () => {
+    const prof = currentPortfolio?.profile || {};
+    const exps = Array.isArray(currentPortfolio?.experiences) ? currentPortfolio.experiences : [];
+    const projs = Array.isArray(currentPortfolio?.projects) ? currentPortfolio.projects : [];
+    const existingSkills = Array.isArray(prof.skills) ? prof.skills : [];
+    const tagSkills = projs.flatMap(p => Array.isArray(p.tags) ? p.tags : []);
+    const mergedSkills = Array.from(new Set([...existingSkills, ...tagSkills].map(s => cleanText(s, 60)).filter(Boolean))).slice(0, 20);
+
+    const roleText = prof.role || 'Chuyên viên Công nghệ & Sản phẩm';
+    const expText = exps.length > 0 ? ` từng đảm nhiệm vai trò ${exps[0].title} tại ${exps[0].company}` : '';
+    const skillText = mergedSkills.length > 0 ? ` Thế mạnh cốt lõi: ${mergedSkills.slice(0, 6).join(', ')}.` : '';
+    const projText = projs.length > 0 ? ` Đã trực tiếp xây dựng ${projs.length} dự án thực tế.` : '';
+
+    return {
+      reply: 'Đã tối ưu phần Giới thiệu bản thân (Bio) và tổng hợp kỹ năng từ hồ sơ & dự án của bạn.',
+      patch: {
+        profile: {
+          bio: `${prof.name || 'Tôi'} là ${roleText}${expText}.${skillText}${projText}`.trim()
+        },
+        ...(mergedSkills.length > existingSkills.length ? { skills: mergedSkills } : {})
+      },
+      appliedSections: mergedSkills.length > existingSkills.length ? ['profile', 'skills'] : ['profile'],
+      usedAi: false
+    };
+  };
+
+  if (!callGeminiJSON || (keyManager && keyManager.keys.length === 0)) {
+    return buildDeterministicPolish();
+  }
+
+  const prompt = `Bạn là Portfolio AI Agent của ConnectCV. Hãy thực hiện chính xác yêu cầu của người dùng để cập nhật Portfolio của họ.
+
+QUY TẮC:
+- CHỈ trả về các trường cần thay đổi trong object "patch". Không trả về trường không liên quan.
+- Tuyệt đối KHÔNG bịa tên công ty, trường học, năm tháng hay thành tích số liệu không có trong dữ liệu hiện tại hoặc CV.
+- Với "skills", trả về mảng chuỗi tên kỹ năng.
+- Với "experiences", mỗi item có { title, company, period, description }.
+- Với "educations", mỗi item có { school, degree, period }.
+
+YÊU CẦU NGƯỜI DÙNG:
+"${cmd}"
+
+PORTFOLIO HIỆN TẠI:
+${JSON.stringify({
+    profile: {
+      name: currentPortfolio?.profile?.name || '',
+      role: currentPortfolio?.profile?.role || '',
+      location: currentPortfolio?.profile?.location || '',
+      bio: currentPortfolio?.profile?.bio || '',
+      skills: currentPortfolio?.profile?.skills || []
+    },
+    experiences: currentPortfolio?.experiences || [],
+    educations: currentPortfolio?.educations || [],
+    projects: (currentPortfolio?.projects || []).map(p => ({ title: p.title, description: p.description, tags: p.tags }))
+  }).slice(0, 5000)}
+
+${cvData ? `DỮ LIỆU CV THAM KHẢO:\n${JSON.stringify(mapCvBuilderDataToPortfolio(cvData)).slice(0, 4000)}` : ''}
+
+Trả về JSON đúng schema:
+{
+  "reply": "Thông báo ngắn gọn tiếng Việt về những gì đã làm",
+  "patch": {
+    "profile": { "role": "...", "bio": "..." },
+    "skills": ["..."]
+  }
+}`;
+
+  let aiOut;
+  try {
+    aiOut = await callGeminiJSON(prompt, 'gemini-2.5-flash-lite', { timeoutMs: 25000 });
+  } catch (err) {
+    console.warn('[PortfolioAgent] Command AI fallback:', err.message);
+    return buildDeterministicPolish();
+  }
+  const rawPatch = aiOut?.patch || {};
+  const sanitizedPatch = {};
+  const appliedSections = [];
+
+  if (rawPatch.profile && typeof rawPatch.profile === 'object') {
+    sanitizedPatch.profile = {};
+    if (rawPatch.profile.name) sanitizedPatch.profile.name = cleanText(rawPatch.profile.name, 80);
+    if (rawPatch.profile.role) sanitizedPatch.profile.role = cleanText(rawPatch.profile.role, 100);
+    if (rawPatch.profile.location) sanitizedPatch.profile.location = cleanText(rawPatch.profile.location, 120);
+    if (rawPatch.profile.bio) sanitizedPatch.profile.bio = cleanText(rawPatch.profile.bio, 600);
+    if (Object.keys(sanitizedPatch.profile).length > 0) appliedSections.push('profile');
+  }
+
+  if (Array.isArray(rawPatch.skills) && rawPatch.skills.length > 0) {
+    sanitizedPatch.skills = Array.from(new Set(rawPatch.skills.map(s => cleanText(s, 60)).filter(Boolean))).slice(0, 24);
+    appliedSections.push('skills');
+  }
+
+  if (Array.isArray(rawPatch.experiences) && rawPatch.experiences.length > 0) {
+    sanitizedPatch.experiences = rawPatch.experiences
+      .map(e => ({
+        title: cleanText(e.title || '', 100),
+        company: cleanText(e.company || '', 100),
+        period: cleanText(e.period || '', 40),
+        description: cleanText(e.description || '', 500)
+      }))
+      .filter(e => e.title || e.company);
+    appliedSections.push('experiences');
+  }
+
+  if (Array.isArray(rawPatch.educations) && rawPatch.educations.length > 0) {
+    sanitizedPatch.educations = rawPatch.educations
+      .map(ed => ({
+        school: cleanText(ed.school || '', 120),
+        degree: cleanText(ed.degree || '', 140),
+        period: cleanText(ed.period || '', 40)
+      }))
+      .filter(ed => ed.school || ed.degree);
+    appliedSections.push('educations');
+  }
+
+  return {
+    reply: cleanText(aiOut?.reply || 'Đã cập nhật thông tin theo yêu cầu của bạn.', 300),
+    patch: sanitizedPatch,
+    appliedSections,
+    usedAi: true
+  };
+}
+
+module.exports = {
+  parseGitHubRepoUrl,
+  generateProjectFromGitHub,
+  mapCvBuilderDataToPortfolio,
+  importFromCv,
+  runPortfolioAgentCommand
+};

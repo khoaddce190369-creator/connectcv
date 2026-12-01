@@ -3,6 +3,11 @@ const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
 const { optionalAuth } = require('../middlewares/authMiddleware');
+const {
+  generateProjectFromGitHub,
+  importFromCv,
+  runPortfolioAgentCommand
+} = require('../services/portfolioAgentService');
 
 const VALID_TEMPLATES = new Set([
   'bento',
@@ -48,6 +53,92 @@ router.get('/', optionalAuth, (req, res) => {
   } catch (error) {
     console.error('Lỗi GET /api/portfolios:', error);
     return res.status(500).json({ success: false, message: 'Lỗi tải danh sách portfolio.' });
+  }
+});
+
+/**
+ * @route   POST /api/portfolios/ai-agent/from-github
+ * @desc    AI Agent tự đọc GitHub repo URL và sinh thông tin dự án (title, description, tags, demoUrl, image)
+ */
+router.post('/ai-agent/from-github', optionalAuth, async (req, res) => {
+  try {
+    const { repoUrl } = req.body || {};
+    const result = await generateProjectFromGitHub(repoUrl);
+    return res.json({
+      success: true,
+      project: result.project,
+      meta: {
+        fullName: result.meta.fullName,
+        stars: result.meta.stars,
+        primaryLanguage: result.meta.primaryLanguage
+      },
+      usedAi: result.usedAi
+    });
+  } catch (error) {
+    const status = error.status || 500;
+    return res.status(status).json({
+      success: false,
+      message: error.message || 'Không thể phân tích repository GitHub.'
+    });
+  }
+});
+
+/**
+ * @route   POST /api/portfolios/ai-agent/from-cv
+ * @desc    AI Agent lấy thông tin từ dữ liệu CV / file CV (PDF, DOCX, TXT, JSON) đưa vào Portfolio
+ */
+router.post('/ai-agent/from-cv', optionalAuth, async (req, res) => {
+  try {
+    const { cvData, cvText, fileBase64, fileMimeType, fileName, useAi } = req.body || {};
+    const result = await importFromCv({
+      cvData,
+      cvText,
+      fileBase64,
+      fileMimeType,
+      fileName,
+      useAi: useAi !== false
+    });
+    return res.json({
+      success: true,
+      extracted: result.extracted,
+      usedAi: result.usedAi,
+      sourceType: result.sourceType
+    });
+  } catch (error) {
+    const status = error.status || 500;
+    return res.status(status).json({
+      success: false,
+      message: error.message || 'Không thể trích xuất dữ liệu từ CV.'
+    });
+  }
+});
+
+/**
+ * @route   POST /api/portfolios/ai-agent/command
+ * @desc    AI Agent nhận lệnh tự nhiên để tự động điền hoặc tối ưu nội dung Portfolio
+ */
+router.post('/ai-agent/command', optionalAuth, async (req, res) => {
+  try {
+    const { instruction, currentPortfolio, cvData } = req.body || {};
+    const result = await runPortfolioAgentCommand({
+      instruction,
+      currentPortfolio,
+      cvData
+    });
+    return res.json({
+      success: true,
+      reply: result.reply,
+      patch: result.patch,
+      appliedSections: result.appliedSections,
+      needsCvFile: Boolean(result.needsCvFile),
+      usedAi: result.usedAi
+    });
+  } catch (error) {
+    const status = error.status || 500;
+    return res.status(status).json({
+      success: false,
+      message: error.message || 'AI Agent không thể xử lý yêu cầu lúc này.'
+    });
   }
 });
 
