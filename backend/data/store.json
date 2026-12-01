@@ -84,17 +84,6 @@
       "createdAt": "2026-10-28T19:41:03.397Z"
     },
     {
-      "id": "usr_1793216499696_dqdta",
-      "username": "Đinh Đăng Khoa",
-      "email": "khoadd.ce190369@gmail.com",
-      "password_hash": "12390765",
-      "role": "Student",
-      "isPro": false,
-      "aiCredits": 20,
-      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
-      "createdAt": "2026-10-28T19:41:39.696Z"
-    },
-    {
       "id": "usr_1793217127760_8fj7l",
       "username": "Trưởng Phòng Nhân Sự",
       "email": "hr.test.1793217127663@congty.vn",
@@ -134,6 +123,24 @@
       "aiCredits": 20,
       "avatar": "https://lh3.googleusercontent.com/a/ACg8ocL7HCdhXUa8HG2NeJqkRVAsCf50kSRr-8uwX_T5SPXShfYWeuo=s96-c",
       "createdAt": "2026-11-03T19:09:44.167Z"
+    },
+    {
+      "id": "usr_1793216499696_dqdta",
+      "username": "Đinh Đăng Khoa",
+      "email": "khoadd.ce190369@gmail.com",
+      "password_hash": "12390765",
+      "role": "Student",
+      "isPro": false,
+      "aiCredits": 20,
+      "title": "Ứng viên / Chuyên viên",
+      "avatar": "/assets/avatars/avatar-1.svg",
+      "createdAt": "2026-10-28T19:41:39.696Z",
+      "subdomain": "dinh-dang-khoa",
+      "portfolioTemplate": "bento",
+      "portfolioCreated": true,
+      "fullName": "Đinh Đăng Khoa",
+      "bio": "",
+      "skills": []
     }
   ],
   "jobs": [
@@ -231,6 +238,23 @@
         "Figma"
       ],
       "createdAt": "2026-10-28T19:28:36.360Z"
+    },
+    {
+      "id": "job_post_1795716684655_d78h",
+      "title": "PENTEST-DELETE-ME",
+      "company": "Doanh Nghiệp Tuyển Dụng",
+      "logo": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100&h=100&fit=crop",
+      "type": "Full-time",
+      "location": "Toàn quốc / Hybrid",
+      "budget": "Thoa thuan",
+      "description": "Temporary security test post, deleted immediately.",
+      "skills": [
+        "pentest"
+      ],
+      "tags": [
+        "pentest"
+      ],
+      "createdAt": "2026-11-26T18:11:24.655Z"
     }
   ],
   "portfolios": [
@@ -270,6 +294,13 @@
           "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face",
           "content": "Typography va hierarchy thong tin tai chinh rat ro rang, de doc tren dien thoai.",
           "createdAt": "2026-11-19T14:15:00Z"
+        },
+        {
+          "id": "cmt_1795716434671_ket7",
+          "author": "PENTEST",
+          "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&h=60&fit=crop",
+          "content": "PENTEST - security test, please ignore",
+          "createdAt": "2026-11-26T18:07:14.671Z"
         }
       ]
     },
@@ -580,6 +611,24 @@
       "authorId": "usr_1793215716342_9bb99",
       "skills": [],
       "aiAssistantResult": null
+    },
+    {
+      "id": "post_1795716684655_d78h",
+      "type": "RECRUITMENT",
+      "author": "Doanh Nghiệp Đối Tác",
+      "authorAvatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+      "title": "PENTEST-DELETE-ME",
+      "content": "Temporary security test post, deleted immediately.",
+      "budget": "Thoa thuan",
+      "contact": "contact@connectcv.io",
+      "likes": 0,
+      "comments": 0,
+      "createdAt": "2026-11-26T18:11:24.655Z",
+      "authorId": null,
+      "skills": [
+        "pentest"
+      ],
+      "aiAssistantResult": null
     }
   ],
   "feedback": [
@@ -611,6 +660,80 @@
       "createdAt": "2026-10-26T18:58:28.629Z"
     }
   ],
-  "cvTemplateLikes": [],
-  "payments": {}
+  "cvTemplateLikes": [
+    {
+      "id": "fullstack-dev",
+      "likes": 1,
+      "updatedAt": "2026-11-26T17:51:13.021Z"
+    },
+    {
+      "id": "minimalist-clean",
+      "likes": 1,
+      "updatedAt": "2026-12-01T05:38:16.941Z"
+    },
+    {
+      "id": "elegant-sidebar",
+      "likes": 1,
+      "updatedAt": "2026-12-01T05:38:35.015Z"
+    },
+    {
+      "id": "compact-one-page",
+      "likes": 1,
+      "updatedAt": "2026-12-01T05:38:41.728Z"
+    },
+    {
+      "id": "topcv-modern",
+      "likes": 1,
+      "updatedAt": "2026-12-01T11:15:17.492Z"
+    },
+    {
+      "id": "tech-developer",
+      "likes": 6,
+      "updatedAt": "2026-12-01T11:46:28.650Z"
+    },
+    {
+      "id": "executive-pro",
+      "likes": 2,
+      "updatedAt": "2026-12-01T12:06:17.372Z"
+    },
+    {
+      "id": "corporate-business",
+      "likes": 2,
+      "updatedAt": "2026-12-01T12:11:22.125Z"
+    }
+  ],
+  "payments": {},
+  "portfolioPages": [
+    {
+      "id": "dinh-dang-khoa",
+      "subdomain": "dinh-dang-khoa",
+      "ownerId": "usr_1793216499696_dqdta",
+      "template": "bento",
+      "profile": {
+        "subdomain": "dinh-dang-khoa",
+        "name": "Đinh Đăng Khoa",
+        "role": "Ứng viên / Chuyên viên",
+        "avatar": "/assets/avatars/avatar-1.svg",
+        "bio": "",
+        "skills": [],
+        "githubUsername": "",
+        "location": "Việt Nam",
+        "email": "khoadd.ce190369@gmail.com",
+        "phone": "",
+        "socials": {
+          "linkedin": "",
+          "facebook": "",
+          "blog": "",
+          "github": "",
+          "twitter": "",
+          "phone": ""
+        },
+        "publicUrl": "https://connectcv.id.vn/p/dinh-dang-khoa"
+      },
+      "projects": [],
+      "experiences": [],
+      "educations": [],
+      "updatedAt": "2026-12-01T11:39:22.675Z"
+    }
+  ]
 }

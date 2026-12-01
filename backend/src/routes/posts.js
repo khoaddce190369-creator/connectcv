@@ -99,7 +99,7 @@ router.post('/', optionalAuth, (req, res) => {
         company: req.user?.username || 'Doanh Nghiệp Tuyển Dụng',
         logo: req.user?.avatar || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100&h=100&fit=crop',
         type: 'Full-time',
-        location: 'Toàn quốc / Hybrid',
+        location: 'Toàn quốc',
         budget: budget || 'Thỏa thuận',
         tags: newPost.skills.length > 0 ? newPost.skills : ['UI/UX', 'Figma'],
         skills: newPost.skills,
