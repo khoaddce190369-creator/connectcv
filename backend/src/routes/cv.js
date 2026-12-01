@@ -698,7 +698,7 @@ router.get('/templates', (req, res) => {
         badge: 'Ngành IT',
         category: 'tech',
         description: 'Chuẩn ATS 1 cột gọn gàng, tập trung kỹ năng kỹ thuật và dự án.',
-        imageUrl: 'assets/templates/preview_tech-developer.png?v=20261201v6',
+        imageUrl: 'assets/templates/preview_tech-developer.png?v=20261201v8',
         style: 'Công Nghệ IT',
         atsCompliant: true
       },
