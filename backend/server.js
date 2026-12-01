@@ -146,6 +146,7 @@ app.get('/favicon.ico', (req, res) => {
 app.get(['/p/:subdomain', '/portfolio/:subdomain'], (req, res) => {
   const portfolioHtml = path.join(connectcvUiPath, 'portfolio-public.html');
   if (fs.existsSync(portfolioHtml)) {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     return res.sendFile(portfolioHtml);
   }
   return res.redirect('/#portfolio');

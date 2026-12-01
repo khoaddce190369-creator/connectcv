@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portfolio Cá Nhân — ConnectCV</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
   
   <!-- Tailwind CSS & Google Fonts -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -98,11 +99,11 @@
       
       <!-- Left: Logo & Subdomain -->
       <div class="flex items-center gap-3 shrink-0">
-        <a href="/" class="group flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100 transition-colors">
-          <div class="w-7 h-7 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center font-bold text-xs shadow-2xs">
-            CV
-          </div>
-          <span class="hidden sm:inline font-heading font-extrabold text-sm tracking-tight">ConnectCV</span>
+        <a href="/" class="group flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100 transition-colors" title="Về trang chủ ConnectCV">
+          <img src="/assets/logo.png" alt="ConnectCV" class="h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105" />
+          <span class="hidden sm:inline font-heading font-extrabold text-sm tracking-tight text-neutral-900 dark:text-white">
+            CONNECT<span class="text-blue-600 dark:text-blue-400">CV</span>
+          </span>
         </a>
         <span class="text-neutral-300 dark:text-neutral-700 hidden sm:inline">/</span>
         <button onclick="copySubdomainUrl()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800/90 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white text-xs font-mono transition-colors cursor-pointer" title="Bấm để sao chép link công khai">
@@ -112,16 +113,15 @@
       </div>
 
       <!-- Center: Template Switcher Pills (Chỉ hiện với Chủ sở hữu ở chế độ Chỉnh sửa) -->
-      <div id="desktopTemplateSwitcher" class="hidden items-center gap-1 p-1 bg-neutral-100 dark:bg-neutral-900 rounded-full border border-neutral-200/80 dark:border-neutral-800 text-xs max-w-[540px] lg:max-w-[660px] overflow-x-auto">
-        <button onclick="setTemplate('bento')" id="btnTpl-bento" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Bento</button>
-        <button onclick="setTemplate('magic')" id="btnTpl-magic" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Minimal</button>
-        <button onclick="setTemplate('showcase')" id="btnTpl-showcase" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Studio</button>
-        <button onclick="setTemplate('terminal')" id="btnTpl-terminal" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Terminal</button>
-        <button onclick="setTemplate('notion')" id="btnTpl-notion" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Notion</button>
-        <button onclick="setTemplate('sidebar')" id="btnTpl-sidebar" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Sidebar</button>
-        <button onclick="setTemplate('timeline')" id="btnTpl-timeline" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Timeline</button>
-        <button onclick="setTemplate('editorial')" id="btnTpl-editorial" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Editorial</button>
-        <button onclick="setTemplate('macos')" id="btnTpl-macos" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">MacOS</button>
+      <div id="desktopTemplateSwitcher" class="hidden items-center gap-1 p-1 bg-neutral-100 dark:bg-neutral-900 rounded-full border border-neutral-200/80 dark:border-neutral-800 text-xs max-w-[560px] lg:max-w-[680px] overflow-x-auto">
+        <button onclick="setTemplate('bento')" id="btnTpl-bento" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Bento.me</button>
+        <button onclick="setTemplate('magic')" id="btnTpl-magic" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Vercel Minimal</button>
+        <button onclick="setTemplate('timeline')" id="btnTpl-timeline" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Read.cv</button>
+        <button onclick="setTemplate('sidebar')" id="btnTpl-sidebar" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Brittany Split</button>
+        <button onclick="setTemplate('spotlight')" id="btnTpl-spotlight" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Spotlight</button>
+        <button onclick="setTemplate('strata')" id="btnTpl-strata" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Strata</button>
+        <button onclick="setTemplate('showcase')" id="btnTpl-showcase" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Behance Case</button>
+        <button onclick="setTemplate('notion')" id="btnTpl-notion" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Notion Docs</button>
       </div>
 
       <!-- Right: Preview Public, Chỉnh sửa, Theme -->
@@ -149,15 +149,14 @@
 
     <!-- Mobile Template Selector Bar (Chỉ hiện với Chủ sở hữu ở chế độ Chỉnh sửa) -->
     <div id="mobileTemplateSwitcher" class="hidden items-center justify-start gap-1 py-1.5 px-3 border-t border-neutral-100 dark:border-neutral-900 bg-neutral-50 dark:bg-neutral-900/60 overflow-x-auto text-[11px]">
-      <button onclick="setTemplate('bento')" id="btnTplMobile-bento" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Bento</button>
-      <button onclick="setTemplate('magic')" id="btnTplMobile-magic" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Minimal</button>
-      <button onclick="setTemplate('showcase')" id="btnTplMobile-showcase" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Studio</button>
-      <button onclick="setTemplate('terminal')" id="btnTplMobile-terminal" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Terminal</button>
-      <button onclick="setTemplate('notion')" id="btnTplMobile-notion" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Notion</button>
-      <button onclick="setTemplate('sidebar')" id="btnTplMobile-sidebar" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Sidebar</button>
-      <button onclick="setTemplate('timeline')" id="btnTplMobile-timeline" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Timeline</button>
-      <button onclick="setTemplate('editorial')" id="btnTplMobile-editorial" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Editorial</button>
-      <button onclick="setTemplate('macos')" id="btnTplMobile-macos" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">MacOS</button>
+      <button onclick="setTemplate('bento')" id="btnTplMobile-bento" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Bento.me</button>
+      <button onclick="setTemplate('magic')" id="btnTplMobile-magic" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Vercel Minimal</button>
+      <button onclick="setTemplate('timeline')" id="btnTplMobile-timeline" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Read.cv</button>
+      <button onclick="setTemplate('sidebar')" id="btnTplMobile-sidebar" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Brittany Split</button>
+      <button onclick="setTemplate('spotlight')" id="btnTplMobile-spotlight" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Spotlight</button>
+      <button onclick="setTemplate('strata')" id="btnTplMobile-strata" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Strata</button>
+      <button onclick="setTemplate('showcase')" id="btnTplMobile-showcase" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Behance Case</button>
+      <button onclick="setTemplate('notion')" id="btnTplMobile-notion" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Notion Docs</button>
     </div>
 
     <!-- Banner thông báo đang ở chế độ Preview Public (Chỉ hiện với Chủ sở hữu) -->
@@ -449,6 +448,17 @@
     let currentTemplate = 'bento';
     let isOwner = false;
     let isPublicPreview = false;
+    let serverOwnerId = null;
+
+    function escHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function toVietnameseSlug(str) {
       if (!str) return '';
@@ -462,13 +472,21 @@
         .replace(/^-+|-+$/g, '');
     }
 
-    function checkPortfolioOwnership(subdomain) {
+    function getStoredUser() {
       try {
         const stored = localStorage.getItem('connectcv_user');
-        if (!stored) return false;
-        const u = JSON.parse(stored);
+        return stored ? JSON.parse(stored) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function checkPortfolioOwnership(subdomain) {
+      try {
+        const u = getStoredUser();
         if (!u || (!u.id && !u.username && !u.email && !u.fullName)) return false;
         if (u.role === 'HR' || u.role === 'Employer') return false;
+        if (serverOwnerId && u.id && serverOwnerId === u.id) return true;
         const targetSlug = toVietnameseSlug(subdomain);
         const userSub = u.subdomain ? toVietnameseSlug(u.subdomain) : '';
         const nameSub = toVietnameseSlug(u.fullName || u.username || '');
@@ -564,7 +582,7 @@
       }
 
       // 2. Parse subdomain từ URL
-      const pathParts = window.location.pathname.split('/');
+      const pathParts = window.location.pathname.split('/').filter(Boolean);
       let sub = pathParts[pathParts.length - 1];
       if (!sub || sub === 'portfolio-public.html' || sub === 'p' || sub === 'portfolio') {
         const urlParams = new URLSearchParams(window.location.search);
@@ -572,16 +590,11 @@
       }
 
       if (!sub) {
-        try {
-          const stored = localStorage.getItem('connectcv_user');
-          if (stored) {
-            const u = JSON.parse(stored);
-            if (u && u.subdomain) sub = u.subdomain;
-          }
-        } catch (e) {}
+        const u = getStoredUser();
+        if (u && u.subdomain) sub = u.subdomain;
       }
 
-      currentSubdomain = sub || 'tuan-nguyen';
+      currentSubdomain = toVietnameseSlug(sub) || 'tuan-nguyen';
       const navLabel = document.getElementById('navSubdomainLabel');
       if (navLabel) navLabel.innerText = `p/${currentSubdomain}`;
 
@@ -591,27 +604,19 @@
       isPublicPreview = isOwner && urlParams.get('preview') === 'public';
       applyAccessControlUI();
 
-      // 4. Phục hồi template cố định của chủ sở hữu (chỉ chủ sở hữu mới được đổi qua ?tpl=)
-      const urlTpl = urlParams.get('tpl');
-      const ownerSavedTpl = localStorage.getItem(`portfolio_template_${currentSubdomain}`) || localStorage.getItem('portfolio_template') || 'bento';
-      const savedTpl = (canEditPortfolio() && urlTpl) ? urlTpl : ownerSavedTpl;
-      currentTemplate = ALL_TEMPLATES.includes(savedTpl) ? savedTpl : 'bento';
-      updateTemplatePillState(currentTemplate);
-
-      // 5. Tải dữ liệu hồ sơ
+      // 4. Tải dữ liệu hồ sơ & mẫu từ Server (nguồn chuẩn duy nhất cho cả Chủ sở hữu & Link Public)
       loadPortfolioData(currentSubdomain);
     });
 
     const TEMPLATE_NAMES = {
-      bento: 'Bento Grid Modern',
-      magic: 'Minimalist Editorial',
-      showcase: 'Creative Studio Showcase',
-      terminal: 'Developer Terminal',
-      notion: 'Notion Workspace Docs',
-      sidebar: 'Executive Split Sidebar',
-      timeline: 'Career Timeline Resume',
-      editorial: 'Swiss Editorial Magazine',
-      macos: 'Interactive MacOS Window'
+      bento: 'Bento.me Grid',
+      magic: 'Lee Robinson / Vercel Minimal',
+      timeline: 'Read.cv Resume',
+      sidebar: 'Brittany Chiang Split',
+      spotlight: 'Tailwind UI Spotlight',
+      strata: 'HTML5 UP Strata',
+      showcase: 'Behance Case Study',
+      notion: 'Notion Portfolio Docs'
     };
     const ALL_TEMPLATES = Object.keys(TEMPLATE_NAMES);
 
@@ -625,8 +630,44 @@
       }
     }
 
+    async function syncPortfolioToServer(options = {}) {
+      const targetSub = toVietnameseSlug(options.subdomain || currentSubdomain);
+      if (!targetSub) return false;
+      const u = getStoredUser();
+      const token = localStorage.getItem('jwtToken');
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const payload = {
+        template: options.template || currentTemplate,
+        ownerId: u?.id || null
+      };
+      if (!options.templateOnly) {
+        payload.profile = currentProfile;
+        payload.projects = currentProjects;
+        payload.experiences = currentExperiences;
+        payload.educations = currentEducations;
+      }
+      if (options.previousSubdomain && options.previousSubdomain !== targetSub) {
+        payload.previousSubdomain = options.previousSubdomain;
+      }
+
+      try {
+        const res = await fetch(`/api/portfolios/by-subdomain/${encodeURIComponent(targetSub)}`, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        return Boolean(res.ok && data.success);
+      } catch (e) {
+        console.warn('Không thể đồng bộ portfolio lên server:', e);
+        return false;
+      }
+    }
+
     // --- TEMPLATE SWITCHER (Chỉ chủ sở hữu ở chế độ Chỉnh sửa) ---
-    function setTemplate(tpl, notify = true) {
+    async function setTemplate(tpl, notify = true) {
       if (!canEditPortfolio()) {
         showToast('Bạn chỉ có quyền xem trang Portfolio này.');
         return;
@@ -638,12 +679,17 @@
       updateTemplatePillState(tpl);
       renderAll();
 
+      // Xóa query preview_tpl nếu có để URL sạch sẽ khi copy chia sẻ
       const url = new URL(window.location);
-      url.searchParams.set('tpl', tpl);
+      url.searchParams.delete('preview_tpl');
+      url.searchParams.delete('tpl');
       window.history.replaceState({}, '', url);
 
+      const synced = await syncPortfolioToServer();
       if (notify) {
-        showToast(`Đã chuyển sang mẫu: ${TEMPLATE_NAMES[tpl] || tpl}`);
+        showToast(synced
+          ? `Đã lưu mẫu "${TEMPLATE_NAMES[tpl] || tpl}" lên link Public!`
+          : `Đã chuyển sang mẫu "${TEMPLATE_NAMES[tpl] || tpl}" (chưa đồng bộ server).`);
       }
     }
 
@@ -666,33 +712,76 @@
       });
     }
 
-    // --- TẢI DỮ LIỆU ---
+    // --- TẢI DỮ LIỆU TỪ SERVER (NGUỒN CHUẨN DUY NHẤT CHO CẢ CHỦ SỞ HỮU & LINK PUBLIC) ---
     async function loadPortfolioData(subdomain) {
-      const localCustom = localStorage.getItem(`portfolio_custom_${subdomain}`);
-      if (localCustom) {
-        try {
-          const parsed = JSON.parse(localCustom);
-          currentProfile = parsed.profile;
-          currentProjects = parsed.projects || [];
-          currentExperiences = parsed.experiences || [];
-          currentEducations = parsed.educations || [];
-          renderAll();
-          return;
-        } catch (e) {}
-      }
+      const urlParams = new URLSearchParams(window.location.search);
+      const previewTpl = urlParams.get('preview_tpl') || urlParams.get('tpl');
+      let serverData = null;
 
       try {
-        const res = await fetch(`/api/portfolios/by-subdomain/${subdomain}`);
-        const data = await res.json();
-        if (data.success && data.profile) {
-          currentProfile = data.profile;
-          currentProjects = data.projects || [];
-        }
+        const res = await fetch(`/api/portfolios/by-subdomain/${encodeURIComponent(subdomain)}`, {
+          cache: 'no-store'
+        });
+        serverData = await res.json();
+      } catch (e) {
+        serverData = null;
+      }
+
+      if (serverData && serverData.success) {
+        serverOwnerId = serverData.ownerId || null;
+        isOwner = checkPortfolioOwnership(subdomain);
+        isPublicPreview = isOwner && urlParams.get('preview') === 'public';
+        applyAccessControlUI();
+      }
+
+      let localCustomParsed = null;
+      try {
+        const rawLocal = localStorage.getItem(`portfolio_custom_${subdomain}`);
+        if (rawLocal) localCustomParsed = JSON.parse(rawLocal);
       } catch (e) {}
 
-      const isDemoProfile = (subdomain === 'tuan-nguyen') || (new URLSearchParams(window.location.search).get('demo') === '1');
-      let savedUser = null;
-      try { savedUser = JSON.parse(localStorage.getItem('connectcv_user') || 'null'); } catch (e) {}
+      let shouldAutoSyncLocal = false;
+
+      if (serverData && serverData.success && serverData.hasCustomPage && serverData.profile) {
+        currentProfile = serverData.profile;
+        currentProjects = Array.isArray(serverData.projects) ? serverData.projects : [];
+        currentExperiences = Array.isArray(serverData.experiences) ? serverData.experiences : [];
+        currentEducations = Array.isArray(serverData.educations) ? serverData.educations : [];
+        currentTemplate = ALL_TEMPLATES.includes(serverData.template) ? serverData.template : 'bento';
+      } else if (canEditPortfolio() && localCustomParsed && localCustomParsed.profile) {
+        // Di chuyển dữ liệu chỉnh sửa cục bộ trước đây lên server để link public đồng bộ ngay
+        currentProfile = localCustomParsed.profile;
+        currentProjects = localCustomParsed.projects || [];
+        currentExperiences = localCustomParsed.experiences || [];
+        currentEducations = localCustomParsed.educations || [];
+        const localTpl = localStorage.getItem(`portfolio_template_${subdomain}`) || localStorage.getItem('portfolio_template');
+        currentTemplate = ALL_TEMPLATES.includes(localTpl) ? localTpl : (ALL_TEMPLATES.includes(serverData?.template) ? serverData.template : 'bento');
+        shouldAutoSyncLocal = true;
+      } else {
+        if (serverData && serverData.success) {
+          if (serverData.profile) currentProfile = serverData.profile;
+          if (Array.isArray(serverData.projects)) currentProjects = serverData.projects;
+          if (Array.isArray(serverData.experiences)) currentExperiences = serverData.experiences;
+          if (Array.isArray(serverData.educations)) currentEducations = serverData.educations;
+          currentTemplate = ALL_TEMPLATES.includes(serverData.template) ? serverData.template : 'bento';
+        }
+        if (canEditPortfolio()) {
+          const localTpl = localStorage.getItem(`portfolio_template_${subdomain}`) || localStorage.getItem('portfolio_template');
+          if (ALL_TEMPLATES.includes(localTpl) && localTpl !== currentTemplate) {
+            currentTemplate = localTpl;
+            shouldAutoSyncLocal = true;
+          }
+        }
+      }
+
+      // Chế độ xem trước mẫu (?preview_tpl= hoặc ?tpl= chỉ áp dụng cho chủ sở hữu khi đang preview)
+      if (canEditPortfolio() && previewTpl && ALL_TEMPLATES.includes(previewTpl)) {
+        currentTemplate = previewTpl;
+      }
+      updateTemplatePillState(currentTemplate);
+
+      const isDemoProfile = (subdomain === 'tuan-nguyen') || (urlParams.get('demo') === '1');
+      const savedUser = getStoredUser();
 
       // Chỉ nạp dữ liệu demo khi xem trang mẫu p/tuan-nguyen; tài khoản thật dùng dữ liệu thật hoặc để trống cho user tự chỉnh
       if (!currentProfile) {
@@ -700,11 +789,11 @@
           currentProfile = {
             name: 'Nguyễn Minh Tuấn',
             role: 'Senior Product Designer & Frontend Engineer',
-            bio: 'Chuyên xây dựng các ứng dụng web thế hệ mới, tối ưu hóa giao diện người dùng và ứng dụng AI tương tác. 5+ năm kiến tạo giải pháp số tác động tới hàng trăm nghìn người dùng.',
+            bio: 'Chuyên xây dựng các ứng dụng web thế hệ mới, tối ưu hóa giao diện người dùng và ứng dụng AI tương tác. Tập trung vào hiệu năng, khả năng tiếp cận và giá trị sản phẩm thực tế.',
             avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=320&h=320&fit=crop',
-            skills: ['Figma', 'UI/UX Design', 'React', 'TypeScript', 'Next.js', 'Tailwind CSS', 'Node.js', 'AI Prompting', 'Design System'],
+            skills: ['Figma', 'UI/UX Design', 'React', 'TypeScript', 'Next.js', 'Tailwind CSS', 'Node.js', 'Design System'],
             githubUsername: 'tuannguyen-dev',
-            location: 'Hồ Chí Minh, Việt Nam (Hybrid / Remote)',
+            location: 'Hồ Chí Minh, Việt Nam',
             email: 'tuan.nguyen@connectcv.vn',
             phone: '0912 345 678',
             socials: {
@@ -717,23 +806,24 @@
             }
           };
         } else {
+          const isOwnSession = isOwner && savedUser;
           currentProfile = {
-            name: (savedUser && (savedUser.fullName || savedUser.username)) || 'Người dùng ConnectCV',
-            role: (savedUser && savedUser.title) || 'Chưa cập nhật chức danh (Bấm Chỉnh Sửa để hoàn thiện)',
-            bio: (savedUser && savedUser.bio) || 'Chưa cập nhật giới thiệu bản thân. Nhấn nút Chỉnh Sửa ở góc trên để thêm thông tin của bạn.',
-            avatar: (savedUser && savedUser.avatar) || '/assets/default-avatar.svg',
-            skills: (savedUser && Array.isArray(savedUser.skills)) ? savedUser.skills : [],
-            githubUsername: (savedUser && savedUser.github) || '',
-            location: (savedUser && savedUser.location) || '',
-            email: (savedUser && savedUser.email) || '',
-            phone: (savedUser && savedUser.phone) || '',
+            name: (isOwnSession && (savedUser.fullName || savedUser.username)) || subdomain.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+            role: (isOwnSession && savedUser.title) || 'Ứng viên / Chuyên viên',
+            bio: (isOwnSession && savedUser.bio) || (isOwnSession ? 'Chưa cập nhật giới thiệu bản thân. Nhấn nút Chỉnh Sửa ở góc trên để thêm thông tin của bạn.' : 'Hồ sơ năng lực cá nhân trên ConnectCV.'),
+            avatar: (isOwnSession && savedUser.avatar) || '/assets/default-avatar.svg',
+            skills: (isOwnSession && Array.isArray(savedUser.skills)) ? savedUser.skills : [],
+            githubUsername: (isOwnSession && savedUser.github) || '',
+            location: (isOwnSession && savedUser.location) || 'Việt Nam',
+            email: (isOwnSession && savedUser.email) || '',
+            phone: (isOwnSession && savedUser.phone) || '',
             socials: {
-              linkedin: (savedUser && savedUser.linkedin) || '',
-              facebook: (savedUser && savedUser.facebook) || '',
-              blog: (savedUser && savedUser.blog) || '',
-              github: (savedUser && savedUser.github) ? `https://github.com/${savedUser.github}` : '',
+              linkedin: (isOwnSession && savedUser.linkedin) || '',
+              facebook: (isOwnSession && savedUser.facebook) || '',
+              blog: (isOwnSession && (savedUser.website || savedUser.blog)) || '',
+              github: (isOwnSession && savedUser.github) ? `https://github.com/${savedUser.github.replace(/^https?:\/\/github\.com\//i, '')}` : '',
               twitter: '',
-              phone: (savedUser && savedUser.phone) || ''
+              phone: (isOwnSession && savedUser.phone) || ''
             }
           };
         }
@@ -741,7 +831,7 @@
         currentProfile.socials = {
           linkedin: currentProfile.linkedin || '',
           facebook: currentProfile.facebook || '',
-          blog: currentProfile.blog || '',
+          blog: currentProfile.blog || currentProfile.website || '',
           github: currentProfile.githubUsername ? `https://github.com/${currentProfile.githubUsername}` : '',
           twitter: currentProfile.twitter || '',
           phone: currentProfile.phone || ''
@@ -808,20 +898,25 @@
       }
 
       renderAll();
+
+      if (shouldAutoSyncLocal && canEditPortfolio()) {
+        syncPortfolioToServer();
+      }
     }
 
     // --- HELPER: TRÍCH XUẤT LIÊN KẾT MẠNG XÃ HỘI ---
     function getNormalizedSocials() {
       const soc = currentProfile?.socials || {};
-      const ghUser = currentProfile?.githubUsername || 'tuannguyen-dev';
+      const isDemo = currentSubdomain === 'tuan-nguyen';
+      const ghUser = currentProfile?.githubUsername || (isDemo ? 'tuannguyen-dev' : '');
       return {
-        linkedin: soc.linkedin || currentProfile?.linkedin || 'https://linkedin.com/in/tuannguyen-creator',
-        facebook: soc.facebook || currentProfile?.facebook || 'https://facebook.com',
-        blog: soc.blog || currentProfile?.blog || '',
-        github: soc.github || (ghUser ? `https://github.com/${ghUser}` : 'https://github.com/tuannguyen-dev'),
+        linkedin: soc.linkedin || currentProfile?.linkedin || (isDemo ? 'https://linkedin.com/in/tuannguyen-creator' : ''),
+        facebook: soc.facebook || currentProfile?.facebook || '',
+        blog: soc.blog || currentProfile?.blog || currentProfile?.website || '',
+        github: soc.github || (ghUser ? `https://github.com/${ghUser.replace(/^https?:\/\/github\.com\//i, '')}` : ''),
         twitter: soc.twitter || currentProfile?.twitter || '',
-        phone: soc.phone || currentProfile?.phone || '0912 345 678',
-        email: currentProfile?.email || 'contact@connectcv.vn'
+        phone: soc.phone || currentProfile?.phone || (isDemo ? '0912 345 678' : ''),
+        email: currentProfile?.email || soc.email || (isDemo ? 'tuan.nguyen@connectcv.vn' : '')
       };
     }
 
@@ -888,15 +983,29 @@
       const container = document.getElementById('portfolioMainContainer');
       if (!container || !currentProfile) return;
 
-      document.title = `${currentProfile.name} — Portfolio Landing Page`;
+      document.title = `${currentProfile.name} — Portfolio | ConnectCV`;
       const s = getNormalizedSocials();
 
       // Cập nhật các link trên Floating Dock
       const dockEmail = document.getElementById('dockContactEmail');
-      if (dockEmail) dockEmail.href = `mailto:${s.email}`;
+      if (dockEmail) {
+        if (s.email) {
+          dockEmail.href = `mailto:${s.email}`;
+          dockEmail.style.display = 'flex';
+        } else {
+          dockEmail.href = '#contact';
+        }
+      }
 
       const dockGh = document.getElementById('dockGithubLink');
-      if (dockGh) dockGh.href = s.github;
+      if (dockGh) {
+        if (s.github) {
+          dockGh.href = s.github;
+          dockGh.style.display = 'flex';
+        } else {
+          dockGh.style.display = 'none';
+        }
+      }
 
       const dockIn = document.getElementById('dockLinkedinLink');
       if (dockIn) {
@@ -930,256 +1039,236 @@
 
       if (currentTemplate === 'bento') {
         container.innerHTML = renderBentoTemplate();
-        fetchGithubRepos(currentProfile.githubUsername);
-      } else if (currentTemplate === 'showcase') {
-        container.innerHTML = renderShowcaseTemplate();
-      } else if (currentTemplate === 'terminal') {
-        container.innerHTML = renderTerminalTemplate();
-      } else if (currentTemplate === 'notion') {
-        container.innerHTML = renderNotionTemplate();
-      } else if (currentTemplate === 'sidebar') {
-        container.innerHTML = renderSidebarTemplate();
+        if (currentProfile.githubUsername) {
+          fetchGithubRepos(currentProfile.githubUsername);
+        }
+      } else if (currentTemplate === 'magic') {
+        container.innerHTML = renderMinimalTemplate();
       } else if (currentTemplate === 'timeline') {
         container.innerHTML = renderTimelineTemplate();
-      } else if (currentTemplate === 'editorial') {
-        container.innerHTML = renderEditorialTemplate();
-      } else if (currentTemplate === 'macos') {
-        container.innerHTML = renderMacOSTemplate();
+      } else if (currentTemplate === 'sidebar') {
+        container.innerHTML = renderSidebarTemplate();
+      } else if (currentTemplate === 'spotlight') {
+        container.innerHTML = renderSpotlightTemplate();
+      } else if (currentTemplate === 'strata') {
+        container.innerHTML = renderStrataTemplate();
+      } else if (currentTemplate === 'showcase') {
+        container.innerHTML = renderShowcaseTemplate();
+      } else if (currentTemplate === 'notion') {
+        container.innerHTML = renderNotionTemplate();
       } else {
-        container.innerHTML = renderMinimalTemplate();
+        container.innerHTML = renderBentoTemplate();
       }
     }
 
     // =========================================================================
-    // TEMPLATE 1: BENTO GRID MODERN (APPLE / LINEAR / RAYCAST STYLE)
+    // TEMPLATE 1: BENTO.ME GRID (BENTO.ME / LINEAR STYLE)
     // =========================================================================
     function renderBentoTemplate() {
       const s = getNormalizedSocials();
-      const skillsHtml = (currentProfile.skills || []).map(sk => 
-        `<span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-200/60 dark:border-neutral-700/60">${sk}</span>`
-      ).join('');
+      const skills = currentProfile.skills || [];
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skillsHtml = skills.length
+        ? skills.map(sk => `<span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-200/70 dark:border-neutral-700/70">${escHtml(sk)}</span>`).join('')
+        : '<span class="text-xs text-neutral-400">Chưa cập nhật kỹ năng.</span>';
 
-      const featProject = currentProjects[0] || null;
-      const otherProjects = currentProjects.slice(1);
+      const featProject = projects[0] || null;
+      const otherProjects = projects.slice(1);
       const socialBadges = renderSocialBadgesHtml();
 
       return `
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6 animate-fade-up" id="about">
-          
-          <!-- Bento Grid Container -->
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-5 animate-fade-up" id="about">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
-            
-            <!-- Box 1: Hero Card (8 Cols) -->
-            <div class="md:col-span-8 p-6 sm:p-8 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm flex flex-col justify-between space-y-6 relative overflow-hidden group">
-              <div class="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-blue-500/10 dark:bg-blue-500/15 blur-3xl pointer-events-none"></div>
 
-              <div class="space-y-4 relative z-10">
-                <div class="flex items-center justify-between">
-                  <!-- Avatar + Badge -->
+            <!-- Hero Profile Card (8 Cols) -->
+            <div class="md:col-span-8 p-6 sm:p-8 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs flex flex-col justify-between space-y-6">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between gap-3">
                   <div class="relative">
-                    <img src="${currentProfile.avatar}" alt="${currentProfile.name}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover ring-2 ring-neutral-200/80 dark:ring-neutral-800 shadow-md" />
-                    <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white dark:border-neutral-900" title="Online & Available"></span>
+                    <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover ring-1 ring-neutral-200 dark:ring-neutral-800 bg-neutral-100" />
+                    <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white dark:border-neutral-900" title="Sẵn sàng kết nối"></span>
                   </div>
-
                   <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/70">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>Sẵn sàng nhận dự án</span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span>Sẵn sàng nhận việc</span>
                   </span>
                 </div>
 
-                <div class="space-y-1.5">
-                  <h1 class="font-heading font-extrabold text-2xl sm:text-3xl lg:text-4xl text-neutral-900 dark:text-white tracking-tight leading-tight">
-                    ${currentProfile.name}
-                  </h1>
-                  <p class="text-sm sm:text-base font-semibold text-blue-600 dark:text-blue-400">
-                    ${currentProfile.role}
-                  </p>
+                <div class="space-y-1">
+                  <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-neutral-900 dark:text-white tracking-tight">${escHtml(currentProfile.name)}</h1>
+                  <p class="text-sm sm:text-base font-semibold text-blue-600 dark:text-blue-400">${escHtml(currentProfile.role)}</p>
                 </div>
 
-                <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-xl">
-                  ${currentProfile.bio}
-                </p>
+                <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-xl">${escHtml(currentProfile.bio)}</p>
               </div>
 
-              <!-- Social Links & Action Buttons -->
-              <div class="space-y-3 pt-4 border-t border-neutral-100 dark:border-neutral-800/80">
-                <span class="block text-[11px] font-bold uppercase tracking-wider text-neutral-400 font-mono">
-                  Kênh Liên Hệ &amp; Mạng Xã Hội Chính Thức
-                </span>
+              <div class="space-y-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
                 <div class="flex flex-wrap items-center gap-2">
-                  <a href="mailto:${s.email}" class="btn-tactile-blue px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
-                    <span>Gửi Email Trực Tiếp</span>
-                  </a>
+                  ${s.email ? `
+                    <a href="mailto:${escHtml(s.email)}" class="btn-tactile-blue px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
+                      <span>Gửi Email</span>
+                    </a>
+                  ` : ''}
                   ${socialBadges}
                 </div>
               </div>
-
             </div>
 
-            <!-- Box 2: Stats & Key Metrics (4 Cols) -->
-            <div class="md:col-span-4 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm flex flex-col justify-between space-y-6">
-              <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-mono">Chỉ Số Năng Lực</span>
-                <div class="grid grid-cols-2 gap-4 mt-4">
+            <!-- Bento Summary Tile (4 Cols - Real Data Snapshot) -->
+            <div class="md:col-span-4 p-6 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs flex flex-col justify-between space-y-5">
+              <div class="space-y-3">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 font-mono">Tổng quan hồ sơ</span>
+                <div class="grid grid-cols-2 gap-3">
                   <div class="p-3 bg-neutral-50 dark:bg-neutral-800/60 rounded-2xl border border-neutral-200/60 dark:border-neutral-700/60">
-                    <span class="text-2xl font-heading font-extrabold text-neutral-900 dark:text-white">5+</span>
-                    <span class="block text-[11px] text-neutral-500 mt-0.5">Năm kinh nghiệm</span>
+                    <span class="text-2xl font-heading font-extrabold text-neutral-900 dark:text-white">${projects.length}</span>
+                    <span class="block text-[11px] text-neutral-500 mt-0.5">Dự án nổi bật</span>
                   </div>
                   <div class="p-3 bg-neutral-50 dark:bg-neutral-800/60 rounded-2xl border border-neutral-200/60 dark:border-neutral-700/60">
-                    <span class="text-2xl font-heading font-extrabold text-blue-600 dark:text-blue-400">25+</span>
-                    <span class="block text-[11px] text-neutral-500 mt-0.5">Dự án bàn giao</span>
+                    <span class="text-2xl font-heading font-extrabold text-blue-600 dark:text-blue-400">${experiences.length}</span>
+                    <span class="block text-[11px] text-neutral-500 mt-0.5">Vị trí làm việc</span>
                   </div>
                   <div class="p-3 bg-neutral-50 dark:bg-neutral-800/60 rounded-2xl border border-neutral-200/60 dark:border-neutral-700/60">
-                    <span class="text-2xl font-heading font-extrabold text-emerald-600 dark:text-emerald-400">100%</span>
-                    <span class="block text-[11px] text-neutral-500 mt-0.5">Đúng tiến độ</span>
+                    <span class="text-2xl font-heading font-extrabold text-neutral-900 dark:text-white">${skills.length}</span>
+                    <span class="block text-[11px] text-neutral-500 mt-0.5">Kỹ năng chính</span>
                   </div>
                   <div class="p-3 bg-neutral-50 dark:bg-neutral-800/60 rounded-2xl border border-neutral-200/60 dark:border-neutral-700/60">
-                    <span class="text-2xl font-heading font-extrabold text-neutral-900 dark:text-white">99%</span>
-                    <span class="block text-[11px] text-neutral-500 mt-0.5">Hài lòng</span>
+                    <span class="text-2xl font-heading font-extrabold text-emerald-600 dark:text-emerald-400">${educations.length}</span>
+                    <span class="block text-[11px] text-neutral-500 mt-0.5">Bằng cấp</span>
                   </div>
                 </div>
               </div>
 
               <div class="p-3.5 rounded-2xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200/60 dark:border-neutral-700/60 flex items-center justify-between text-xs">
-                <div class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
-                  <span class="font-medium text-neutral-700 dark:text-neutral-300">${currentProfile.location || 'Việt Nam'}</span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <svg class="w-4 h-4 text-neutral-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+                  <span class="font-medium text-neutral-700 dark:text-neutral-300 truncate">${escHtml(currentProfile.location || 'Việt Nam')}</span>
                 </div>
-                <span class="font-mono text-[11px] text-neutral-400">GMT+7</span>
+                <span class="font-mono text-[11px] text-neutral-400 shrink-0">GMT+7</span>
               </div>
             </div>
 
-            <!-- Box 3: Tech Stack & Skills (4 Cols) -->
-            <div class="md:col-span-4 p-6 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm space-y-4" id="skills">
+            <!-- Skills Tile (4 Cols) -->
+            <div class="md:col-span-4 p-6 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-4" id="skills">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-mono">Tech Stack &amp; Tools</span>
-                <span class="text-xs text-neutral-400 font-mono">${(currentProfile.skills || []).length} công nghệ</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 font-mono">Kỹ năng &amp; Công cụ</span>
+                <span class="text-xs text-neutral-400 font-mono">${skills.length}</span>
               </div>
-              <div class="flex flex-wrap gap-1.5">
-                ${skillsHtml}
-              </div>
+              <div class="flex flex-wrap gap-1.5">${skillsHtml}</div>
             </div>
 
-            <!-- Box 4: Featured Spotlight Project (8 Cols) -->
-            ${featProject ? `
-              <div class="md:col-span-8 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm flex flex-col justify-between space-y-4 group" id="projects">
+            <!-- Featured Project Tile (8 Cols) -->
+            <div class="md:col-span-8 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs flex flex-col justify-between space-y-4 group" id="projects">
+              ${featProject ? `
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 font-mono">Dự Án Tiêu Biểu #1</span>
-                  ${featProject.demoUrl ? `<a href="${featProject.demoUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-neutral-900 dark:text-white hover:underline flex items-center gap-1"><span>Xem Live</span><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg></a>` : ''}
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 font-mono">Dự án tiêu biểu</span>
+                  <div class="flex items-center gap-3 text-xs">
+                    ${featProject.githubUrl ? `<a href="${escHtml(featProject.githubUrl)}" target="_blank" rel="noopener noreferrer" class="font-mono text-neutral-500 hover:text-neutral-900 dark:hover:text-white">GitHub</a>` : ''}
+                    ${featProject.demoUrl ? `<a href="${escHtml(featProject.demoUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-neutral-900 dark:text-white hover:underline flex items-center gap-1"><span>Xem Live</span><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg></a>` : ''}
+                  </div>
                 </div>
-
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center">
-                  <div class="aspect-video w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800 shadow-sm">
-                    <img src="${featProject.image}" alt="${featProject.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <div class="aspect-video w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+                    <img src="${escHtml(featProject.image)}" alt="${escHtml(featProject.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   </div>
                   <div class="space-y-2.5">
-                    <h3 class="font-heading font-bold text-lg text-neutral-900 dark:text-white leading-snug">
-                      ${featProject.title}
-                    </h3>
-                    <p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                      ${featProject.description}
-                    </p>
+                    <h3 class="font-heading font-bold text-lg text-neutral-900 dark:text-white leading-snug">${escHtml(featProject.title)}</h3>
+                    <p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">${escHtml(featProject.description)}</p>
                     <div class="flex flex-wrap gap-1 pt-1">
-                      ${(featProject.tags || []).map(t => `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">${t}</span>`).join('')}
+                      ${(featProject.tags || []).map(t => `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">${escHtml(t)}</span>`).join('')}
                     </div>
                   </div>
                 </div>
-              </div>
-            ` : ''}
+              ` : `
+                <div class="py-8 text-center text-xs text-neutral-400">Chưa có dự án nào được thêm vào Portfolio.</div>
+              `}
+            </div>
 
-            <!-- Box 5: All Other Projects (12 Cols Grid) -->
+            <!-- Other Projects -->
             ${otherProjects.length > 0 ? `
-              <div class="col-span-12 space-y-4 pt-2">
-                <div class="flex items-center justify-between">
-                  <h3 class="font-heading font-bold text-lg text-neutral-900 dark:text-white">Các Sản Phẩm &amp; Dự Án Khác</h3>
-                  <span class="text-xs font-mono text-neutral-400">${otherProjects.length} sản phẩm</span>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  ${otherProjects.map(p => `
-                    <div class="card-clean rounded-2xl p-4 bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm flex flex-col justify-between space-y-3 group">
-                      <div class="aspect-video w-full rounded-xl overflow-hidden bg-neutral-100 dark:bg-neutral-800">
-                        <img src="${p.image}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                      </div>
-                      <div class="space-y-1.5 flex-1">
-                        <h4 class="font-heading font-bold text-sm text-neutral-900 dark:text-white line-clamp-1">${p.title}</h4>
-                        <p class="text-xs text-neutral-500 line-clamp-2 leading-relaxed">${p.description}</p>
-                      </div>
-                      <div class="flex flex-wrap gap-1 pt-1">
-                        ${(p.tags || []).slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">${t}</span>`).join('')}
-                      </div>
-                      <div class="flex items-center justify-between pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
-                        ${p.demoUrl ? `<a href="${p.demoUrl}" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline">Demo &rarr;</a>` : '<span></span>'}
-                        ${p.githubUrl ? `<a href="${p.githubUrl}" target="_blank" rel="noopener noreferrer" class="text-neutral-400 hover:text-neutral-700 dark:hover:text-white font-mono text-[11px]">Mã nguồn</a>` : ''}
-                      </div>
+              <div class="col-span-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                ${otherProjects.map(p => `
+                  <div class="card-clean rounded-3xl p-4 bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs flex flex-col justify-between space-y-3 group">
+                    <div class="aspect-video w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+                      <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     </div>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
-
-            <!-- Box 6: Work Experience Timeline (6 Cols) -->
-            <div class="col-span-12 lg:col-span-6 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm space-y-4" id="experience">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-mono">Hành Trình Sự Nghiệp</span>
-              <div class="space-y-4 pt-1">
-                ${(currentExperiences || []).map(exp => `
-                  <div class="space-y-1 border-l-2 border-neutral-200 dark:border-neutral-700 pl-4 py-0.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <h4 class="font-heading font-bold text-sm text-neutral-900 dark:text-white">${exp.title}</h4>
-                      <span class="text-[11px] font-mono text-neutral-400 shrink-0">${exp.period}</span>
+                    <div class="space-y-1.5 flex-1">
+                      <h4 class="font-heading font-bold text-sm text-neutral-900 dark:text-white line-clamp-1">${escHtml(p.title)}</h4>
+                      <p class="text-xs text-neutral-500 line-clamp-2 leading-relaxed">${escHtml(p.description)}</p>
                     </div>
-                    <p class="text-xs font-semibold text-neutral-600 dark:text-neutral-300">${exp.company}</p>
-                    <p class="text-xs text-neutral-500 leading-relaxed pt-0.5">${exp.description || ''}</p>
+                    <div class="flex flex-wrap gap-1">
+                      ${(p.tags || []).slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">${escHtml(t)}</span>`).join('')}
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
+                      ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline">Demo &rarr;</a>` : '<span></span>'}
+                      ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-neutral-400 hover:text-neutral-700 dark:hover:text-white font-mono text-[11px]">Mã nguồn</a>` : ''}
+                    </div>
                   </div>
                 `).join('')}
               </div>
-            </div>
+            ` : ''}
 
-            <!-- Box 7: Education & GitHub (6 Cols) -->
-            <div class="col-span-12 lg:col-span-6 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm space-y-5">
-              <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-mono">Học Vấn &amp; Bằng Cấp</span>
-                <div class="space-y-3 mt-3">
-                  ${(currentEducations || []).map(edu => `
-                    <div class="p-3 bg-neutral-50 dark:bg-neutral-800/60 rounded-2xl border border-neutral-200/60 dark:border-neutral-700/60">
-                      <div class="flex items-center justify-between">
-                        <h4 class="font-heading font-bold text-xs text-neutral-900 dark:text-white">${edu.school}</h4>
-                        <span class="text-[11px] font-mono text-neutral-400">${edu.period}</span>
-                      </div>
-                      <p class="text-xs text-neutral-500 mt-0.5">${edu.degree}</p>
+            <!-- Work Experience (6 Cols) -->
+            <div class="col-span-12 lg:col-span-6 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-4" id="experience">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 font-mono">Kinh nghiệm làm việc</span>
+              <div class="space-y-4 pt-1">
+                ${experiences.length ? experiences.map(exp => `
+                  <div class="space-y-1 border-l-2 border-neutral-200 dark:border-neutral-700 pl-4 py-0.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <h4 class="font-heading font-bold text-sm text-neutral-900 dark:text-white">${escHtml(exp.title)}</h4>
+                      <span class="text-[11px] font-mono text-neutral-400 shrink-0">${escHtml(exp.period)}</span>
                     </div>
-                  `).join('')}
-                </div>
-              </div>
-
-              <div class="pt-2 border-t border-neutral-100 dark:border-neutral-800">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-mono">Open Source / GitHub Repositories</span>
-                  <a href="${s.github}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline">@${currentProfile.githubUsername || 'dev'}</a>
-                </div>
-                <div id="githubReposGrid" class="space-y-2">
-                  <p class="text-xs text-neutral-400 py-2">Đang đồng bộ repositories...</p>
-                </div>
+                    <p class="text-xs font-semibold text-blue-600 dark:text-blue-400">${escHtml(exp.company)}</p>
+                    <p class="text-xs text-neutral-500 leading-relaxed pt-0.5">${escHtml(exp.description || '')}</p>
+                  </div>
+                `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật kinh nghiệm làm việc.</p>'}
               </div>
             </div>
 
-            <!-- Box 8: Contact CTA Banner (12 Cols) -->
-            <div class="col-span-12 p-8 sm:p-10 rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-lg flex flex-col md:flex-row items-center justify-between gap-6" id="contact">
-              <div class="space-y-2 text-center md:text-left">
-                <h3 class="font-heading font-extrabold text-xl sm:text-2xl tracking-tight">Sẵn sàng hợp tác cho dự án tiếp theo?</h3>
-                <p class="text-xs sm:text-sm text-blue-100 max-w-xl">
-                  Hãy kết nối qua LinkedIn, Facebook, Zalo hoặc gửi email trực tiếp để cùng trao đổi cơ hội làm việc.
-                </p>
-                <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-2 text-xs">
-                  ${s.linkedin ? `<a href="${s.linkedin}" target="_blank" class="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm transition-colors">LinkedIn</a>` : ''}
-                  ${s.facebook ? `<a href="${s.facebook}" target="_blank" class="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm transition-colors">Facebook</a>` : ''}
-                  ${s.blog ? `<a href="${s.blog}" target="_blank" class="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm transition-colors">Blog</a>` : ''}
-                  ${s.phone ? `<a href="tel:${s.phone.replace(/\s+/g, '')}" class="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm transition-colors">Zalo: ${s.phone}</a>` : ''}
+            <!-- Education & GitHub (6 Cols) -->
+            <div class="col-span-12 lg:col-span-6 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-5">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 font-mono">Học vấn &amp; Bằng cấp</span>
+                <div class="space-y-3 mt-3">
+                  ${educations.length ? educations.map(edu => `
+                    <div class="p-3 bg-neutral-50 dark:bg-neutral-800/60 rounded-2xl border border-neutral-200/60 dark:border-neutral-700/60">
+                      <div class="flex items-center justify-between gap-2">
+                        <h4 class="font-heading font-bold text-xs text-neutral-900 dark:text-white">${escHtml(edu.school)}</h4>
+                        <span class="text-[11px] font-mono text-neutral-400 shrink-0">${escHtml(edu.period)}</span>
+                      </div>
+                      <p class="text-xs text-neutral-500 mt-0.5">${escHtml(edu.degree)}</p>
+                    </div>
+                  `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật học vấn.</p>'}
                 </div>
               </div>
-              <a href="mailto:${s.email}" class="px-6 py-3 rounded-2xl bg-white text-blue-700 font-bold text-xs shadow-md hover:bg-blue-50 active:scale-95 transition-all whitespace-nowrap cursor-pointer">
-                Gửi Email Ngay &rarr;
-              </a>
+
+              ${currentProfile.githubUsername ? `
+                <div class="pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 font-mono">GitHub Repositories</span>
+                    <a href="${escHtml(s.github)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline">@${escHtml(currentProfile.githubUsername)}</a>
+                  </div>
+                  <div id="githubReposGrid" class="space-y-2">
+                    <p class="text-xs text-neutral-400 py-2">Đang đồng bộ repositories...</p>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Clean Contact Banner -->
+            <div class="col-span-12 p-7 sm:p-9 rounded-3xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex flex-col md:flex-row items-start md:items-center justify-between gap-6" id="contact">
+              <div class="space-y-1.5">
+                <h3 class="font-heading font-extrabold text-xl sm:text-2xl tracking-tight">Kết nối trao đổi cơ hội hợp tác</h3>
+                <p class="text-xs sm:text-sm text-neutral-300 dark:text-neutral-600 max-w-xl">
+                  Liên hệ trực tiếp qua email hoặc các kênh chuyên môn để trao đổi về vị trí tuyển dụng và dự án.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors">Gửi Email Ngay &rarr;</a>` : ''}
+                ${s.phone ? `<a href="tel:${escHtml(s.phone.replace(/\s+/g, ''))}" class="px-4 py-2.5 rounded-xl bg-white/10 dark:bg-neutral-900/10 font-semibold text-xs">Zalo: ${escHtml(s.phone)}</a>` : ''}
+              </div>
             </div>
 
           </div>
@@ -1188,326 +1277,824 @@
     }
 
     // =========================================================================
-    // TEMPLATE 2: MINIMALIST EDITORIAL (LEE ROBINSON / PACO COURSEY STYLE)
+    // TEMPLATE 2: LEE ROBINSON (LEEROB.IO) / VERCEL PORTFOLIO STARTER
+    // Tham chiếu chuẩn: leerob.io & Vercel Portfolio Starter Kit (Single-column typography-first)
     // =========================================================================
     function renderMinimalTemplate() {
       const s = getNormalizedSocials();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
+
+      return `
+        <article class="max-w-2xl mx-auto px-6 py-12 sm:py-16 space-y-14 animate-fade-up" id="about">
+          <!-- Vercel Minimal Header Nav -->
+          <nav class="flex items-center justify-between gap-4 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+            <div class="flex items-center gap-5">
+              <a href="#about" class="text-neutral-900 dark:text-white font-semibold">giới thiệu</a>
+              <a href="#experience" class="hover:text-neutral-900 dark:hover:text-white transition-colors">kinh nghiệm</a>
+              <a href="#projects" class="hover:text-neutral-900 dark:hover:text-white transition-colors">dự án</a>
+              <a href="#skills" class="hover:text-neutral-900 dark:hover:text-white transition-colors">kỹ năng</a>
+            </div>
+            ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="hover:text-neutral-900 dark:hover:text-white transition-colors underline underline-offset-4">liên hệ</a>` : ''}
+          </nav>
+
+          <!-- Intro -->
+          <header class="space-y-5">
+            <div class="flex items-center gap-4">
+              <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-14 h-14 rounded-full object-cover ring-1 ring-neutral-200 dark:ring-neutral-800 shrink-0" />
+              <div>
+                <h1 class="font-heading font-bold text-2xl sm:text-3xl text-neutral-900 dark:text-white tracking-tight">${escHtml(currentProfile.name)}</h1>
+                <p class="text-sm text-neutral-500 dark:text-neutral-400">${escHtml(currentProfile.role)}${currentProfile.location ? ` · ${escHtml(currentProfile.location)}` : ''}</p>
+              </div>
+            </div>
+            <p class="text-[15px] text-neutral-700 dark:text-neutral-300 leading-relaxed">${escHtml(currentProfile.bio)}</p>
+          </header>
+
+          <!-- Work -->
+          <section class="space-y-6" id="experience">
+            <h2 class="font-heading font-semibold text-base text-neutral-900 dark:text-white tracking-tight">Kinh nghiệm làm việc</h2>
+            <div class="space-y-6">
+              ${experiences.length ? experiences.map(exp => `
+                <div class="space-y-1.5">
+                  <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                    <h3 class="font-medium text-sm text-neutral-900 dark:text-white">${escHtml(exp.company)} <span class="text-neutral-400 font-normal">— ${escHtml(exp.title)}</span></h3>
+                    <span class="text-xs font-mono text-neutral-400 shrink-0">${escHtml(exp.period)}</span>
+                  </div>
+                  <p class="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">${escHtml(exp.description || '')}</p>
+                </div>
+              `).join('') : '<p class="text-sm text-neutral-400">Chưa cập nhật kinh nghiệm làm việc.</p>'}
+            </div>
+          </section>
+
+          <!-- Projects -->
+          <section class="space-y-5" id="projects">
+            <h2 class="font-heading font-semibold text-base text-neutral-900 dark:text-white tracking-tight">Dự án đã thực hiện</h2>
+            <div class="divide-y divide-neutral-200/70 dark:divide-neutral-800">
+              ${projects.length ? projects.map(p => `
+                <div class="py-4 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h3 class="font-medium text-sm text-neutral-900 dark:text-white">${escHtml(p.title)}</h3>
+                      <span class="text-[11px] font-mono text-neutral-400">${(p.tags || []).slice(0, 3).map(t => escHtml(t)).join(' · ')}</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">${escHtml(p.description)}</p>
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0 text-xs font-medium">
+                    ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="text-neutral-900 dark:text-white hover:text-blue-600 underline underline-offset-4">Demo &#8599;</a>` : ''}
+                    ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-neutral-500 hover:text-neutral-900 dark:hover:text-white">Code &#8599;</a>` : ''}
+                  </div>
+                </div>
+              `).join('') : '<p class="text-sm text-neutral-400">Chưa có dự án nào.</p>'}
+            </div>
+          </section>
+
+          <!-- Education & Skills -->
+          <section class="space-y-6" id="skills">
+            ${educations.length ? `
+              <div class="space-y-3">
+                <h2 class="font-heading font-semibold text-base text-neutral-900 dark:text-white tracking-tight">Học vấn</h2>
+                ${educations.map(ed => `
+                  <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-sm">
+                    <span class="text-neutral-900 dark:text-white font-medium">${escHtml(ed.school)} <span class="text-neutral-500 font-normal">— ${escHtml(ed.degree)}</span></span>
+                    <span class="text-xs font-mono text-neutral-400">${escHtml(ed.period)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="space-y-3">
+              <h2 class="font-heading font-semibold text-base text-neutral-900 dark:text-white tracking-tight">Kỹ năng chuyên môn</h2>
+              <div class="flex flex-wrap gap-1.5">
+                ${skills.map(sk => `<span class="px-2.5 py-1 rounded-md text-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">${escHtml(sk)}</span>`).join('')}
+              </div>
+            </div>
+          </section>
+
+          <!-- Minimal Footer Links (Lee Robinson Style) -->
+          <footer class="pt-8 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-neutral-500" id="contact">
+            ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="hover:text-neutral-900 dark:hover:text-white transition-colors">&#8599; ${escHtml(s.email)}</a>` : ''}
+            ${s.github ? `<a href="${escHtml(s.github)}" target="_blank" rel="noopener noreferrer" class="hover:text-neutral-900 dark:hover:text-white transition-colors">&#8599; github</a>` : ''}
+            ${s.linkedin ? `<a href="${escHtml(s.linkedin)}" target="_blank" rel="noopener noreferrer" class="hover:text-neutral-900 dark:hover:text-white transition-colors">&#8599; linkedin</a>` : ''}
+            ${s.blog ? `<a href="${escHtml(s.blog)}" target="_blank" rel="noopener noreferrer" class="hover:text-neutral-900 dark:hover:text-white transition-colors">&#8599; blog</a>` : ''}
+            ${s.phone ? `<a href="tel:${escHtml(s.phone.replace(/\s+/g, ''))}" class="hover:text-neutral-900 dark:hover:text-white transition-colors">&#8599; ${escHtml(s.phone)}</a>` : ''}
+          </footer>
+        </article>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 3: READ.CV RESUME PROFILE (READ.CV STYLE)
+    // Tham chiếu chuẩn: Read.cv (Constrained 680px column, Left-Year / Right-Role layout)
+    // =========================================================================
+    function renderTimelineTemplate() {
+      const s = getNormalizedSocials();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
+
+      return `
+        <div class="max-w-[680px] mx-auto px-5 py-12 sm:py-16 space-y-12 animate-fade-up" id="about">
+          <!-- Read.cv Header -->
+          <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div class="flex items-center gap-4">
+              <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-16 h-16 rounded-full object-cover border border-neutral-200 dark:border-neutral-800 shrink-0" />
+              <div class="space-y-0.5">
+                <h1 class="font-heading font-bold text-xl sm:text-2xl text-neutral-900 dark:text-white tracking-tight">${escHtml(currentProfile.name)}</h1>
+                <p class="text-sm text-neutral-500 dark:text-neutral-400">${escHtml(currentProfile.role)}</p>
+                ${currentProfile.location ? `<p class="text-xs text-neutral-400">${escHtml(currentProfile.location)}</p>` : ''}
+              </div>
+            </div>
+            ${s.email ? `
+              <a href="mailto:${escHtml(s.email)}" class="self-start sm:self-center px-3.5 py-1.5 rounded-full border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-medium text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shrink-0">
+                Liên hệ Email
+              </a>
+            ` : ''}
+          </header>
+
+          <!-- About -->
+          <section class="space-y-2.5">
+            <h2 class="text-xs font-medium text-neutral-400">Giới thiệu</h2>
+            <p class="text-[14px] text-neutral-700 dark:text-neutral-300 leading-[1.65]">${escHtml(currentProfile.bio)}</p>
+          </section>
+
+          <!-- Work Experience (Read.cv 2-Column Year/Detail) -->
+          <section class="space-y-5" id="experience">
+            <h2 class="text-xs font-medium text-neutral-400">Kinh nghiệm làm việc</h2>
+            <div class="space-y-6">
+              ${experiences.length ? experiences.map(e => `
+                <div class="grid grid-cols-1 sm:grid-cols-[135px_1fr] gap-1.5 sm:gap-6">
+                  <div class="text-xs text-neutral-400 pt-0.5 font-mono">${escHtml(e.period)}</div>
+                  <div class="space-y-1">
+                    <h3 class="text-sm font-semibold text-neutral-900 dark:text-white">${escHtml(e.title)} tại ${escHtml(e.company)}</h3>
+                    <p class="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed">${escHtml(e.description || '')}</p>
+                  </div>
+                </div>
+              `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật kinh nghiệm làm việc.</p>'}
+            </div>
+          </section>
+
+          <!-- Projects (Read.cv Selected Work) -->
+          <section class="space-y-5" id="projects">
+            <h2 class="text-xs font-medium text-neutral-400">Dự án tiêu biểu</h2>
+            <div class="space-y-6">
+              ${projects.length ? projects.map(p => `
+                <div class="grid grid-cols-1 sm:grid-cols-[135px_1fr] gap-3 sm:gap-6 items-start">
+                  <div class="aspect-video sm:aspect-[4/3] w-full rounded-lg overflow-hidden border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100">
+                    <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full h-full object-cover" />
+                  </div>
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <h3 class="text-sm font-semibold text-neutral-900 dark:text-white">${escHtml(p.title)}</h3>
+                      <div class="flex items-center gap-2 text-xs shrink-0">
+                        ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="text-neutral-500 hover:text-neutral-900 dark:hover:text-white underline">Demo &#8599;</a>` : ''}
+                        ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-neutral-400 hover:text-neutral-900 dark:hover:text-white">Code</a>` : ''}
+                      </div>
+                    </div>
+                    <p class="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed">${escHtml(p.description)}</p>
+                    <div class="flex flex-wrap gap-1.5 pt-0.5">
+                      ${(p.tags || []).map(t => `<span class="text-[11px] text-neutral-400">${escHtml(t)}</span>`).join('<span class="text-neutral-300 dark:text-neutral-700">&middot;</span>')}
+                    </div>
+                  </div>
+                </div>
+              `).join('') : '<p class="text-xs text-neutral-400">Chưa có dự án nào.</p>'}
+            </div>
+          </section>
+
+          <!-- Education -->
+          ${educations.length ? `
+            <section class="space-y-4">
+              <h2 class="text-xs font-medium text-neutral-400">Học vấn</h2>
+              <div class="space-y-4">
+                ${educations.map(ed => `
+                  <div class="grid grid-cols-1 sm:grid-cols-[135px_1fr] gap-1 sm:gap-6">
+                    <div class="text-xs text-neutral-400 pt-0.5 font-mono">${escHtml(ed.period)}</div>
+                    <div>
+                      <h3 class="text-sm font-semibold text-neutral-900 dark:text-white">${escHtml(ed.degree)}</h3>
+                      <p class="text-xs text-neutral-500">${escHtml(ed.school)}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          <!-- Skills -->
+          <section class="space-y-3" id="skills">
+            <h2 class="text-xs font-medium text-neutral-400">Kỹ năng</h2>
+            <p class="text-[13px] text-neutral-700 dark:text-neutral-300 leading-relaxed">
+              ${skills.length ? skills.map(sk => escHtml(sk)).join(', ') : 'Chưa cập nhật kỹ năng.'}
+            </p>
+          </section>
+
+          <!-- Links -->
+          <section class="space-y-3 pt-4 border-t border-neutral-200/70 dark:border-neutral-800" id="contact">
+            <h2 class="text-xs font-medium text-neutral-400">Liên kết</h2>
+            <div class="space-y-2 text-[13px]">
+              ${s.email ? `<div class="grid grid-cols-[135px_1fr] gap-4"><span class="text-neutral-400">Email</span><a href="mailto:${escHtml(s.email)}" class="text-neutral-900 dark:text-white hover:underline">${escHtml(s.email)}</a></div>` : ''}
+              ${s.linkedin ? `<div class="grid grid-cols-[135px_1fr] gap-4"><span class="text-neutral-400">LinkedIn</span><a href="${escHtml(s.linkedin)}" target="_blank" rel="noopener noreferrer" class="text-neutral-900 dark:text-white hover:underline truncate">${escHtml(s.linkedin)}</a></div>` : ''}
+              ${s.github ? `<div class="grid grid-cols-[135px_1fr] gap-4"><span class="text-neutral-400">GitHub</span><a href="${escHtml(s.github)}" target="_blank" rel="noopener noreferrer" class="text-neutral-900 dark:text-white hover:underline truncate">${escHtml(s.github)}</a></div>` : ''}
+              ${s.blog ? `<div class="grid grid-cols-[135px_1fr] gap-4"><span class="text-neutral-400">Website</span><a href="${escHtml(s.blog)}" target="_blank" rel="noopener noreferrer" class="text-neutral-900 dark:text-white hover:underline truncate">${escHtml(s.blog)}</a></div>` : ''}
+              ${s.phone ? `<div class="grid grid-cols-[135px_1fr] gap-4"><span class="text-neutral-400">Điện thoại</span><a href="tel:${escHtml(s.phone.replace(/\s+/g, ''))}" class="text-neutral-900 dark:text-white hover:underline">${escHtml(s.phone)}</a></div>` : ''}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 4: BRITTANY CHIANG V4 SPLIT SIDEBAR (V4.BRITTANYCHIANG.COM)
+    // Tham chiếu chuẩn: Deep Navy (#0a192f) + Slate (#ccd6f6 / #8892b0) + Mint (#64ffda)
+    // =========================================================================
+    function renderSidebarTemplate() {
+      const s = getNormalizedSocials();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
+
+      return `
+        <div class="w-full bg-[#f8fafc] dark:bg-[#0a192f] text-slate-700 dark:text-[#8892b0] min-h-[calc(100vh-56px)] transition-colors animate-fade-up" id="about">
+          <div class="max-w-6xl mx-auto px-6 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+
+            <!-- Left Sticky Sidebar (Brittany Chiang Style) -->
+            <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+              <div class="flex items-center gap-4">
+                <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-16 h-16 rounded-xl object-cover ring-2 ring-blue-600/20 dark:ring-[#64ffda]/40" />
+                <div>
+                  <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-[#ccd6f6] tracking-tight">${escHtml(currentProfile.name)}</h1>
+                  <p class="text-sm font-semibold text-blue-700 dark:text-[#64ffda]">${escHtml(currentProfile.role)}</p>
+                </div>
+              </div>
+
+              <p class="text-sm text-slate-600 dark:text-[#8892b0] leading-relaxed max-w-md">${escHtml(currentProfile.bio)}</p>
+
+              <!-- Anchor Navigation (01. -> 04.) -->
+              <nav class="hidden lg:flex flex-col gap-3 text-xs font-mono tracking-widest uppercase pt-2">
+                <a href="#bc-exp" class="group flex items-center gap-3 text-slate-600 dark:text-[#8892b0] hover:text-slate-900 dark:hover:text-[#ccd6f6] transition-colors">
+                  <span class="w-8 h-[1px] bg-slate-300 dark:bg-[#8892b0]/50 group-hover:w-14 group-hover:bg-blue-600 dark:group-hover:bg-[#64ffda] transition-all"></span>
+                  <span>01. Kinh nghiệm</span>
+                </a>
+                <a href="#projects" class="group flex items-center gap-3 text-slate-600 dark:text-[#8892b0] hover:text-slate-900 dark:hover:text-[#ccd6f6] transition-colors">
+                  <span class="w-8 h-[1px] bg-slate-300 dark:bg-[#8892b0]/50 group-hover:w-14 group-hover:bg-blue-600 dark:group-hover:bg-[#64ffda] transition-all"></span>
+                  <span>02. Dự án nổi bật</span>
+                </a>
+                <a href="#bc-skills" class="group flex items-center gap-3 text-slate-600 dark:text-[#8892b0] hover:text-slate-900 dark:hover:text-[#ccd6f6] transition-colors">
+                  <span class="w-8 h-[1px] bg-slate-300 dark:bg-[#8892b0]/50 group-hover:w-14 group-hover:bg-blue-600 dark:group-hover:bg-[#64ffda] transition-all"></span>
+                  <span>03. Kỹ năng &amp; Học vấn</span>
+                </a>
+                <a href="#contact" class="group flex items-center gap-3 text-slate-600 dark:text-[#8892b0] hover:text-slate-900 dark:hover:text-[#ccd6f6] transition-colors">
+                  <span class="w-8 h-[1px] bg-slate-300 dark:bg-[#8892b0]/50 group-hover:w-14 group-hover:bg-blue-600 dark:group-hover:bg-[#64ffda] transition-all"></span>
+                  <span>04. Liên hệ</span>
+                </a>
+              </nav>
+
+              <div class="flex flex-wrap gap-2 pt-2">
+                ${s.github ? `<a href="${escHtml(s.github)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#233554] text-xs font-mono text-slate-700 dark:text-[#ccd6f6] hover:border-blue-600 dark:hover:border-[#64ffda] transition-colors">GitHub</a>` : ''}
+                ${s.linkedin ? `<a href="${escHtml(s.linkedin)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#233554] text-xs font-mono text-slate-700 dark:text-[#ccd6f6] hover:border-blue-600 dark:hover:border-[#64ffda] transition-colors">LinkedIn</a>` : ''}
+                ${s.blog ? `<a href="${escHtml(s.blog)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#233554] text-xs font-mono text-slate-700 dark:text-[#ccd6f6] hover:border-blue-600 dark:hover:border-[#64ffda] transition-colors">Website</a>` : ''}
+              </div>
+
+              ${s.email ? `
+                <div class="pt-1">
+                  <a href="mailto:${escHtml(s.email)}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg font-mono text-xs font-semibold border border-blue-600 dark:border-[#64ffda] text-blue-700 dark:text-[#64ffda] hover:bg-blue-600/10 dark:hover:bg-[#64ffda]/10 transition-colors">
+                    Liên hệ tuyển dụng &rarr;
+                  </a>
+                </div>
+              ` : ''}
+            </aside>
+
+            <!-- Right Scrolling Content -->
+            <div class="lg:col-span-7 space-y-16">
+              <!-- 01. Experience -->
+              <section id="bc-exp" class="space-y-6">
+                <h2 class="flex items-center gap-3 font-heading font-bold text-lg text-slate-900 dark:text-[#ccd6f6]">
+                  <span class="font-mono text-sm text-blue-600 dark:text-[#64ffda]">01.</span>
+                  <span>Kinh nghiệm làm việc</span>
+                  <span class="h-[1px] flex-1 bg-slate-200 dark:bg-[#233554]"></span>
+                </h2>
+                <div class="space-y-4">
+                  ${experiences.length ? experiences.map(e => `
+                    <div class="p-5 rounded-xl bg-white dark:bg-[#112240] border border-slate-200/80 dark:border-[#233554] hover:border-blue-400 dark:hover:border-[#64ffda]/50 transition-colors grid grid-cols-1 sm:grid-cols-12 gap-3">
+                      <div class="sm:col-span-3 font-mono text-[11px] uppercase tracking-wide text-slate-400 dark:text-[#8892b0] pt-0.5">${escHtml(e.period)}</div>
+                      <div class="sm:col-span-9 space-y-1.5">
+                        <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-[#ccd6f6]">
+                          ${escHtml(e.title)} <span class="text-blue-600 dark:text-[#64ffda]">&middot; ${escHtml(e.company)}</span>
+                        </h3>
+                        <p class="text-xs text-slate-600 dark:text-[#8892b0] leading-relaxed">${escHtml(e.description || '')}</p>
+                      </div>
+                    </div>
+                  `).join('') : '<p class="text-xs text-slate-400">Chưa cập nhật kinh nghiệm làm việc.</p>'}
+                </div>
+              </section>
+
+              <!-- 02. Featured Projects -->
+              <section id="projects" class="space-y-6">
+                <h2 class="flex items-center gap-3 font-heading font-bold text-lg text-slate-900 dark:text-[#ccd6f6]">
+                  <span class="font-mono text-sm text-blue-600 dark:text-[#64ffda]">02.</span>
+                  <span>Dự án đã xây dựng</span>
+                  <span class="h-[1px] flex-1 bg-slate-200 dark:bg-[#233554]"></span>
+                </h2>
+                <div class="space-y-5">
+                  ${projects.length ? projects.map(p => `
+                    <div class="p-5 rounded-xl bg-white dark:bg-[#112240] border border-slate-200/80 dark:border-[#233554] hover:border-blue-400 dark:hover:border-[#64ffda]/50 transition-all flex flex-col sm:flex-row gap-5">
+                      <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full sm:w-44 aspect-video object-cover rounded-lg border border-slate-200/70 dark:border-[#233554] shrink-0 bg-slate-100" />
+                      <div class="flex-1 flex flex-col justify-between space-y-2.5">
+                        <div class="space-y-1.5">
+                          <h3 class="font-heading font-bold text-base text-slate-900 dark:text-[#ccd6f6]">${escHtml(p.title)}</h3>
+                          <p class="text-xs text-slate-600 dark:text-[#8892b0] leading-relaxed">${escHtml(p.description)}</p>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <div class="flex flex-wrap gap-1.5">
+                            ${(p.tags || []).slice(0, 4).map(t => `<span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-blue-50 dark:bg-[#64ffda]/10 text-blue-700 dark:text-[#64ffda]">${escHtml(t)}</span>`).join('')}
+                          </div>
+                          <div class="flex items-center gap-3 text-xs font-mono">
+                            ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-slate-600 dark:text-[#ccd6f6] hover:text-blue-600 dark:hover:text-[#64ffda]">Code</a>` : ''}
+                            ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-600 dark:text-[#64ffda] hover:underline">Live &#8599;</a>` : ''}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  `).join('') : '<p class="text-xs text-slate-400">Chưa có dự án nào.</p>'}
+                </div>
+              </section>
+
+              <!-- 03. Skills & Education -->
+              <section id="bc-skills" class="space-y-6">
+                <h2 class="flex items-center gap-3 font-heading font-bold text-lg text-slate-900 dark:text-[#ccd6f6]">
+                  <span class="font-mono text-sm text-blue-600 dark:text-[#64ffda]">03.</span>
+                  <span>Kỹ năng &amp; Học vấn</span>
+                  <span class="h-[1px] flex-1 bg-slate-200 dark:bg-[#233554]"></span>
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div class="p-5 rounded-xl bg-white dark:bg-[#112240] border border-slate-200/80 dark:border-[#233554] space-y-3">
+                    <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Công nghệ sử dụng</span>
+                    <ul class="grid grid-cols-2 gap-2 text-xs font-mono">
+                      ${skills.map(sk => `<li class="flex items-center gap-1.5 text-slate-700 dark:text-[#ccd6f6]"><span class="text-blue-600 dark:text-[#64ffda]">&#9657;</span><span>${escHtml(sk)}</span></li>`).join('')}
+                    </ul>
+                  </div>
+                  <div class="p-5 rounded-xl bg-white dark:bg-[#112240] border border-slate-200/80 dark:border-[#233554] space-y-3">
+                    <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Học vấn</span>
+                    <div class="space-y-3">
+                      ${educations.length ? educations.map(ed => `
+                        <div>
+                          <p class="text-xs font-bold text-slate-900 dark:text-[#ccd6f6]">${escHtml(ed.school)}</p>
+                          <p class="text-xs text-slate-500 dark:text-[#8892b0]">${escHtml(ed.degree)}</p>
+                          <span class="font-mono text-[10px] text-blue-600 dark:text-[#64ffda]">${escHtml(ed.period)}</span>
+                        </div>
+                      `).join('') : '<p class="text-xs text-slate-400">Chưa cập nhật học vấn.</p>'}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 04. Contact -->
+              <section id="contact" class="p-7 rounded-xl bg-white dark:bg-[#112240] border border-slate-200/80 dark:border-[#233554] text-center space-y-3">
+                <span class="font-mono text-xs text-blue-600 dark:text-[#64ffda]">04. Tiếp theo?</span>
+                <h3 class="font-heading font-bold text-2xl text-slate-900 dark:text-[#ccd6f6]">Kết nối trao đổi công việc</h3>
+                <p class="text-xs text-slate-600 dark:text-[#8892b0] max-w-md mx-auto leading-relaxed">
+                  Hộp thư của tôi luôn mở cho các cơ hội toàn thời gian, freelance hoặc hợp tác phát triển sản phẩm.
+                </p>
+                <div class="pt-2 flex flex-wrap justify-center gap-3">
+                  ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-5 py-2.5 rounded-lg border border-blue-600 dark:border-[#64ffda] font-mono text-xs font-semibold text-blue-700 dark:text-[#64ffda] hover:bg-blue-600/10 dark:hover:bg-[#64ffda]/10 transition-colors">${escHtml(s.email)}</a>` : ''}
+                  ${s.phone ? `<a href="tel:${escHtml(s.phone.replace(/\s+/g, ''))}" class="px-4 py-2.5 rounded-lg border border-slate-200 dark:border-[#233554] font-mono text-xs text-slate-700 dark:text-[#ccd6f6]">${escHtml(s.phone)}</a>` : ''}
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 5: TAILWIND UI SPOTLIGHT (TAILWINDLABS SPOTLIGHT TEMPLATE)
+    // Tham chiếu chuẩn: Centered framed card container, pill nav, photo/work strip, 2-col Projects + Work History card
+    // =========================================================================
+    function renderSpotlightTemplate() {
+      const s = getNormalizedSocials();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
       const socialBadges = renderSocialBadgesHtml();
 
       return `
-        <div class="max-w-3xl mx-auto px-6 py-12 space-y-14 animate-fade-up" id="about">
-          
-          <!-- Hero Section -->
-          <div class="space-y-5">
-            <div class="flex items-center justify-between gap-4">
-              <div class="space-y-1">
-                <h1 class="font-heading font-bold text-2xl sm:text-3xl text-neutral-900 dark:text-white tracking-tight">
-                  ${currentProfile.name}
-                </h1>
-                <p class="text-sm font-medium text-neutral-500">
-                  ${currentProfile.role}
-                </p>
+        <div class="w-full bg-zinc-50 dark:bg-black min-h-[calc(100vh-56px)] px-0 sm:px-6 lg:px-8 animate-fade-up" id="about">
+          <div class="max-w-5xl mx-auto bg-white dark:bg-zinc-900 ring-1 ring-zinc-200/80 dark:ring-zinc-300/20 px-6 sm:px-12 py-10 sm:py-14 space-y-14">
+
+            <!-- Spotlight Pill Nav -->
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-12 h-12 rounded-full object-cover ring-1 ring-zinc-200 dark:ring-zinc-700" />
+              <nav class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/90 dark:bg-zinc-800/90 ring-1 ring-zinc-900/5 dark:ring-white/10 shadow-xs text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                <a href="#about" class="px-2.5 py-1 hover:text-teal-500 transition-colors">Giới thiệu</a>
+                <a href="#projects" class="px-2.5 py-1 hover:text-teal-500 transition-colors">Dự án</a>
+                <a href="#experience" class="px-2.5 py-1 hover:text-teal-500 transition-colors">Kinh nghiệm</a>
+                <a href="#contact" class="px-2.5 py-1 hover:text-teal-500 transition-colors">Liên hệ</a>
+              </nav>
+            </div>
+
+            <!-- Spotlight Hero -->
+            <div class="max-w-2xl space-y-5">
+              <h1 class="font-heading font-bold text-3xl sm:text-5xl tracking-tight text-zinc-900 dark:text-zinc-100 leading-[1.12]">
+                ${escHtml(currentProfile.name)} — ${escHtml(currentProfile.role)}
+              </h1>
+              <p class="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                ${escHtml(currentProfile.bio)}
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1">${socialBadges}</div>
+            </div>
+
+            <!-- Spotlight Project Visual Strip -->
+            ${projects.length > 0 ? `
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-2">
+                ${projects.slice(0, 4).map((p, idx) => `
+                  <a href="${escHtml(p.demoUrl || '#projects')}" target="${p.demoUrl ? '_blank' : '_self'}" rel="noopener noreferrer" class="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 ring-1 ring-zinc-900/5 dark:ring-white/10 ${idx % 2 === 0 ? 'sm:rotate-1' : 'sm:-rotate-1'} hover:rotate-0 transition-transform duration-300">
+                    <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  </a>
+                `).join('')}
               </div>
-              <img src="${currentProfile.avatar}" alt="${currentProfile.name}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover ring-1 ring-neutral-200 dark:ring-neutral-800" />
-            </div>
+            ` : ''}
 
-            <p class="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              ${currentProfile.bio}
-            </p>
+            <!-- Spotlight 2-Col Split: Projects Feed (Left) + Work & Contact Cards (Right) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-2">
 
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              ${socialBadges}
-            </div>
-          </div>
+              <!-- Left: Projects / Articles List -->
+              <div class="lg:col-span-7 space-y-8" id="projects">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Dự án &amp; Sản phẩm tiêu biểu</h2>
+                <div class="space-y-8">
+                  ${projects.length ? projects.map(p => `
+                    <article class="group relative flex flex-col items-start space-y-2 p-5 -mx-2 rounded-2xl hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                      <div class="flex items-center gap-2 text-xs text-zinc-400 font-mono">
+                        <span class="w-0.5 h-3.5 rounded-full bg-teal-500"></span>
+                        <span>${(p.tags || []).slice(0, 3).map(t => escHtml(t)).join(' · ')}</span>
+                      </div>
+                      <h3 class="font-heading font-semibold text-base text-zinc-900 dark:text-zinc-100">${escHtml(p.title)}</h3>
+                      <p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">${escHtml(p.description)}</p>
+                      <div class="flex items-center gap-4 pt-1 text-xs font-medium">
+                        ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="text-teal-600 dark:text-teal-400 hover:underline">Xem sản phẩm &rsaquo;</a>` : ''}
+                        ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-zinc-500 hover:text-zinc-900 dark:hover:text-white">Mã nguồn &rsaquo;</a>` : ''}
+                      </div>
+                    </article>
+                  `).join('') : '<p class="text-xs text-zinc-400">Chưa có dự án nào.</p>'}
+                </div>
+              </div>
 
-          <!-- Featured Projects List -->
-          <div class="space-y-5" id="projects">
-            <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-neutral-400">Dự án đã thực hiện</h2>
-            <div class="divide-y divide-neutral-100 dark:divide-neutral-850">
-              ${(currentProjects || []).map(p => `
-                <div class="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 group">
-                  <div class="space-y-1 min-w-0">
-                    <h3 class="font-heading font-semibold text-sm text-neutral-900 dark:text-white group-hover:text-blue-600 transition-colors">
-                      ${p.title}
-                    </h3>
-                    <p class="text-xs text-neutral-500 line-clamp-1 leading-relaxed">${p.description}</p>
-                    <div class="flex gap-1.5 pt-0.5">
-                      ${(p.tags || []).slice(0, 3).map(t => `<span class="text-[10px] font-mono text-neutral-400">#${t}</span>`).join('')}
+              <!-- Right: Work Experience Card & Contact Box -->
+              <div class="lg:col-span-5 space-y-6" id="experience">
+                <!-- Work Card -->
+                <div class="rounded-2xl border border-zinc-200/80 dark:border-zinc-700/60 p-6 space-y-5">
+                  <h2 class="flex items-center gap-2.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    <svg class="w-5 h-5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                    <span>Kinh nghiệm làm việc</span>
+                  </h2>
+                  <ol class="space-y-4">
+                    ${experiences.length ? experiences.map(e => `
+                      <li class="flex items-start justify-between gap-3">
+                        <div class="space-y-0.5">
+                          <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">${escHtml(e.company)}</p>
+                          <p class="text-xs text-zinc-500 dark:text-zinc-400">${escHtml(e.title)}</p>
+                        </div>
+                        <span class="text-[11px] font-mono text-zinc-400 shrink-0">${escHtml(e.period)}</span>
+                      </li>
+                    `).join('') : '<li class="text-xs text-zinc-400">Chưa cập nhật kinh nghiệm.</li>'}
+                  </ol>
+                  ${educations.length ? `
+                    <div class="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
+                      <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Học vấn</span>
+                      ${educations.map(ed => `
+                        <div class="flex items-start justify-between gap-2 text-xs">
+                          <div>
+                            <p class="font-semibold text-zinc-900 dark:text-zinc-100">${escHtml(ed.school)}</p>
+                            <p class="text-zinc-500">${escHtml(ed.degree)}</p>
+                          </div>
+                          <span class="text-[11px] font-mono text-zinc-400 shrink-0">${escHtml(ed.period)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Skills & Direct Contact Card -->
+                <div class="rounded-2xl border border-zinc-200/80 dark:border-zinc-700/60 p-6 space-y-4" id="contact">
+                  <div class="space-y-2" id="skills">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Kỹ năng chuyên môn</h2>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${skills.map(sk => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">${escHtml(sk)}</span>`).join('')}
                     </div>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    ${p.demoUrl ? `<a href="${p.demoUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg text-xs font-medium bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 text-neutral-900 dark:text-white transition-colors">Demo</a>` : ''}
-                    ${p.githubUrl ? `<a href="${p.githubUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg text-xs font-mono text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors">Code</a>` : ''}
+                  <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
+                    <p class="text-xs text-zinc-600 dark:text-zinc-400">Liên hệ trực tiếp để trao đổi về cơ hội hợp tác hoặc tuyển dụng.</p>
+                    <div class="flex flex-wrap gap-2">
+                      ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-4 py-2 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold hover:opacity-90 transition-opacity">Gửi Email</a>` : ''}
+                      ${s.phone ? `<a href="tel:${escHtml(s.phone.replace(/\s+/g, ''))}" class="px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-medium">${escHtml(s.phone)}</a>` : ''}
+                    </div>
                   </div>
                 </div>
-              `).join('')}
+              </div>
+
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 6: HTML5 UP STRATA (HTML5UP.NET/STRATA)
+    // Tham chiếu chuẩn: Fixed/Sticky Dark Slate Left Sidebar (Right-aligned) + Crisp White Main Pane
+    // =========================================================================
+    function renderStrataTemplate() {
+      const s = getNormalizedSocials();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
+
+      return `
+        <div class="w-full min-h-[calc(100vh-56px)] grid grid-cols-1 lg:grid-cols-12 animate-fade-up" id="about">
+
+          <!-- Left Dark Slate Cover Sidebar (HTML5 UP Strata Signature) -->
+          <aside class="lg:col-span-4 bg-[#1f2933] text-slate-300 px-8 py-12 lg:py-16 lg:px-10 flex flex-col justify-between lg:sticky lg:top-14 lg:h-[calc(100vh-56px)] lg:text-right">
+            <div class="space-y-5 flex flex-col lg:items-end">
+              <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-24 h-24 rounded-full object-cover ring-2 ring-white/15 shadow-lg" />
+              <div class="space-y-2">
+                <h1 class="font-heading text-xl sm:text-2xl font-normal text-white leading-snug">
+                  Tôi là <strong class="font-bold text-white">${escHtml(currentProfile.name)}</strong>,<br />
+                  ${escHtml(currentProfile.role)}.
+                </h1>
+                ${currentProfile.location ? `<p class="text-xs text-slate-400">${escHtml(currentProfile.location)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="space-y-4 pt-10 flex flex-col lg:items-end">
+              <div class="flex flex-wrap gap-3 text-xs text-slate-300">
+                ${s.github ? `<a href="${escHtml(s.github)}" target="_blank" rel="noopener noreferrer" class="hover:text-[#49bf9d] transition-colors">GitHub</a>` : ''}
+                ${s.linkedin ? `<a href="${escHtml(s.linkedin)}" target="_blank" rel="noopener noreferrer" class="hover:text-[#49bf9d] transition-colors">LinkedIn</a>` : ''}
+                ${s.blog ? `<a href="${escHtml(s.blog)}" target="_blank" rel="noopener noreferrer" class="hover:text-[#49bf9d] transition-colors">Website</a>` : ''}
+                ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="hover:text-[#49bf9d] transition-colors">Email</a>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-500">Portfolio chuẩn HTML5 UP Strata</p>
+            </div>
+          </aside>
+
+          <!-- Right Clean Content Pane -->
+          <div class="lg:col-span-8 bg-white dark:bg-neutral-950 px-6 sm:px-12 py-12 lg:py-16 space-y-12">
+            <!-- Section 1: About -->
+            <section class="space-y-4 pb-10 border-b border-neutral-200 dark:border-neutral-800">
+              <h2 class="font-heading font-semibold text-2xl text-neutral-800 dark:text-neutral-100">Giới thiệu bản thân</h2>
+              <p class="text-sm sm:text-[15px] text-neutral-600 dark:text-neutral-400 leading-relaxed">${escHtml(currentProfile.bio)}</p>
+              <div class="pt-2 flex flex-wrap gap-3">
+                <a href="#projects" class="px-5 py-2.5 rounded-md border-2 border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:border-[#49bf9d] hover:text-[#49bf9d] transition-colors">
+                  Xem dự án
+                </a>
+                ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-5 py-2.5 rounded-md border-2 border-[#49bf9d] text-xs font-semibold text-[#2a9d7c] dark:text-[#49bf9d] hover:bg-[#49bf9d]/10 transition-colors">Liên hệ ngay</a>` : ''}
+              </div>
+            </section>
+
+            <!-- Section 2: Recent Work (2-Column Thumbnail Grid) -->
+            <section class="space-y-6 pb-10 border-b border-neutral-200 dark:border-neutral-800" id="projects">
+              <h2 class="font-heading font-semibold text-xl text-neutral-800 dark:text-neutral-100">Dự án gần đây</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-7">
+                ${projects.length ? projects.map(p => `
+                  <article class="space-y-2.5 group">
+                    <div class="aspect-video w-full rounded-md overflow-hidden bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800">
+                      <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    </div>
+                    <h3 class="font-heading font-semibold text-sm text-neutral-900 dark:text-white">${escHtml(p.title)}</h3>
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">${escHtml(p.description)}</p>
+                    <div class="flex items-center gap-3 text-xs font-medium pt-0.5">
+                      ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="text-[#2a9d7c] dark:text-[#49bf9d] hover:underline">Xem Demo &rarr;</a>` : ''}
+                      ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-neutral-500 hover:text-neutral-900 dark:hover:text-white">Mã nguồn</a>` : ''}
+                    </div>
+                  </article>
+                `).join('') : '<p class="text-xs text-neutral-400">Chưa có dự án nào.</p>'}
+              </div>
+            </section>
+
+            <!-- Section 3: Experience, Education & Skills -->
+            <section class="space-y-8 pb-10 border-b border-neutral-200 dark:border-neutral-800" id="experience">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="space-y-4">
+                  <h2 class="font-heading font-semibold text-lg text-neutral-800 dark:text-neutral-100">Kinh nghiệm</h2>
+                  <div class="space-y-4">
+                    ${experiences.length ? experiences.map(e => `
+                      <div class="space-y-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                          <h3 class="text-xs font-bold text-neutral-900 dark:text-white">${escHtml(e.title)}</h3>
+                          <span class="text-[11px] font-mono text-neutral-400 shrink-0">${escHtml(e.period)}</span>
+                        </div>
+                        <p class="text-xs font-medium text-[#2a9d7c] dark:text-[#49bf9d]">${escHtml(e.company)}</p>
+                        <p class="text-xs text-neutral-500 leading-relaxed">${escHtml(e.description || '')}</p>
+                      </div>
+                    `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật kinh nghiệm.</p>'}
+                  </div>
+                </div>
+                <div class="space-y-6" id="skills">
+                  <div class="space-y-3">
+                    <h2 class="font-heading font-semibold text-lg text-neutral-800 dark:text-neutral-100">Học vấn</h2>
+                    ${educations.length ? educations.map(ed => `
+                      <div>
+                        <p class="text-xs font-bold text-neutral-900 dark:text-white">${escHtml(ed.school)}</p>
+                        <p class="text-xs text-neutral-500">${escHtml(ed.degree)} · ${escHtml(ed.period)}</p>
+                      </div>
+                    `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật học vấn.</p>'}
+                  </div>
+                  <div class="space-y-2.5">
+                    <h2 class="font-heading font-semibold text-lg text-neutral-800 dark:text-neutral-100">Kỹ năng</h2>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${skills.map(sk => `<span class="px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-xs text-neutral-700 dark:text-neutral-300">${escHtml(sk)}</span>`).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 4: Get In Touch -->
+            <section class="space-y-4" id="contact">
+              <h2 class="font-heading font-semibold text-xl text-neutral-800 dark:text-neutral-100">Thông tin liên hệ</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-neutral-600 dark:text-neutral-400">
+                ${s.email ? `<div class="p-4 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"><span class="block font-semibold text-neutral-900 dark:text-white mb-1">Email</span><a href="mailto:${escHtml(s.email)}" class="text-[#2a9d7c] dark:text-[#49bf9d] hover:underline">${escHtml(s.email)}</a></div>` : ''}
+                ${s.phone ? `<div class="p-4 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"><span class="block font-semibold text-neutral-900 dark:text-white mb-1">Điện thoại / Zalo</span><a href="tel:${escHtml(s.phone.replace(/\s+/g, ''))}" class="hover:underline">${escHtml(s.phone)}</a></div>` : ''}
+              </div>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 7: BEHANCE / FRAMER FORMIX CASE STUDY
+    // Tham chiếu chuẩn: Behance Pro & Webflow Formix (Large Case Studies + Verified Credentials)
+    // =========================================================================
+    function renderShowcaseTemplate() {
+      const s = getNormalizedSocials();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
+      const socialBadges = renderSocialBadgesHtml();
+
+      return `
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-14 animate-fade-up" id="about">
+          <!-- Editorial Case Study Hero -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b border-neutral-200 dark:border-neutral-800 pb-10">
+            <div class="lg:col-span-8 space-y-4">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200/70 dark:border-blue-800">
+                Case Study Portfolio · ${escHtml(currentProfile.role)}
+              </span>
+              <h1 class="font-heading font-extrabold text-3xl sm:text-5xl text-neutral-900 dark:text-white tracking-tight leading-[1.12]">
+                ${escHtml(currentProfile.name)}
+              </h1>
+              <p class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-2xl">
+                ${escHtml(currentProfile.bio)}
+              </p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">${socialBadges}</div>
+            </div>
+            <div class="lg:col-span-4 flex flex-col items-start lg:items-end gap-4">
+              <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-28 h-28 rounded-3xl object-cover ring-1 ring-neutral-200 dark:ring-neutral-800 shadow-sm" />
+              <div class="flex items-center gap-2.5">
+                <a href="#projects" class="btn-tactile-blue px-5 py-2.5 rounded-xl text-xs font-bold">Xem Case Studies</a>
+                ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-4 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800">Liên hệ</a>` : ''}
+              </div>
             </div>
           </div>
 
-          <!-- Work Experience Timeline -->
-          <div class="space-y-5" id="experience">
-            <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-neutral-400">Kinh nghiệm làm việc</h2>
-            <div class="space-y-6">
-              ${(currentExperiences || []).map(exp => `
-                <div class="flex items-start justify-between gap-4">
-                  <div class="space-y-1">
-                    <h3 class="font-heading font-semibold text-sm text-neutral-900 dark:text-white">${exp.title}</h3>
-                    <p class="text-xs font-medium text-neutral-500">${exp.company}</p>
-                    <p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed pt-1">${exp.description || ''}</p>
+          <!-- 2-Column Case Study Cards -->
+          <div class="space-y-6" id="projects">
+            <div class="flex items-center justify-between">
+              <h2 class="font-heading font-extrabold text-xl sm:text-2xl text-neutral-900 dark:text-white">Case Studies &amp; Dự Án Chọn Lọc</h2>
+              <span class="text-xs font-mono text-neutral-400">${projects.length} dự án</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+              ${projects.length ? projects.map((p, idx) => `
+                <div class="group rounded-3xl p-5 bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                  <div class="space-y-4">
+                    <div class="aspect-video w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800 relative">
+                      <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase bg-neutral-900/75 text-white backdrop-blur-xs">Case 0${idx + 1}</span>
+                    </div>
+                    <div class="space-y-2">
+                      <div class="flex flex-wrap gap-1.5">
+                        ${(p.tags || []).slice(0, 4).map(t => `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">${escHtml(t)}</span>`).join('')}
+                      </div>
+                      <h3 class="font-heading font-bold text-lg text-neutral-900 dark:text-white leading-snug">${escHtml(p.title)}</h3>
+                      <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">${escHtml(p.description)}</p>
+                    </div>
                   </div>
-                  <span class="text-xs font-mono text-neutral-400 shrink-0">${exp.period}</span>
+                  <div class="flex items-center justify-between pt-3 border-t border-neutral-100 dark:border-neutral-800 text-xs font-semibold">
+                    ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline">Xem Live Demo &rarr;</a>` : '<span></span>'}
+                    ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-neutral-500 hover:text-neutral-900 dark:hover:text-white font-mono">Source Code</a>` : ''}
+                  </div>
                 </div>
-              `).join('')}
+              `).join('') : '<p class="text-sm text-neutral-400">Chưa có dự án nào.</p>'}
             </div>
           </div>
 
-          <!-- Skills -->
-          <div class="space-y-3" id="skills">
-            <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-neutral-400">Kỹ năng chuyên môn</h2>
-            <div class="flex flex-wrap gap-1.5">
-              ${(currentProfile.skills || []).map(sk => `
-                <span class="px-2.5 py-1 rounded-md text-xs font-mono bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">${sk}</span>
-              `).join('')}
+          <!-- Credentials Band: Experience + Education + Skills -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4" id="experience">
+            <div class="lg:col-span-7 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 space-y-5">
+              <h2 class="font-heading font-bold text-lg text-neutral-900 dark:text-white">Kinh nghiệm chuyên môn</h2>
+              <div class="space-y-4">
+                ${experiences.length ? experiences.map(e => `
+                  <div class="pb-4 border-b border-neutral-100 dark:border-neutral-800 last:border-0 last:pb-0 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <h3 class="font-heading font-bold text-sm text-neutral-900 dark:text-white">${escHtml(e.title)}</h3>
+                      <span class="text-[11px] font-mono text-neutral-400">${escHtml(e.period)}</span>
+                    </div>
+                    <p class="text-xs font-semibold text-blue-600 dark:text-blue-400">${escHtml(e.company)}</p>
+                    <p class="text-xs text-neutral-500 leading-relaxed">${escHtml(e.description || '')}</p>
+                  </div>
+                `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật kinh nghiệm.</p>'}
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 space-y-6" id="skills">
+              <div class="space-y-3">
+                <h2 class="font-heading font-bold text-lg text-neutral-900 dark:text-white">Kỹ năng &amp; Công cụ</h2>
+                <div class="flex flex-wrap gap-1.5">
+                  ${skills.map(sk => `<span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200">${escHtml(sk)}</span>`).join('')}
+                </div>
+              </div>
+              <div class="pt-4 border-t border-neutral-100 dark:border-neutral-800 space-y-3">
+                <h2 class="font-heading font-bold text-lg text-neutral-900 dark:text-white">Học vấn</h2>
+                ${educations.length ? educations.map(ed => `
+                  <div class="text-xs">
+                    <p class="font-bold text-neutral-900 dark:text-white">${escHtml(ed.school)}</p>
+                    <p class="text-neutral-500">${escHtml(ed.degree)} · ${escHtml(ed.period)}</p>
+                  </div>
+                `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật học vấn.</p>'}
+              </div>
             </div>
           </div>
 
           <!-- Contact Footer -->
-          <div class="pt-8 border-t border-neutral-100 dark:border-neutral-800 space-y-3" id="contact">
-            <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-neutral-400">Kênh Kết Nối Trực Tiếp</h2>
-            <p class="text-xs text-neutral-600 dark:text-neutral-400">Luôn sẵn lòng đón nhận các cơ hội thử thách mới.</p>
-            <div class="flex flex-wrap items-center gap-3 pt-1">
-              <a href="mailto:${s.email}" class="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-neutral-900 dark:text-white underline">
-                <span>${s.email}</span>
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"/></svg>
-              </a>
-              ${s.linkedin ? `<span class="text-neutral-300">&bull;</span><a href="${s.linkedin}" target="_blank" class="text-xs font-mono text-blue-600 hover:underline">LinkedIn</a>` : ''}
-              ${s.facebook ? `<span class="text-neutral-300">&bull;</span><a href="${s.facebook}" target="_blank" class="text-xs font-mono text-blue-600 hover:underline">Facebook</a>` : ''}
-              ${s.blog ? `<span class="text-neutral-300">&bull;</span><a href="${s.blog}" target="_blank" class="text-xs font-mono text-emerald-600 hover:underline">Blog</a>` : ''}
-          </div>
-
-        </div>
-      `;
-    }
-
-
-    // =========================================================================
-    // TEMPLATE 3: CREATIVE STUDIO SHOWCASE (BEHANCE / DRIBBBLE PRO STYLE)
-    // =========================================================================
-    function renderShowcaseTemplate() {
-      const s = getNormalizedSocials();
-      const socialBadges = renderSocialBadgesHtml();
-
-      return `
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-16 animate-fade-up" id="about">
-          
-          <!-- Large Creative Statement Hero -->
-          <div class="text-center max-w-4xl mx-auto space-y-6 pt-4">
-            <span class="px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 inline-block">
-              Portfolio &amp; Case Studies
-            </span>
-            <h1 class="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl text-neutral-900 dark:text-white tracking-tight leading-[1.15]">
-              Kiến tạo sản phẩm số chuẩn mực, <span class="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">từ ý tưởng đến thực chiến</span>
-            </h1>
-            <p class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-2xl mx-auto">
-              ${currentProfile.bio}
-            </p>
-
-            <!-- Social Links Row -->
-            <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
-              ${socialBadges}
+          <div class="p-8 rounded-3xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" id="contact">
+            <div>
+              <h3 class="font-heading font-extrabold text-xl">Sẵn sàng đồng hành cùng đội ngũ của bạn</h3>
+              <p class="text-xs sm:text-sm text-neutral-300 dark:text-neutral-600 mt-1">Liên hệ trực tiếp để trao đổi về hồ sơ, case study chi tiết hoặc lịch phỏng vấn.</p>
             </div>
-
-            <div class="flex items-center justify-center gap-3 pt-3">
-              <a href="#projects" class="btn-tactile-blue px-6 py-2.5 rounded-2xl text-xs font-bold cursor-pointer">Khám Phá Dự Án</a>
-              <a href="mailto:${s.email}" class="px-5 py-2.5 rounded-2xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer">Liên Hệ Ngay</a>
-            </div>
+            ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">Gửi Email &rarr;</a>` : ''}
           </div>
-
-          <!-- 2-Column Wide Case Study Cards -->
-          <div class="space-y-6" id="projects">
-            <div class="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-4">
-              <h2 class="font-heading font-extrabold text-xl sm:text-2xl text-neutral-900 dark:text-white">Dự Án Chọn Lọc</h2>
-              <span class="text-xs font-mono text-neutral-400">${(currentProjects || []).length} Case Studies</span>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-              ${(currentProjects || []).map((p, idx) => `
-                <div class="group space-y-4 rounded-3xl p-5 bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm hover:shadow-md transition-all">
-                  <div class="aspect-video w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800 relative">
-                    <img src="${p.image}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase bg-black/60 text-white backdrop-blur-md">Case #${idx + 1}</span>
-                  </div>
-                  <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                      <div class="flex gap-1.5">
-                        ${(p.tags || []).slice(0, 3).map(t => `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">${t}</span>`).join('')}
-                      </div>
-                      ${p.demoUrl ? `<a href="${p.demoUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">Xem Live &rarr;</a>` : ''}
-                    </div>
-                    <h3 class="font-heading font-bold text-lg text-neutral-900 dark:text-white leading-snug">${p.title}</h3>
-                    <p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">${p.description}</p>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Testimonial Endorsement Quote -->
-          <div class="p-8 sm:p-10 rounded-3xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 text-center max-w-3xl mx-auto space-y-4">
-            <svg class="w-8 h-8 mx-auto text-neutral-400" fill="currentColor" viewBox="0 0 24 24"><path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/></svg>
-            <p class="font-heading font-medium text-base sm:text-lg text-neutral-800 dark:text-neutral-200 italic leading-relaxed">
-              "Làm việc cùng ${currentProfile.name} mang lại sự an tâm tuyệt đối về chất lượng sản phẩm, tư duy thiết kế thực tế và khả năng thực thi kỹ thuật xuất sắc."
-            </p>
-            <span class="block text-xs font-bold text-neutral-500">— Đánh giá từ Nhà tuyển dụng &amp; Đối tác</span>
-          </div>
-
         </div>
       `;
     }
 
     // =========================================================================
-    // TEMPLATE 4: DEVELOPER TERMINAL (NEOVIM / HACKER CLI STYLE)
-    // =========================================================================
-    function renderTerminalTemplate() {
-      const s = getNormalizedSocials();
-
-      return `
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-10 font-mono animate-fade-up" id="about">
-          
-          <!-- Terminal Window Mockup -->
-          <div class="rounded-2xl overflow-hidden bg-[#0d1117] border border-neutral-800 shadow-2xl text-neutral-200 text-xs">
-            
-            <!-- Window Titlebar -->
-            <div class="px-4 py-3 bg-[#161b22] border-b border-neutral-800 flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-[#ff5f56]"></span>
-                <span class="w-3 h-3 rounded-full bg-[#ffbd2e]"></span>
-                <span class="w-3 h-3 rounded-full bg-[#27c93f]"></span>
-                <span class="text-neutral-400 text-[11px] ml-2">zsh &mdash; ${currentSubdomain}@connectcv: ~</span>
-              </div>
-              <span class="text-[10px] text-neutral-500">UTF-8</span>
-            </div>
-
-            <!-- Terminal Body -->
-            <div class="p-6 space-y-6 leading-relaxed">
-              
-              <!-- Command: whoami -->
-              <div class="space-y-2">
-                <p class="text-emerald-400"><span class="text-blue-400">guest@connectcv</span>:<span class="text-purple-400">~</span>$ whoami</p>
-                <div class="pl-4 space-y-1 text-neutral-300">
-                  <p><span class="text-neutral-500">Họ và tên:</span> <span class="text-white font-bold text-sm">${currentProfile.name}</span></p>
-                  <p><span class="text-neutral-500">Chức danh:</span> <span class="text-blue-300">${currentProfile.role}</span></p>
-                  <p><span class="text-neutral-500">Trạng thái:</span> <span class="text-emerald-400">ONLINE_AVAILABLE_FOR_HIRE</span></p>
-                  <p class="pt-1 text-neutral-400 max-w-xl">${currentProfile.bio}</p>
-                </div>
-              </div>
-
-              <!-- Command: cat skills.json -->
-              <div class="space-y-2" id="skills">
-                <p class="text-emerald-400"><span class="text-blue-400">guest@connectcv</span>:<span class="text-purple-400">~</span>$ cat skills.json</p>
-                <pre class="pl-4 text-neutral-300 text-[11px] bg-[#161b22] p-3 rounded-xl border border-neutral-800/80 overflow-x-auto"><code>${JSON.stringify({
-                  engineer: currentProfile.name,
-                  coreSkills: currentProfile.skills || [],
-                  yearsExperience: 5,
-                  location: currentProfile.location || 'Vietnam'
-                }, null, 2)}</code></pre>
-              </div>
-
-              <!-- Command: cat socials.json -->
-              <div class="space-y-2">
-                <p class="text-emerald-400"><span class="text-blue-400">guest@connectcv</span>:<span class="text-purple-400">~</span>$ cat socials.json</p>
-                <pre class="pl-4 text-neutral-300 text-[11px] bg-[#161b22] p-3 rounded-xl border border-neutral-800/80 overflow-x-auto"><code>${JSON.stringify({
-                  linkedin: s.linkedin,
-                  facebook: s.facebook,
-                  blog: s.blog,
-                  github: s.github,
-                  phone_zalo: s.phone,
-                  email: s.email
-                }, null, 2)}</code></pre>
-              </div>
-
-              <!-- Command: ls -la ./projects -->
-              <div class="space-y-2" id="projects">
-                <p class="text-emerald-400"><span class="text-blue-400">guest@connectcv</span>:<span class="text-purple-400">~</span>$ ls -la ./projects</p>
-                <div class="pl-4 space-y-3 pt-1">
-                  ${(currentProjects || []).map(p => `
-                    <div class="p-3 bg-[#161b22] rounded-xl border border-neutral-800 flex items-center justify-between gap-4">
-                      <div>
-                        <div class="flex items-center gap-2">
-                          <span class="text-emerald-400 font-bold">${p.title}</span>
-                          <span class="text-[10px] text-neutral-500">[${(p.tags || []).join(', ')}]</span>
-                        </div>
-                        <p class="text-[11px] text-neutral-400 pt-0.5">${p.description}</p>
-                      </div>
-                      <div class="flex gap-2 shrink-0">
-                        ${p.demoUrl ? `<a href="${p.demoUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:underline">./run_demo &rarr;</a>` : ''}
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
-
-              <!-- Command: ./contact.sh -->
-              <div class="space-y-2" id="contact">
-                <p class="text-emerald-400"><span class="text-blue-400">guest@connectcv</span>:<span class="text-purple-400">~</span>$ ./contact.sh</p>
-                <div class="pl-4 space-y-1.5 text-neutral-300 bg-[#161b22] p-4 rounded-xl border border-neutral-800">
-                  <p class="text-emerald-400 font-bold mb-1">&gt; THÔNG TIN LIÊN HỆ &amp; THAM KHẢO:</p>
-                  <p>• Email: <a href="mailto:${s.email}" class="text-blue-400 underline">${s.email}</a></p>
-                  ${s.phone ? `<p>• Phone / Zalo: <a href="tel:${s.phone.replace(/\s+/g, '')}" class="text-blue-400 underline">${s.phone}</a></p>` : ''}
-                  ${s.linkedin ? `<p>• LinkedIn: <a href="${s.linkedin}" target="_blank" class="text-blue-400 underline">${s.linkedin}</a></p>` : ''}
-                  ${s.facebook ? `<p>• Facebook: <a href="${s.facebook}" target="_blank" class="text-blue-400 underline">${s.facebook}</a></p>` : ''}
-                  ${s.blog ? `<p>• Blog Cá Nhân: <a href="${s.blog}" target="_blank" class="text-emerald-400 underline">${s.blog}</a></p>` : ''}
-                  ${s.github ? `<p>• GitHub: <a href="${s.github}" target="_blank" class="text-blue-400 underline">${s.github}</a></p>` : ''}
-                </div>
-              </div>
-
-              <!-- Interactive Prompt -->
-              <div class="flex items-center gap-2 pt-2">
-                <span class="text-blue-400">guest@connectcv</span>:<span class="text-purple-400">~</span>$
-                <span class="w-2 h-4 bg-emerald-400 animate-pulse"></span>
-              </div>
-
-          </div>
-
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // TEMPLATE 5: NOTION WORKSPACE DOCS (NOTION PORTFOLIO / PM & BA STYLE)
+    // TEMPLATE 8: NOTION PORTFOLIO & RESUME DOCS (NOTION.SO PUBLIC TEMPLATE)
+    // Tham chiếu chuẩn: Cover banner + Page Icon + Notion Properties + Callout + Database Table
     // =========================================================================
     function renderNotionTemplate() {
       const s = getNormalizedSocials();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
       const socialBadges = renderSocialBadgesHtml();
-      const skillsHtml = (currentProfile.skills || []).map(sk =>
-        `<span class="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[11px] font-medium border border-neutral-200/70 dark:border-neutral-700">${sk}</span>`
+      const skillsHtml = skills.map(sk =>
+        `<span class="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[11px] font-medium border border-neutral-200/70 dark:border-neutral-700">${escHtml(sk)}</span>`
       ).join('');
 
       return `
         <div class="max-w-4xl mx-auto pb-24 animate-fade-up" id="about">
           <!-- Notion Cover Banner -->
-          <div class="h-36 sm:h-44 w-full bg-slate-900 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 relative overflow-hidden">
-            <div class="max-w-4xl mx-auto h-full px-6 flex items-end justify-end pb-3">
-              <span class="px-2.5 py-1 rounded-md bg-white/10 text-white/80 font-mono text-[10px] border border-white/15">Notion Docs Style</span>
-            </div>
-          </div>
+          <div class="h-32 sm:h-40 w-full bg-slate-800 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800"></div>
 
           <div class="px-4 sm:px-8 -mt-12 space-y-8 relative z-10">
             <!-- Page Icon & Title -->
             <div class="space-y-4">
-              <img src="${currentProfile.avatar}" alt="${currentProfile.name}" class="w-24 h-24 rounded-2xl object-cover border-4 border-white dark:border-neutral-950 shadow-md bg-white" />
-              <div class="space-y-2">
-                <h1 class="font-heading font-extrabold text-3xl sm:text-4xl text-neutral-900 dark:text-white tracking-tight">${currentProfile.name}</h1>
-                <p class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 font-medium">${currentProfile.role} · ${currentProfile.location || 'Việt Nam'}</p>
+              <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-24 h-24 rounded-2xl object-cover border-4 border-white dark:border-neutral-950 shadow-md bg-white" />
+              <div class="space-y-1.5">
+                <h1 class="font-heading font-extrabold text-3xl sm:text-4xl text-neutral-900 dark:text-white tracking-tight">${escHtml(currentProfile.name)}</h1>
+                <p class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 font-medium">${escHtml(currentProfile.role)}</p>
               </div>
+
+              <!-- Notion Properties Grid -->
+              <div class="rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 divide-y divide-neutral-100 dark:divide-neutral-800 text-xs">
+                <div class="grid grid-cols-3 sm:grid-cols-4 px-4 py-2.5">
+                  <span class="text-neutral-400">Địa điểm</span>
+                  <span class="col-span-2 sm:col-span-3 font-medium text-neutral-800 dark:text-neutral-200">${escHtml(currentProfile.location || 'Việt Nam')}</span>
+                </div>
+                <div class="grid grid-cols-3 sm:grid-cols-4 px-4 py-2.5">
+                  <span class="text-neutral-400">Trạng thái</span>
+                  <span class="col-span-2 sm:col-span-3"><span class="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]">Sẵn sàng nhận việc</span></span>
+                </div>
+                ${s.email ? `
+                  <div class="grid grid-cols-3 sm:grid-cols-4 px-4 py-2.5">
+                    <span class="text-neutral-400">Email</span>
+                    <a href="mailto:${escHtml(s.email)}" class="col-span-2 sm:col-span-3 text-blue-600 dark:text-blue-400 hover:underline font-medium">${escHtml(s.email)}</a>
+                  </div>
+                ` : ''}
+              </div>
+
               <div class="flex flex-wrap gap-2">${socialBadges}</div>
             </div>
 
             <!-- Notion Callout Box -->
-            <div class="p-4 sm:p-5 rounded-xl bg-neutral-100/90 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-start gap-3">
+            <div class="p-4 sm:p-5 rounded-xl bg-neutral-100/90 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-start gap-3" id="skills">
               <div class="w-6 h-6 rounded-md bg-blue-600 text-white flex items-center justify-center shrink-0 text-xs font-bold mt-0.5">i</div>
-              <div class="space-y-2 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
-                <p>${currentProfile.bio}</p>
+              <div class="space-y-2.5 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                <p>${escHtml(currentProfile.bio)}</p>
                 <div class="flex flex-wrap gap-1.5 pt-1">${skillsHtml}</div>
               </div>
             </div>
@@ -1516,7 +2103,7 @@
             <div class="space-y-3" id="projects">
               <div class="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-2">
                 <h2 class="font-heading font-bold text-base text-neutral-900 dark:text-white">Cơ sở dữ liệu Dự án</h2>
-                <span class="text-[11px] font-mono text-neutral-400">${(currentProjects || []).length} mục</span>
+                <span class="text-[11px] font-mono text-neutral-400">${projects.length} mục</span>
               </div>
               <div class="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
                 <table class="w-full text-left border-collapse text-xs">
@@ -1529,402 +2116,60 @@
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
-                    ${(currentProjects || []).map(p => `
+                    ${projects.length ? projects.map(p => `
                       <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
-                        <td class="py-3 px-3 font-semibold text-neutral-900 dark:text-white">${p.title}</td>
-                        <td class="py-3 px-3 text-neutral-500 dark:text-neutral-400 max-w-xs hidden sm:table-cell">${p.description}</td>
+                        <td class="py-3 px-3 font-semibold text-neutral-900 dark:text-white">${escHtml(p.title)}</td>
+                        <td class="py-3 px-3 text-neutral-500 dark:text-neutral-400 max-w-xs hidden sm:table-cell">${escHtml(p.description)}</td>
                         <td class="py-3 px-3">
                           <div class="flex flex-wrap gap-1">
-                            ${(p.tags || []).slice(0, 2).map(t => `<span class="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[10px] font-medium">${t}</span>`).join('')}
+                            ${(p.tags || []).slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[10px] font-medium">${escHtml(t)}</span>`).join('')}
                           </div>
                         </td>
-                        <td class="py-3 px-3 text-right whitespace-nowrap">
-                          ${p.demoUrl ? `<a href="${p.demoUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">Mở Demo</a>` : '<span class="text-neutral-400">—</span>'}
+                        <td class="py-3 px-3 text-right whitespace-nowrap space-x-2">
+                          ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">Demo</a>` : ''}
+                          ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-neutral-500 hover:underline">Code</a>` : ''}
+                          ${!p.demoUrl && !p.githubUrl ? '<span class="text-neutral-400">—</span>' : ''}
                         </td>
                       </tr>
-                    `).join('')}
+                    `).join('') : '<tr><td colspan="4" class="py-4 px-3 text-center text-neutral-400">Chưa có dự án nào.</td></tr>'}
                   </tbody>
                 </table>
               </div>
             </div>
 
             <!-- Two-column Experience & Education -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="experience">
               <div class="space-y-3">
                 <h2 class="font-heading font-bold text-base text-neutral-900 dark:text-white border-b border-neutral-200 dark:border-neutral-800 pb-2">Kinh nghiệm làm việc</h2>
                 <div class="space-y-3">
-                  ${(currentExperiences || []).map(e => `
+                  ${experiences.length ? experiences.map(e => `
                     <div class="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-1">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="font-semibold text-xs text-neutral-900 dark:text-white">${e.title}</span>
-                        <span class="text-[10px] font-mono text-neutral-400">${e.period}</span>
+                        <span class="font-semibold text-xs text-neutral-900 dark:text-white">${escHtml(e.title)}</span>
+                        <span class="text-[10px] font-mono text-neutral-400 shrink-0">${escHtml(e.period)}</span>
                       </div>
-                      <p class="text-[11px] font-medium text-blue-600 dark:text-blue-400">${e.company}</p>
-                      <p class="text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">${e.description || ''}</p>
+                      <p class="text-[11px] font-medium text-blue-600 dark:text-blue-400">${escHtml(e.company)}</p>
+                      <p class="text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">${escHtml(e.description || '')}</p>
                     </div>
-                  `).join('')}
+                  `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật kinh nghiệm.</p>'}
                 </div>
               </div>
-              <div class="space-y-3">
+              <div class="space-y-3" id="contact">
                 <h2 class="font-heading font-bold text-base text-neutral-900 dark:text-white border-b border-neutral-200 dark:border-neutral-800 pb-2">Học vấn &amp; Liên hệ</h2>
                 <div class="space-y-3">
-                  ${(currentEducations || []).map(ed => `
+                  ${educations.length ? educations.map(ed => `
                     <div class="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-1">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="font-semibold text-xs text-neutral-900 dark:text-white">${ed.school}</span>
-                        <span class="text-[10px] font-mono text-neutral-400">${ed.period}</span>
+                        <span class="font-semibold text-xs text-neutral-900 dark:text-white">${escHtml(ed.school)}</span>
+                        <span class="text-[10px] font-mono text-neutral-400 shrink-0">${escHtml(ed.period)}</span>
                       </div>
-                      <p class="text-[11px] text-neutral-500 dark:text-neutral-400">${ed.degree}</p>
+                      <p class="text-[11px] text-neutral-500 dark:text-neutral-400">${escHtml(ed.degree)}</p>
                     </div>
-                  `).join('')}
+                  `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật học vấn.</p>'}
                   <div class="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-xs space-y-1">
                     <p class="font-semibold text-neutral-900 dark:text-white">Liên hệ trực tiếp</p>
-                    <p class="text-neutral-500">Email: <a href="mailto:${s.email}" class="text-blue-600 hover:underline">${s.email}</a></p>
-                    ${s.phone ? `<p class="text-neutral-500">Điện thoại: ${s.phone}</p>` : ''}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // TEMPLATE 6: EXECUTIVE SPLIT SIDEBAR (BRITTANY CHIANG / STICKY ASIDE STYLE)
-    // =========================================================================
-    function renderSidebarTemplate() {
-      const s = getNormalizedSocials();
-      const socialBadges = renderSocialBadgesHtml();
-
-      return `
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 pb-24 animate-fade-up" id="about">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <!-- Left Sticky Sidebar -->
-            <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
-              <div class="flex items-center gap-4">
-                <img src="${currentProfile.avatar}" alt="${currentProfile.name}" class="w-20 h-20 rounded-2xl object-cover border border-neutral-200 dark:border-neutral-800 shadow-xs" />
-                <div>
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 mb-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sẵn sàng hợp tác
-                  </span>
-                  <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-neutral-900 dark:text-white tracking-tight">${currentProfile.name}</h1>
-                  <p class="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400">${currentProfile.role}</p>
-                </div>
-              </div>
-
-              <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">${currentProfile.bio}</p>
-
-              <!-- Quick Section Links -->
-              <nav class="hidden lg:flex flex-col gap-2 text-xs font-semibold text-neutral-500 dark:text-neutral-400 pt-2">
-                <a href="#sidebar-exp" class="hover:text-neutral-900 dark:hover:text-white flex items-center gap-2 transition-colors">
-                  <span class="w-6 h-[1px] bg-neutral-300 dark:bg-neutral-700"></span> KINH NGHIỆM LÀM VIỆC
-                </a>
-                <a href="#projects" class="hover:text-neutral-900 dark:hover:text-white flex items-center gap-2 transition-colors">
-                  <span class="w-6 h-[1px] bg-neutral-300 dark:bg-neutral-700"></span> DỰ ÁN TIÊU BIỂU
-                </a>
-                <a href="#sidebar-skills" class="hover:text-neutral-900 dark:hover:text-white flex items-center gap-2 transition-colors">
-                  <span class="w-6 h-[1px] bg-neutral-300 dark:bg-neutral-700"></span> KỸ NĂNG &amp; HỌC VẤN
-                </a>
-              </nav>
-
-              <div class="flex flex-wrap gap-2">${socialBadges}</div>
-
-              <div class="pt-2">
-                <a href="mailto:${s.email}" class="btn-tactile-blue px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2">
-                  Liên hệ trao đổi công việc
-                </a>
-              </div>
-            </aside>
-
-            <!-- Right Scrolling Content -->
-            <div class="lg:col-span-7 space-y-10">
-              <section id="sidebar-exp" class="space-y-4">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-400">Kinh nghiệm làm việc</h2>
-                <div class="space-y-3">
-                  ${(currentExperiences || []).map(e => `
-                    <div class="p-5 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-blue-300 dark:hover:border-blue-700 transition-colors space-y-1.5">
-                      <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="font-heading font-bold text-sm text-neutral-900 dark:text-white">${e.title} · <span class="text-blue-600 dark:text-blue-400">${e.company}</span></h3>
-                        <span class="text-[11px] font-mono text-neutral-400">${e.period}</span>
-                      </div>
-                      <p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">${e.description || ''}</p>
-                    </div>
-                  `).join('')}
-                </div>
-              </section>
-
-              <section id="projects" class="space-y-4">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-400">Dự án nổi bật</h2>
-                <div class="space-y-4">
-                  ${(currentProjects || []).map(p => `
-                    <div class="p-4 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex flex-col sm:flex-row gap-4 hover:shadow-sm transition-all">
-                      <img src="${p.image}" alt="${p.title}" class="w-full sm:w-44 aspect-video sm:aspect-square object-cover rounded-xl shrink-0 bg-neutral-100" />
-                      <div class="flex-1 flex flex-col justify-between space-y-2">
-                        <div>
-                          <h3 class="font-heading font-bold text-sm text-neutral-900 dark:text-white">${p.title}</h3>
-                          <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-1 leading-relaxed">${p.description}</p>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                          <div class="flex flex-wrap gap-1">
-                            ${(p.tags || []).slice(0, 3).map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">${t}</span>`).join('')}
-                          </div>
-                          ${p.demoUrl ? `<a href="${p.demoUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 hover:underline">Xem chi tiết &rarr;</a>` : ''}
-                        </div>
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>
-              </section>
-
-              <section id="sidebar-skills" class="space-y-4">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-400">Kỹ năng &amp; Học vấn</h2>
-                <div class="p-5 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-4">
-                  <div class="flex flex-wrap gap-1.5">
-                    ${(currentProfile.skills || []).map(sk => `<span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200">${sk}</span>`).join('')}
-                  </div>
-                  <div class="border-t border-neutral-100 dark:border-neutral-800 pt-3 space-y-2">
-                    ${(currentEducations || []).map(ed => `
-                      <div class="flex items-center justify-between text-xs">
-                        <span class="font-semibold text-neutral-900 dark:text-white">${ed.school} — <span class="font-normal text-neutral-500">${ed.degree}</span></span>
-                        <span class="font-mono text-[11px] text-neutral-400">${ed.period}</span>
-                      </div>
-                    `).join('')}
-                  </div>
-                </div>
-              </section>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // TEMPLATE 7: CAREER TIMELINE RESUME (READ.CV / CHRONOLOGICAL STYLE)
-    // =========================================================================
-    function renderTimelineTemplate() {
-      const s = getNormalizedSocials();
-      const socialBadges = renderSocialBadgesHtml();
-
-      return `
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-12 animate-fade-up" id="about">
-          <!-- Centered Header -->
-          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 pb-8 border-b border-neutral-200 dark:border-neutral-800">
-            <div class="flex items-center gap-4">
-              <img src="${currentProfile.avatar}" alt="${currentProfile.name}" class="w-16 h-16 rounded-full object-cover border border-neutral-200 dark:border-neutral-700" />
-              <div>
-                <h1 class="font-heading font-extrabold text-2xl text-neutral-900 dark:text-white">${currentProfile.name}</h1>
-                <p class="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">${currentProfile.role} · ${currentProfile.location || 'Việt Nam'}</p>
-              </div>
-            </div>
-            <a href="mailto:${s.email}" class="px-4 py-2 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs font-bold hover:opacity-90 transition-opacity">Gửi Email</a>
-          </div>
-
-          <!-- Bio & Links -->
-          <div class="space-y-4">
-            <p class="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">${currentProfile.bio}</p>
-            <div class="flex flex-wrap gap-2">${socialBadges}</div>
-          </div>
-
-          <!-- Vertical Timeline: Experience & Education -->
-          <div class="space-y-6">
-            <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-400">Hành trình nghề nghiệp</h2>
-            <div class="relative pl-6 border-l-2 border-neutral-200 dark:border-neutral-800 space-y-8">
-              ${(currentExperiences || []).map(e => `
-                <div class="relative space-y-1">
-                  <span class="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-blue-600 border-2 border-white dark:border-neutral-950"></span>
-                  <span class="text-[11px] font-mono font-semibold text-blue-600 dark:text-blue-400">${e.period}</span>
-                  <h3 class="font-heading font-bold text-sm sm:text-base text-neutral-900 dark:text-white">${e.title} · ${e.company}</h3>
-                  <p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">${e.description || ''}</p>
-                </div>
-              `).join('')}
-              ${(currentEducations || []).map(ed => `
-                <div class="relative space-y-1">
-                  <span class="absolute -left-[29px] top-1 w-3 h-3 rounded-full bg-neutral-400 border-2 border-white dark:border-neutral-950"></span>
-                  <span class="text-[11px] font-mono text-neutral-400">${ed.period}</span>
-                  <h3 class="font-heading font-bold text-sm text-neutral-900 dark:text-white">${ed.school}</h3>
-                  <p class="text-xs text-neutral-500">${ed.degree}</p>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Projects Grid -->
-          <div class="space-y-4" id="projects">
-            <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-400">Sản phẩm &amp; Dự án</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              ${(currentProjects || []).map(p => `
-                <div class="p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-2.5">
-                  <img src="${p.image}" alt="${p.title}" class="w-full aspect-video object-cover rounded-xl bg-neutral-100" />
-                  <h3 class="font-heading font-bold text-sm text-neutral-900 dark:text-white">${p.title}</h3>
-                  <p class="text-xs text-neutral-500 line-clamp-2">${p.description}</p>
-                  <div class="flex items-center justify-between pt-1">
-                    <span class="text-[10px] font-mono text-neutral-400">${(p.tags || []).slice(0, 2).join(' · ')}</span>
-                    ${p.demoUrl ? `<a href="${p.demoUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 hover:underline">Xem &rarr;</a>` : ''}
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // TEMPLATE 8: SWISS EDITORIAL MAGAZINE (TYPOGRAPHY & GRID STYLE)
-    // =========================================================================
-    function renderEditorialTemplate() {
-      const s = getNormalizedSocials();
-      const socialBadges = renderSocialBadgesHtml();
-
-      return `
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-12 animate-fade-up" id="about">
-          <!-- Swiss Masthead -->
-          <div class="border-y-2 border-neutral-900 dark:border-neutral-200 py-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
-            <div class="md:col-span-8 space-y-2">
-              <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">HỒ SƠ NĂNG LỰC CHUYÊN GIA · ${currentProfile.location || 'VIỆT NAM'}</p>
-              <h1 class="font-heading font-extrabold text-4xl sm:text-5xl text-neutral-900 dark:text-white tracking-tight uppercase">${currentProfile.name}</h1>
-              <p class="text-base sm:text-lg font-medium text-neutral-700 dark:text-neutral-300">${currentProfile.role}</p>
-            </div>
-            <div class="md:col-span-4 flex md:justify-end">
-              <img src="${currentProfile.avatar}" alt="${currentProfile.name}" class="w-24 h-24 object-cover border border-neutral-900 dark:border-neutral-200" />
-            </div>
-          </div>
-
-          <!-- Editorial 2-Column Intro & Skills -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-8 border-b border-neutral-200 dark:border-neutral-800 pb-10">
-            <div class="md:col-span-7 space-y-4">
-              <h2 class="font-mono text-[11px] uppercase tracking-widest text-neutral-400">01 / Tuyên ngôn nghề nghiệp</h2>
-              <p class="text-base sm:text-lg text-neutral-800 dark:text-neutral-200 leading-relaxed font-medium">${currentProfile.bio}</p>
-              <div class="flex flex-wrap gap-2 pt-2">${socialBadges}</div>
-            </div>
-            <div class="md:col-span-5 space-y-4 md:border-l md:border-neutral-200 dark:md:border-neutral-800 md:pl-8">
-              <h2 class="font-mono text-[11px] uppercase tracking-widest text-neutral-400">02 / Năng lực cốt lõi</h2>
-              <div class="flex flex-wrap gap-1.5">
-                ${(currentProfile.skills || []).map(sk => `<span class="px-2.5 py-1 border border-neutral-300 dark:border-neutral-700 text-xs font-mono text-neutral-800 dark:text-neutral-200">${sk}</span>`).join('')}
-              </div>
-              <div class="pt-2 text-xs text-neutral-500">
-                Liên hệ trực tiếp: <a href="mailto:${s.email}" class="underline font-semibold text-neutral-900 dark:text-white">${s.email}</a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Featured Projects List -->
-          <div class="space-y-6" id="projects">
-            <h2 class="font-mono text-[11px] uppercase tracking-widest text-neutral-400">03 / Tác phẩm &amp; Dự án tiêu biểu</h2>
-            <div class="divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
-              ${(currentProjects || []).map((p, idx) => `
-                <div class="py-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                  <div class="md:col-span-1 font-mono text-xs text-neutral-400">0${idx + 1}</div>
-                  <div class="md:col-span-4">
-                    <img src="${p.image}" alt="${p.title}" class="w-full aspect-video object-cover border border-neutral-200 dark:border-neutral-800" />
-                  </div>
-                  <div class="md:col-span-7 space-y-2">
-                    <h3 class="font-heading font-bold text-xl text-neutral-900 dark:text-white">${p.title}</h3>
-                    <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">${p.description}</p>
-                    <div class="flex items-center justify-between pt-1">
-                      <span class="font-mono text-[11px] text-neutral-400">${(p.tags || []).join(' / ')}</span>
-                      ${p.demoUrl ? `<a href="${p.demoUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white underline">Xem bài &rarr;</a>` : ''}
-                    </div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // TEMPLATE 9: INTERACTIVE MACOS WINDOW (DESKTOP OS / CREATIVE DEV STYLE)
-    // =========================================================================
-    function renderMacOSTemplate() {
-      const s = getNormalizedSocials();
-      const socialBadges = renderSocialBadgesHtml();
-
-      return `
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-6 animate-fade-up" id="about">
-          <!-- Window 1: About & Profile Finder -->
-          <div class="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-lg overflow-hidden">
-            <div class="px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 flex items-center justify-between">
-              <div class="flex items-center gap-1.5">
-                <span class="w-3 h-3 rounded-full bg-rose-500"></span>
-                <span class="w-3 h-3 rounded-full bg-amber-400"></span>
-                <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-              </div>
-              <span class="font-mono text-[11px] text-neutral-500">Finder — Hồ sơ ${currentProfile.name}</span>
-              <span class="text-[11px] text-neutral-400 font-mono">${currentProfile.location || 'Việt Nam'}</span>
-            </div>
-            <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              <div class="md:col-span-3 flex justify-center">
-                <img src="${currentProfile.avatar}" alt="${currentProfile.name}" class="w-32 h-32 rounded-3xl object-cover border border-neutral-200 dark:border-neutral-700 shadow-sm" />
-              </div>
-              <div class="md:col-span-9 space-y-3">
-                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-neutral-900 dark:text-white">${currentProfile.name}</h1>
-                <p class="text-sm font-semibold text-blue-600 dark:text-blue-400">${currentProfile.role}</p>
-                <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">${currentProfile.bio}</p>
-                <div class="flex flex-wrap gap-2 pt-1">${socialBadges}</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Window 2 & 3 Split: Projects Folder + Notes Experience -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6" id="projects">
-            <!-- Projects Window -->
-            <div class="lg:col-span-8 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-md overflow-hidden">
-              <div class="px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 flex items-center justify-between">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                </div>
-                <span class="font-mono text-[11px] text-neutral-500">Applications / Dự án (${(currentProjects || []).length})</span>
-                <span></span>
-              </div>
-              <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                ${(currentProjects || []).map(p => `
-                  <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-950/60 overflow-hidden flex flex-col">
-                    <img src="${p.image}" alt="${p.title}" class="w-full aspect-video object-cover bg-neutral-200" />
-                    <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2">
-                      <div>
-                        <h3 class="font-heading font-bold text-sm text-neutral-900 dark:text-white">${p.title}</h3>
-                        <p class="text-xs text-neutral-500 mt-1 line-clamp-2">${p.description}</p>
-                      </div>
-                      <div class="flex items-center justify-between pt-1">
-                        <span class="text-[10px] font-mono text-neutral-400">${(p.tags || []).slice(0, 2).join(', ')}</span>
-                        ${p.demoUrl ? `<a href="${p.demoUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 hover:underline">Mở app</a>` : ''}
-                      </div>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-
-            <!-- Notes Window: Experience & Skills -->
-            <div class="lg:col-span-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-md overflow-hidden flex flex-col">
-              <div class="px-4 py-2.5 bg-amber-50 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 flex items-center justify-between">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                </div>
-                <span class="font-mono text-[11px] text-neutral-500">Notes — Kinh nghiệm.md</span>
-                <span></span>
-              </div>
-              <div class="p-5 space-y-4 text-xs flex-1">
-                <div class="space-y-3">
-                  ${(currentExperiences || []).map(e => `
-                    <div class="pb-3 border-b border-neutral-100 dark:border-neutral-800 last:border-0">
-                      <p class="font-bold text-neutral-900 dark:text-white">${e.title}</p>
-                      <p class="text-blue-600 dark:text-blue-400 font-medium">${e.company} · <span class="text-neutral-400">${e.period}</span></p>
-                      <p class="text-neutral-500 mt-1 leading-relaxed">${e.description || ''}</p>
-                    </div>
-                  `).join('')}
-                </div>
-                <div class="pt-2 border-t border-neutral-200 dark:border-neutral-800">
-                  <p class="font-bold text-neutral-900 dark:text-white mb-2">Kỹ năng hệ thống</p>
-                  <div class="flex flex-wrap gap-1.5">
-                    ${(currentProfile.skills || []).map(sk => `<span class="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-[11px] text-neutral-700 dark:text-neutral-300">${sk}</span>`).join('')}
+                    ${s.email ? `<p class="text-neutral-500">Email: <a href="mailto:${escHtml(s.email)}" class="text-blue-600 hover:underline">${escHtml(s.email)}</a></p>` : ''}
+                    ${s.phone ? `<p class="text-neutral-500">Điện thoại: ${escHtml(s.phone)}</p>` : ''}
                   </div>
                 </div>
               </div>
@@ -2239,9 +2484,10 @@
         }
       };
 
+      const prevSub = currentSubdomain;
       if (subdomain && subdomain !== currentSubdomain) {
-        currentSubdomain = subdomain;
-        window.history.pushState(null, '', `/p/${subdomain}`);
+        currentSubdomain = toVietnameseSlug(subdomain) || currentSubdomain;
+        window.history.pushState(null, '', `/p/${currentSubdomain}`);
         const navLabel = document.getElementById('navSubdomainLabel');
         if (navLabel) navLabel.innerText = `p/${currentSubdomain}`;
       }
@@ -2254,6 +2500,8 @@
       };
 
       localStorage.setItem(`portfolio_custom_${currentSubdomain}`, JSON.stringify(fullCustomData));
+      localStorage.setItem(`portfolio_template_${currentSubdomain}`, currentTemplate);
+      localStorage.setItem('portfolio_template', currentTemplate);
       localStorage.setItem('connectcv_portfolio_created', 'true');
 
       // Đồng bộ vào user profile nếu đang đăng nhập
@@ -2275,9 +2523,13 @@
         }
       } catch (e) {}
 
+      const synced = await syncPortfolioToServer({ previousSubdomain: prevSub });
+
       renderAll();
       closeCustomizerModal();
-      showToast('Đã lưu và cập nhật toàn bộ Portfolio & Mạng xã hội!');
+      showToast(synced
+        ? 'Đã lưu và đồng bộ toàn bộ Portfolio lên link Public!'
+        : 'Đã lưu cục bộ (lỗi đồng bộ server, vui lòng thử lại).');
     }
 
     function copySubdomainUrl() {

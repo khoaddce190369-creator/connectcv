@@ -4,6 +4,35 @@ const router = express.Router();
 const db = require('../config/db');
 const { optionalAuth } = require('../middlewares/authMiddleware');
 
+const VALID_TEMPLATES = new Set([
+  'bento',
+  'magic',
+  'timeline',
+  'sidebar',
+  'spotlight',
+  'strata',
+  'showcase',
+  'notion'
+]);
+
+function normalizeTemplate(tpl) {
+  const key = String(tpl || '').trim().toLowerCase();
+  return VALID_TEMPLATES.has(key) ? key : 'bento';
+}
+
+function normalizeSubdomain(str) {
+  if (!str) return '';
+  return String(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 /**
  * @route   GET /api/portfolios
  * @desc    Lấy danh sách dự án cho Visual Portfolio Showcase (Waterfall Grid)
@@ -24,52 +53,235 @@ router.get('/', optionalAuth, (req, res) => {
 
 /**
  * @route   GET /api/portfolios/by-subdomain/:subdomain
- * @desc    Lấy hồ sơ cá nhân và các dự án của ứng viên dựa theo Subdomain public
+ * @desc    Lấy toàn bộ cấu hình mẫu, hồ sơ cá nhân, kinh nghiệm, học vấn và dự án theo Subdomain public
  */
 router.get('/by-subdomain/:subdomain', optionalAuth, (req, res) => {
   try {
-    const subdomain = String(req.params.subdomain || '').toLowerCase().trim();
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const subdomain = normalizeSubdomain(req.params.subdomain);
+    const pages = db.get('portfolioPages') || [];
+    const savedPage = pages.find(p => normalizeSubdomain(p.subdomain || p.id) === subdomain);
+
+    if (savedPage) {
+      return res.json({
+        success: true,
+        hasCustomPage: true,
+        subdomain,
+        template: normalizeTemplate(savedPage.template),
+        ownerId: savedPage.ownerId || null,
+        profile: savedPage.profile || null,
+        projects: Array.isArray(savedPage.projects) ? savedPage.projects : [],
+        experiences: Array.isArray(savedPage.experiences) ? savedPage.experiences : [],
+        educations: Array.isArray(savedPage.educations) ? savedPage.educations : [],
+        updatedAt: savedPage.updatedAt || null
+      });
+    }
+
     const allPortfolios = db.get('portfolios') || [];
     const allCandidates = db.get('candidates') || [];
+    const allUsers = db.get('users') || [];
 
     // Tìm dự án khớp subdomain
-    const userProjects = allPortfolios.filter(p => (p.subdomain || '').toLowerCase() === subdomain);
+    const userProjects = allPortfolios.filter(p => normalizeSubdomain(p.subdomain) === subdomain);
+
+    // Tìm user thật khớp subdomain
+    const matchedUser = allUsers.find(u =>
+      (u.subdomain && normalizeSubdomain(u.subdomain) === subdomain) ||
+      (u.fullName && normalizeSubdomain(u.fullName) === subdomain) ||
+      (u.username && normalizeSubdomain(u.username) === subdomain)
+    );
 
     // Tìm candidate tương ứng nếu có
-    const candidate = allCandidates.find(c => 
-      (c.subdomain && c.subdomain.toLowerCase() === subdomain) ||
-      (c.name && c.name.toLowerCase().replace(/[^a-z0-9]/g, '-').includes(subdomain))
+    const candidate = allCandidates.find(c =>
+      (c.subdomain && normalizeSubdomain(c.subdomain) === subdomain) ||
+      (c.name && normalizeSubdomain(c.name) === subdomain)
     );
 
     const firstProject = userProjects[0];
-    const authorName = firstProject ? firstProject.author : (candidate ? candidate.name : subdomain.replace(/-/g, ' ').toUpperCase());
-    const authorRole = firstProject ? firstProject.authorRole : (candidate ? (candidate.role || 'Chuyên viên Freelancer') : 'Creative Designer & Developer');
-    const authorAvatar = firstProject ? firstProject.authorAvatar : (candidate ? candidate.avatar : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop');
+    let profile = null;
 
-    const profile = {
-      subdomain,
-      name: authorName,
-      role: authorRole,
-      avatar: authorAvatar,
-      bio: candidate ? candidate.bio : (firstProject ? firstProject.description : 'Chuyên gia giàu kinh nghiệm thực chiến trên nền tảng ConnectCV.'),
-      skills: candidate ? candidate.skills : (firstProject ? firstProject.tags : ['Design', 'Frontend', 'Creative']),
-      githubUsername: candidate?.githubUsername || candidate?.github || firstProject?.githubUsername || subdomain,
-      rating: candidate ? candidate.rating : 4.9,
-      experienceYears: candidate ? candidate.experienceYears : 3,
-      verified: true,
-      publicUrl: `https://connectcv.vn/p/${subdomain}`
-    };
+    if (matchedUser) {
+      profile = {
+        subdomain,
+        name: matchedUser.fullName || matchedUser.username || subdomain,
+        role: matchedUser.title || 'Ứng viên / Chuyên viên',
+        avatar: matchedUser.avatar || '/assets/default-avatar.svg',
+        bio: matchedUser.bio || '',
+        skills: Array.isArray(matchedUser.skills) ? matchedUser.skills : [],
+        githubUsername: matchedUser.github || '',
+        location: matchedUser.location || 'Việt Nam',
+        email: matchedUser.email || '',
+        phone: matchedUser.phone || '',
+        socials: {
+          linkedin: matchedUser.linkedin || '',
+          facebook: matchedUser.facebook || '',
+          blog: matchedUser.website || matchedUser.blog || '',
+          github: matchedUser.github ? `https://github.com/${matchedUser.github.replace(/^https?:\/\/github\.com\//i, '')}` : '',
+          twitter: matchedUser.twitter || '',
+          phone: matchedUser.phone || ''
+        },
+        publicUrl: `https://connectcv.id.vn/p/${subdomain}`
+      };
+    } else if (firstProject || candidate) {
+      const authorName = firstProject ? firstProject.author : candidate.name;
+      const authorRole = firstProject ? firstProject.authorRole : (candidate.role || 'Chuyên viên Freelancer');
+      const authorAvatar = firstProject ? firstProject.authorAvatar : (candidate.avatar || '/assets/default-avatar.svg');
+      profile = {
+        subdomain,
+        name: authorName,
+        role: authorRole,
+        avatar: authorAvatar,
+        bio: candidate ? (candidate.bio || '') : (firstProject ? firstProject.description : ''),
+        skills: candidate ? (candidate.skills || []) : (firstProject ? (firstProject.tags || []) : []),
+        githubUsername: candidate?.githubUsername || candidate?.github || firstProject?.githubUsername || '',
+        location: candidate?.location || 'Việt Nam',
+        email: candidate?.email || '',
+        phone: candidate?.phone || '',
+        rating: candidate ? candidate.rating : 4.9,
+        experienceYears: candidate ? candidate.experienceYears : 3,
+        verified: true,
+        publicUrl: `https://connectcv.id.vn/p/${subdomain}`
+      };
+    }
+
+    const projects = userProjects.length > 0
+      ? userProjects
+      : (subdomain === 'tuan-nguyen' ? allPortfolios.slice(0, 2) : []);
 
     return res.json({
       success: true,
+      hasCustomPage: false,
+      subdomain,
+      template: normalizeTemplate(matchedUser?.portfolioTemplate || 'bento'),
+      ownerId: matchedUser?.id || null,
       profile,
-      projects: userProjects.length > 0 ? userProjects : (firstProject ? [firstProject] : allPortfolios.slice(0, 2))
+      projects,
+      experiences: [],
+      educations: []
     });
   } catch (error) {
     console.error('Lỗi GET /api/portfolios/by-subdomain:', error);
     return res.status(500).json({ success: false, message: 'Lỗi truy xuất public portfolio theo subdomain.' });
   }
 });
+
+/**
+ * @route   PUT/POST /api/portfolios/by-subdomain/:subdomain
+ * @desc    Lưu mẫu giao diện & toàn bộ nội dung Portfolio lên Server để link public luôn đồng bộ
+ */
+function upsertPortfolioPageHandler(req, res) {
+  try {
+    if (req.user && (req.user.role === 'HR' || req.user.role === 'Employer')) {
+      return res.status(403).json({
+        success: false,
+        message: 'Tài khoản Nhà tuyển dụng / Doanh nghiệp không thể chỉnh sửa Portfolio ứng viên.'
+      });
+    }
+
+    const cleanSubdomain = normalizeSubdomain(req.params.subdomain);
+    if (!cleanSubdomain) {
+      return res.status(400).json({ success: false, message: 'Subdomain không hợp lệ.' });
+    }
+
+    const pages = db.get('portfolioPages') || [];
+    let existing = pages.find(p => normalizeSubdomain(p.subdomain || p.id) === cleanSubdomain);
+
+    const prevSub = normalizeSubdomain(req.body?.previousSubdomain);
+    const prevPage = (!existing && prevSub && prevSub !== cleanSubdomain)
+      ? pages.find(p => normalizeSubdomain(p.subdomain || p.id) === prevSub)
+      : null;
+
+    const basePage = existing || prevPage || {};
+    const requestOwnerId = req.user?.id || req.body?.ownerId || null;
+
+    if (
+      basePage.ownerId &&
+      req.user &&
+      req.user.id &&
+      basePage.ownerId !== req.user.id &&
+      req.user.role !== 'Admin'
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'Bạn không có quyền chỉnh sửa trang Portfolio của người dùng khác.'
+      });
+    }
+
+    const body = req.body || {};
+    const nextTemplate = body.template !== undefined
+      ? normalizeTemplate(body.template)
+      : normalizeTemplate(basePage.template || 'bento');
+
+    const nextProfile = body.profile !== undefined
+      ? { ...(basePage.profile || {}), ...body.profile, subdomain: cleanSubdomain }
+      : (basePage.profile ? { ...basePage.profile, subdomain: cleanSubdomain } : null);
+
+    const nextProjects = Array.isArray(body.projects)
+      ? body.projects
+      : (Array.isArray(basePage.projects) ? basePage.projects : []);
+
+    const nextExperiences = Array.isArray(body.experiences)
+      ? body.experiences
+      : (Array.isArray(basePage.experiences) ? basePage.experiences : []);
+
+    const nextEducations = Array.isArray(body.educations)
+      ? body.educations
+      : (Array.isArray(basePage.educations) ? basePage.educations : []);
+
+    const nextItem = {
+      id: cleanSubdomain,
+      subdomain: cleanSubdomain,
+      ownerId: basePage.ownerId || requestOwnerId || null,
+      template: nextTemplate,
+      profile: nextProfile,
+      projects: nextProjects,
+      experiences: nextExperiences,
+      educations: nextEducations,
+      updatedAt: new Date().toISOString()
+    };
+
+    if (existing) {
+      db.update('portfolioPages', p => normalizeSubdomain(p.subdomain || p.id) === cleanSubdomain, nextItem);
+    } else {
+      db.insert('portfolioPages', nextItem);
+    }
+
+    // Đồng bộ sang user record nếu tìm thấy user
+    const targetUserId = nextItem.ownerId;
+    if (targetUserId) {
+      db.update('users', u => u.id === targetUserId, {
+        subdomain: cleanSubdomain,
+        portfolioTemplate: nextTemplate,
+        portfolioCreated: true,
+        ...(nextProfile?.name ? { fullName: nextProfile.name } : {}),
+        ...(nextProfile?.role ? { title: nextProfile.role } : {}),
+        ...(nextProfile?.bio !== undefined ? { bio: nextProfile.bio } : {}),
+        ...(nextProfile?.avatar ? { avatar: nextProfile.avatar } : {}),
+        ...(Array.isArray(nextProfile?.skills) ? { skills: nextProfile.skills } : {})
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Đã lưu và đồng bộ trang Portfolio công khai.',
+      subdomain: cleanSubdomain,
+      publicUrl: `/p/${cleanSubdomain}`,
+      template: nextItem.template,
+      ownerId: nextItem.ownerId,
+      profile: nextItem.profile,
+      projects: nextItem.projects,
+      experiences: nextItem.experiences,
+      educations: nextItem.educations,
+      updatedAt: nextItem.updatedAt
+    });
+  } catch (error) {
+    console.error('Lỗi PUT /api/portfolios/by-subdomain:', error);
+    return res.status(500).json({ success: false, message: 'Lỗi lưu cấu hình Portfolio công khai.' });
+  }
+}
+
+router.put('/by-subdomain/:subdomain', optionalAuth, upsertPortfolioPageHandler);
+router.post('/by-subdomain/:subdomain', optionalAuth, upsertPortfolioPageHandler);
 
 /**
  * @route   GET /api/portfolios/my
