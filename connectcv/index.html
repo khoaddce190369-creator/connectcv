@@ -7885,12 +7885,8 @@
         localStorage.setItem('connectcv_saved_cv', JSON.stringify(updated));
       } catch(e) {}
 
-      showToast('Đang chuyển sang trang tạo CV với mẫu: ' + templateName + '...');
-
-      // Điều hướng người dùng sang trang tạo CV riêng biệt chuẩn ATS (12 mẫu từ Clone TOPCV)
-      setTimeout(() => {
-        window.location.href = '/cv-editor?template=' + encodeURIComponent(templateId) + '&name=' + encodeURIComponent(templateName || 'CV Mới');
-      }, 350);
+      // Điều hướng ngay sang trang tạo CV riêng biệt chuẩn ATS
+      window.location.href = '/cv-editor?template=' + encodeURIComponent(templateId) + '&name=' + encodeURIComponent(templateName || 'CV Mới');
     }
 
     // ==========================================================================
