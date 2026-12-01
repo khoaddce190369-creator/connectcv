@@ -620,3 +620,23 @@ test('CV Agent: LLM-first cho nội dung tự nhiên, fast-path cho lệnh cấu
   assert.equal(structural.body.updates.theme.nameColor, '#0284c7');
   assert.equal(calls.length, 1, 'Lệnh cấu trúc đơn giản không nên tốn thêm lượt LLM');
 });
+
+test('Portfolio Agent: LLM-first cho hội thoại/nội dung tự nhiên, fast-path cho hành động rõ ràng', async () => {
+  const { portfolioAgent, calls } = loadAgents({
+    llm: (p) => {
+      const msg = p.match(/<UNTRUSTED_MESSAGE>\s*"([\s\S]*?)"\s*<\/UNTRUSTED_MESSAGE>/)?.[1] || '';
+      if (/fpt cần thơ/i.test(msg)) return { reply: 'Mình đã cập nhật học vấn FPT Cần Thơ cho bạn.', patch: { educations: [{ school: 'Đại học FPT Cần Thơ', degree: 'Cử nhân', period: 'Hiện tại' }] } };
+      return { reply: 'Mình có thể giúp bạn cập nhật Portfolio. Bạn muốn bắt đầu từ đâu?', patch: {} };
+    }
+  });
+
+  const natural = await portfolioAgent.runPortfolioAgentCommand({ instruction: 'Mình học đại học FPT Cần Thơ', currentPortfolio: basePortfolio() });
+  assert.equal(natural.usedAi, true);
+  assert.equal(calls.length, 1);
+  assert.ok(natural.appliedSections.includes('educations'));
+
+  const template = await portfolioAgent.runPortfolioAgentCommand({ instruction: 'Đổi mẫu sang Notion', currentPortfolio: basePortfolio() });
+  assert.equal(template.usedAi, false);
+  assert.equal(template.patch.template, 'notion');
+  assert.equal(calls.length, 1, 'Đổi template rõ ràng không nên tốn thêm lượt LLM');
+});
