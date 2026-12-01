@@ -178,7 +178,7 @@ router.post('/transcribe', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Định dạng âm thanh không được hỗ trợ.' });
     }
 
-    const candidateModels = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+    const candidateModels = ['gemini-3-flash-preview', 'gemini-2.5-flash'];
     let transcript = '';
     let lastError  = null;
 
@@ -268,7 +268,7 @@ router.post('/live-chat', async (req,res)=>{
    let model=null;
    if(!plan.local){
      try{
-       model=await callGeminiJSON(policy.buildLiveAssessmentPrompt(input),'gemini-2.5-flash-lite',{timeoutMs:10000,maxOutputTokens:650});
+       model=await callGeminiJSON(policy.buildLiveAssessmentPrompt(input),'gemini-3-flash-preview',{timeoutMs:10000,maxOutputTokens:650});
      }catch{
        // Seamless fallback to deterministic rubric engine when Gemini is unavailable
      }
@@ -331,7 +331,7 @@ Trả DUY NHẤT JSON:
 {"qaBreakdown":[{"answerId":"answer-1","score":0,"correctness":"adequate|partial|incorrect","fabricationDetected":false,"suggestedStarAnswer":{"situation":"","task":"","action":"","result":""}}]}
 `;
       try {
-        modelResult = await callGeminiJSON(prompt, 'gemini-2.5-flash-lite', { timeoutMs: 12000, maxOutputTokens: 1200 });
+        modelResult = await callGeminiJSON(prompt, 'gemini-3-flash-preview', { timeoutMs: 12000, maxOutputTokens: 1200 });
       } catch {
         // Seamless fallback to deterministic rubric & STAR evaluation when Gemini is unavailable
         modelResult = { qaBreakdown: [] };
@@ -351,7 +351,7 @@ router.post('/evaluate', async (req, res) => {
     if(error)return res.status(400).json(evaluationError(error));
     let result=null;
     try {
-      result=await callGeminiJSON(buildEvaluationPrompt(value),'gemini-2.5-flash-lite',{timeoutMs:10000,maxOutputTokens:700});
+      result=await callGeminiJSON(buildEvaluationPrompt(value),'gemini-3-flash-preview',{timeoutMs:10000,maxOutputTokens:700});
     } catch {}
     return res.status(200).json({success:true,message:'Đã phân tích câu trả lời dựa trên dữ kiện gốc.',data:groundEvaluation(result,value)});
   }catch(error){

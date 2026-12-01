@@ -442,7 +442,7 @@ DỮ LIỆU GỐC:
 - Mục tiêu gốc: ${JSON.stringify(sanitizeText(cv.objective, 2000))}
 - Kinh nghiệm gốc: ${JSON.stringify((cv.experience || []).map(e => ({ id: e.id, company: e.company, position: e.position, description: e.description })))}`;
 
-          const aiData = await callGeminiJSON(aiPrompt, 'gemini-2.5-flash-lite', { timeoutMs: 14000, maxOutputTokens: 2000 });
+          const aiData = await callGeminiJSON(aiPrompt, 'gemini-3-flash-preview', { timeoutMs: 14000, maxOutputTokens: 2000 });
           recordLlmConsumption(identity);
 
           if (aiData && typeof aiData.objective === 'string') {

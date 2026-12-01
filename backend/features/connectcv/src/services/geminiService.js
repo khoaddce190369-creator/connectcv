@@ -48,12 +48,15 @@ async function withTimeout(promise, ms = 45000) {
   }
 }
 
+const DEFAULT_GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim() || 'gemini-3-flash-preview';
 const MODEL_CHAIN = [
-  'gemini-2.5-flash-lite',
-  'gemini-2.5-flash'
-];
+  DEFAULT_GEMINI_MODEL,
+  'gemini-3-flash-preview',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
+].filter((m, i, arr) => m && arr.indexOf(m) === i);
 
-async function callGeminiJSON(prompt, preferredModel = 'gemini-2.5-flash-lite', options = {}) {
+async function callGeminiJSON(prompt, preferredModel = DEFAULT_GEMINI_MODEL, options = {}) {
   const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 45000;
   const maxOutputTokens = Number.isFinite(options.maxOutputTokens) && options.maxOutputTokens > 0 ? options.maxOutputTokens : 8192;
   return keyManager.executeWithRetry(async (activeApiKey) => {
@@ -93,7 +96,7 @@ async function callGeminiJSON(prompt, preferredModel = 'gemini-2.5-flash-lite', 
   }, 'callGeminiJSON');
 }
 
-async function callGeminiText(prompt, preferredModel = 'gemini-2.5-flash-lite') {
+async function callGeminiText(prompt, preferredModel = DEFAULT_GEMINI_MODEL) {
   return keyManager.executeWithRetry(async (activeApiKey) => {
     const client = new GoogleGenerativeAI(activeApiKey);
     const modelsToTry = [preferredModel, ...MODEL_CHAIN.filter(m => m !== preferredModel)];

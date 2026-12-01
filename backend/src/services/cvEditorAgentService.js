@@ -5148,7 +5148,7 @@ async function processCvEditorAgent(body, options = {}) {
 
     try {
       const prompt = buildEditorAgentPrompt(userMsg, cvData, history);
-      const rawAi = await callGeminiJSON(prompt, 'gemini-2.5-flash-lite', {
+      const rawAi = await callGeminiJSON(prompt, 'gemini-3-flash-preview', {
         // Natural-language edits often need to echo full arrays back (experience,
         // education, skills...). 1800 tokens truncated those replies, so raise it.
         timeoutMs: 20000,

@@ -227,7 +227,7 @@ Trả về JSON đúng schema:
 }`;
 
   try {
-    const aiOut = await callGeminiJSON(prompt, 'gemini-2.5-flash-lite', { timeoutMs: 20000 });
+    const aiOut = await callGeminiJSON(prompt, 'gemini-3-flash-preview', { timeoutMs: 20000 });
     const tags = Array.isArray(aiOut?.tags) && aiOut.tags.length > 0
       ? aiOut.tags.map(t => cleanText(t, 28)).filter(Boolean).slice(0, 6)
       : fallback.tags;
@@ -520,7 +520,7 @@ async function callGeminiWithPdfOrText({ text, fileBase64, fileMimeType, prompt 
   }
   return keyManager.executeWithRetry(async (activeApiKey) => {
     const client = new GoogleGenerativeAI(activeApiKey);
-    const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+    const models = ['gemini-3-flash-preview', 'gemini-2.5-flash'];
     let lastErr = null;
     for (const modelName of models) {
       try {
@@ -627,7 +627,7 @@ Dữ liệu CV: ${JSON.stringify({
           skills: mapped.skills
         }).slice(0, 6000)}
 Trả về JSON: { "bio": "..." }`;
-        const aiRes = await callGeminiJSON(prompt, 'gemini-2.5-flash-lite', { timeoutMs: 15000 });
+        const aiRes = await callGeminiJSON(prompt, 'gemini-3-flash-preview', { timeoutMs: 15000 });
         if (aiRes?.bio) {
           mapped.profile.bio = cleanText(aiRes.bio, 550);
           usedAi = true;
@@ -1332,7 +1332,7 @@ Trả về JSON đúng schema:
 
   let aiOut;
   try {
-    aiOut = await callGeminiJSON(prompt, 'gemini-2.5-flash-lite', { timeoutMs: 25000 });
+    aiOut = await callGeminiJSON(prompt, 'gemini-3-flash-preview', { timeoutMs: 25000 });
   } catch (err) {
     console.warn('[PortfolioAgent] Command AI fallback:', err.message);
     return buildDeterministicCommandResponse(cmd, currentPortfolio);
