@@ -1058,7 +1058,7 @@
           const isOwnSession = isOwner && savedUser;
           currentProfile = {
             name: (isOwnSession && (savedUser.fullName || savedUser.username)) || subdomain.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
-            role: (isOwnSession && savedUser.title) || 'Ứng viên / Chuyên viên',
+            role: (isOwnSession && savedUser.title) || '',
             bio: (isOwnSession && savedUser.bio) || (isOwnSession ? 'Chưa cập nhật giới thiệu bản thân. Nhấn nút Chỉnh Sửa ở góc trên để thêm thông tin của bạn.' : 'Hồ sơ năng lực cá nhân trên ConnectCV.'),
             avatar: (isOwnSession && savedUser.avatar) || '/assets/default-avatar.svg',
             skills: (isOwnSession && Array.isArray(savedUser.skills)) ? savedUser.skills : [],
@@ -1167,6 +1167,16 @@
         phone: soc.phone || currentProfile?.phone || (isDemo ? '0912 345 678' : ''),
         email: currentProfile?.email || soc.email || (isDemo ? 'tuan.nguyen@connectcv.vn' : '')
       };
+    }
+
+    // --- HELPER: CHỨC DANH HIỂN THỊ (ẨN NHÃN MẶC ĐỊNH "ỨNG VIÊN / CHUYÊN VIÊN") ---
+    function getDisplayRole() {
+      const role = String(currentProfile?.role || '').trim();
+      // Không hiển thị các nhãn chung chung, không mang thông tin nghề nghiệp
+      if (!role || /^(?:ứng viên(?:\s*\/\s*chuyên viên)?|chuyên viên(?:\s*\/\s*nhân sự)?|candidate|user)$/i.test(role)) {
+        return '';
+      }
+      return role;
     }
 
     // --- HELPER: RENDER SOCIAL BADGES BẰNG SVG CHUẨN ---
@@ -1315,6 +1325,7 @@
     // =========================================================================
     function renderBentoTemplate() {
       const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
       const skills = currentProfile.skills || [];
       const projects = currentProjects || [];
       const experiences = currentExperiences || [];
@@ -1347,7 +1358,7 @@
 
                 <div class="space-y-1">
                   <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-neutral-900 dark:text-white tracking-tight">${escHtml(currentProfile.name)}</h1>
-                  <p class="text-sm sm:text-base font-semibold text-blue-600 dark:text-blue-400">${escHtml(currentProfile.role)}</p>
+                  ${displayRole ? `<p class="text-sm sm:text-base font-semibold text-blue-600 dark:text-blue-400">${escHtml(displayRole)}</p>` : ''}
                 </div>
 
                 <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-xl">${escHtml(currentProfile.bio)}</p>
@@ -1531,6 +1542,7 @@
     // =========================================================================
     function renderMinimalTemplate() {
       const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
       const projects = currentProjects || [];
       const experiences = currentExperiences || [];
       const educations = currentEducations || [];
@@ -1541,12 +1553,12 @@
           <!-- Vercel Minimal Header Nav -->
           <nav class="flex items-center justify-between gap-4 text-xs font-medium text-neutral-500 dark:text-neutral-400">
             <div class="flex items-center gap-5">
-              <a href="#about" class="text-neutral-900 dark:text-white font-semibold">giới thiệu</a>
-              <a href="#experience" class="hover:text-neutral-900 dark:hover:text-white transition-colors">kinh nghiệm</a>
-              <a href="#projects" class="hover:text-neutral-900 dark:hover:text-white transition-colors">dự án</a>
-              <a href="#skills" class="hover:text-neutral-900 dark:hover:text-white transition-colors">kỹ năng</a>
+              <a href="#about" class="text-neutral-900 dark:text-white font-semibold">Giới thiệu</a>
+              <a href="#experience" class="hover:text-neutral-900 dark:hover:text-white transition-colors">Kinh nghiệm</a>
+              <a href="#projects" class="hover:text-neutral-900 dark:hover:text-white transition-colors">Dự án</a>
+              <a href="#skills" class="hover:text-neutral-900 dark:hover:text-white transition-colors">Kỹ năng</a>
             </div>
-            ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="hover:text-neutral-900 dark:hover:text-white transition-colors underline underline-offset-4">liên hệ</a>` : ''}
+            ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="hover:text-neutral-900 dark:hover:text-white transition-colors underline underline-offset-4">Liên hệ</a>` : ''}
           </nav>
 
           <!-- Intro -->
@@ -1555,7 +1567,7 @@
               <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-14 h-14 rounded-full object-cover ring-1 ring-neutral-200 dark:ring-neutral-800 shrink-0" />
               <div>
                 <h1 class="font-heading font-bold text-2xl sm:text-3xl text-neutral-900 dark:text-white tracking-tight">${escHtml(currentProfile.name)}</h1>
-                <p class="text-sm text-neutral-500 dark:text-neutral-400">${escHtml(currentProfile.role)}${currentProfile.location ? ` · ${escHtml(currentProfile.location)}` : ''}</p>
+                ${(displayRole || currentProfile.location) ? `<p class="text-sm text-neutral-500 dark:text-neutral-400">${[displayRole, currentProfile.location].filter(Boolean).map(v => escHtml(v)).join(' · ')}</p>` : ''}
               </div>
             </div>
             <p class="text-[15px] text-neutral-700 dark:text-neutral-300 leading-relaxed">${escHtml(currentProfile.bio)}</p>
@@ -1639,6 +1651,7 @@
     // =========================================================================
     function renderTimelineTemplate() {
       const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
       const projects = currentProjects || [];
       const experiences = currentExperiences || [];
       const educations = currentEducations || [];
@@ -1652,7 +1665,7 @@
               <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-16 h-16 rounded-full object-cover border border-neutral-200 dark:border-neutral-800 shrink-0" />
               <div class="space-y-0.5">
                 <h1 class="font-heading font-bold text-xl sm:text-2xl text-neutral-900 dark:text-white tracking-tight">${escHtml(currentProfile.name)}</h1>
-                <p class="text-sm text-neutral-500 dark:text-neutral-400">${escHtml(currentProfile.role)}</p>
+                ${displayRole ? `<p class="text-sm text-neutral-500 dark:text-neutral-400">${escHtml(displayRole)}</p>` : ''}
                 ${currentProfile.location ? `<p class="text-xs text-neutral-400">${escHtml(currentProfile.location)}</p>` : ''}
               </div>
             </div>
@@ -1759,6 +1772,7 @@
     // =========================================================================
     function renderSidebarTemplate() {
       const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
       const projects = currentProjects || [];
       const experiences = currentExperiences || [];
       const educations = currentEducations || [];
@@ -1774,7 +1788,7 @@
                 <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-16 h-16 rounded-xl object-cover ring-2 ring-blue-600/20 dark:ring-[#64ffda]/40" />
                 <div>
                   <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-[#ccd6f6] tracking-tight">${escHtml(currentProfile.name)}</h1>
-                  <p class="text-sm font-semibold text-blue-700 dark:text-[#64ffda]">${escHtml(currentProfile.role)}</p>
+                  ${displayRole ? `<p class="text-sm font-semibold text-blue-700 dark:text-[#64ffda]">${escHtml(displayRole)}</p>` : ''}
                 </div>
               </div>
 
@@ -1923,6 +1937,7 @@
     // =========================================================================
     function renderSpotlightTemplate() {
       const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
       const projects = currentProjects || [];
       const experiences = currentExperiences || [];
       const educations = currentEducations || [];
@@ -1947,7 +1962,7 @@
             <!-- Spotlight Hero -->
             <div class="max-w-2xl space-y-5">
               <h1 class="font-heading font-bold text-3xl sm:text-5xl tracking-tight text-zinc-900 dark:text-zinc-100 leading-[1.12]">
-                ${escHtml(currentProfile.name)} — ${escHtml(currentProfile.role)}
+                ${escHtml(currentProfile.name)}${displayRole ? ` — ${escHtml(displayRole)}` : ''}
               </h1>
               <p class="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 ${escHtml(currentProfile.bio)}
@@ -2055,6 +2070,7 @@
     // =========================================================================
     function renderStrataTemplate() {
       const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
       const projects = currentProjects || [];
       const experiences = currentExperiences || [];
       const educations = currentEducations || [];
@@ -2069,8 +2085,7 @@
               <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-24 h-24 rounded-full object-cover ring-2 ring-white/15 shadow-lg" />
               <div class="space-y-2">
                 <h1 class="font-heading text-xl sm:text-2xl font-normal text-white leading-snug">
-                  Tôi là <strong class="font-bold text-white">${escHtml(currentProfile.name)}</strong>,<br />
-                  ${escHtml(currentProfile.role)}.
+                  Tôi là <strong class="font-bold text-white">${escHtml(currentProfile.name)}</strong>${displayRole ? `,<br />\n                  ${escHtml(displayRole)}.` : '.'}
                 </h1>
                 ${currentProfile.location ? `<p class="text-xs text-slate-400">${escHtml(currentProfile.location)}</p>` : ''}
               </div>
@@ -2178,6 +2193,7 @@
     // =========================================================================
     function renderShowcaseTemplate() {
       const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
       const projects = currentProjects || [];
       const experiences = currentExperiences || [];
       const educations = currentEducations || [];
@@ -2190,7 +2206,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b border-neutral-200 dark:border-neutral-800 pb-10">
             <div class="lg:col-span-8 space-y-4">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200/70 dark:border-blue-800">
-                Case Study Portfolio · ${escHtml(currentProfile.role)}
+                Case Study Portfolio${displayRole ? ` · ${escHtml(displayRole)}` : ''}
               </span>
               <h1 class="font-heading font-extrabold text-3xl sm:text-5xl text-neutral-900 dark:text-white tracking-tight leading-[1.12]">
                 ${escHtml(currentProfile.name)}
@@ -2295,6 +2311,7 @@
     // =========================================================================
     function renderNotionTemplate() {
       const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
       const projects = currentProjects || [];
       const experiences = currentExperiences || [];
       const educations = currentEducations || [];
@@ -2315,7 +2332,7 @@
               <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-24 h-24 rounded-2xl object-cover border-4 border-white dark:border-neutral-950 shadow-md bg-white" />
               <div class="space-y-1.5">
                 <h1 class="font-heading font-extrabold text-3xl sm:text-4xl text-neutral-900 dark:text-white tracking-tight">${escHtml(currentProfile.name)}</h1>
-                <p class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 font-medium">${escHtml(currentProfile.role)}</p>
+                ${displayRole ? `<p class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 font-medium">${escHtml(displayRole)}</p>` : ''}
               </div>
 
               <!-- Notion Properties Grid -->
