@@ -640,3 +640,147 @@ test('Portfolio Agent: LLM-first cho hội thoại/nội dung tự nhiên, fast-
   assert.equal(template.patch.template, 'notion');
   assert.equal(calls.length, 1, 'Đổi template rõ ràng không nên tốn thêm lượt LLM');
 });
+
+test('Portfolio Agent: LLM trả về addProject và projects được sanitize đầy đủ, chặn javascript URL', async () => {
+  const { portfolioAgent } = loadAgents({
+    llm: () => ({
+      reply: 'Mình đã thêm dự án Web Scanner vào Portfolio cho bạn.',
+      patch: {
+        addProject: {
+          title: 'Web Scanner',
+          description: 'Công cụ quét lỗ hổng web cơ bản',
+          tags: ['Python', 'Flask', 'Python'],
+          githubUrl: 'https://github.com/minh/web-scanner',
+          demoUrl: 'javascript:alert(1)'
+        },
+        projects: [
+          {
+            title: 'Web Scanner',
+            description: 'Công cụ quét lỗ hổng web cơ bản',
+            tags: ['Python', 'Flask'],
+            githubUrl: 'https://github.com/minh/web-scanner',
+            demoUrl: 'https://scanner.example.com'
+          }
+        ]
+      }
+    })
+  });
+
+  const resText = await portfolioAgent.runPortfolioAgentCommand({
+    instruction: 'Mình từng xây dựng dự án Web Scanner dùng Python và Flask',
+    currentPortfolio: basePortfolio()
+  });
+  assert.equal(resText.usedAi, true);
+  assert.ok(resText.appliedSections.includes('projects'));
+  assert.equal(resText.patch.addProject?.title, 'Web Scanner');
+  assert.deepEqual(resText.patch.addProject?.tags, ['Python', 'Flask']);
+  assert.equal(resText.patch.addProject?.demoUrl, '');
+  assert.equal(resText.patch.projects?.length, 1);
+  assert.equal(resText.patch.projects?.[0]?.demoUrl, 'https://scanner.example.com');
+});
+
+test('Cả 2 agent (offline fallback): xử lý đoạn thông tin lộn xộn nhiều ý không bị lẫn email/SĐT vào skills', async () => {
+  const { cvAgent, portfolioAgent } = loadAgents({ hasKeys: false, llm: () => { throw new Error('OFFLINE'); } });
+  const messy = 'Tôi tên Minh, sinh năm 2002 ở Cần Thơ, học ĐH FPT Cần Thơ ngành ATTT, trước từng thực tập ReactJS ở FPT 4 tháng, biết JS, TS, Docker, có làm dự án Web Scanner dùng Python và Flask, email minh@gmail.com, sdt 0912345678';
+
+  const cvRes = await cvAgent.processCvEditorAgent({ message: messy, cvData: baseCv() });
+  assert.equal(cvRes.status, 200);
+  const cu = cvRes.body.updates;
+  assert.equal(cu.profile?.fullName, 'Minh');
+  assert.equal(cu.profile?.email, 'minh@gmail.com');
+  assert.equal(cu.profile?.phone, '0912345678');
+  assert.equal(cu.profile?.dateOfBirth, '2002');
+  assert.match(cu.profile?.address || '', /Cần Thơ/);
+  assert.match(cu.education?.[0]?.school || '', /FPT Cần Thơ/i);
+  assert.match(cu.education?.[0]?.fieldOfStudy || '', /An toàn thông tin/i);
+  assert.ok(Array.isArray(cu.experience) && cu.experience.some(e => /FPT/i.test(e.company) && /4 tháng/i.test(e.startDate)));
+  assert.ok(Array.isArray(cu.projects) && cu.projects.some(p => /Web Scanner/i.test(p.name)));
+  const cvSkillNames = (cu.skills || []).map(s => s.name);
+  assert.ok(cvSkillNames.includes('JS') && cvSkillNames.includes('Docker'));
+  assert.equal(cvSkillNames.some(n => /@|0912|Web Scanner/i.test(n)), false, 'Không được nhét email/SĐT/dự án vào skills CV');
+
+  const pRes = await portfolioAgent.runPortfolioAgentCommand({ instruction: messy, currentPortfolio: basePortfolio() });
+  const pp = pRes.patch;
+  assert.equal(pp.profile?.name, 'Minh');
+  assert.equal(pp.profile?.email, 'minh@gmail.com');
+  assert.equal(pp.profile?.phone, '0912345678');
+  assert.match(pp.profile?.location || '', /Cần Thơ/);
+  assert.match(pp.educations?.[0]?.school || '', /FPT Cần Thơ/i);
+  assert.match(pp.educations?.[0]?.degree || '', /An toàn thông tin/i);
+  assert.ok(Array.isArray(pp.experiences) && pp.experiences.some(e => /FPT/i.test(e.company) && /4 tháng/i.test(e.period)));
+  assert.equal(pp.addProject?.title, 'Web Scanner');
+  assert.ok(Array.isArray(pp.skills) && pp.skills.includes('JS') && pp.skills.includes('Docker'));
+  assert.equal(pp.skills.some(n => /@|0912|Web Scanner/i.test(n)), false, 'Không được nhét email/SĐT/dự án vào skills Portfolio');
+});
+
+test('Cả 2 agent: tối ưu chung chung theo ngành nghề (offline + tư vấn không tự sửa)', async () => {
+  const { cvAgent, portfolioAgent } = loadAgents({ hasKeys: false, llm: () => { throw new Error('OFFLINE'); } });
+
+  const cvTailor = await cvAgent.processCvEditorAgent({
+    message: 'Tối ưu CV theo ngành Marketing',
+    cvData: { ...baseCv(), objective: 'Tìm kiếm cơ hội học hỏi' }
+  });
+  assert.equal(cvTailor.status, 200);
+  assert.equal(cvTailor.body.updates.profile?.jobTitle, 'Marketing');
+  assert.match(cvTailor.body.updates.objective || '', /Marketing/);
+
+  const pTailor = await portfolioAgent.runPortfolioAgentCommand({
+    instruction: 'Tối ưu portfolio theo ngành Data Analyst',
+    currentPortfolio: basePortfolio()
+  });
+  assert.match(pTailor.patch.profile?.role || '', /Data Analyst/i);
+  assert.match(pTailor.patch.profile?.bio || '', /Data Analyst/i);
+  assert.equal((pTailor.patch.experiences || []).length, 0, 'Không bịa thêm kinh nghiệm giả');
+
+  // Câu hỏi tư vấn ngành thì KHÔNG sửa
+  const pAsk = await portfolioAgent.runPortfolioAgentCommand({
+    instruction: 'Nên tối ưu portfolio theo ngành nào hợp với mình?',
+    currentPortfolio: basePortfolio()
+  });
+  assert.equal(hasPatch(pAsk), false);
+});
+
+test('Cả 2 agent: dán nội dung CV cũ dài (>2200 ký tự) không bị cắt cụt hay lỗi 400', async () => {
+  const { cvAgent, portfolioAgent, calls } = loadAgents({
+    llm: (p) => {
+      assert.ok(p.includes('MARKER_CUOI_CV_2600'), 'Prompt phải giữ nguyên nội dung CV dài > 1500 ký tự');
+      return { reply: 'Đã đọc toàn bộ CV cũ và cập nhật đầy đủ.', updates: { profile: { fullName: 'Trần Minh Quân' } }, patch: { profile: { name: 'Trần Minh Quân' } } };
+    }
+  });
+
+  const padding = 'Phụ trách vận hành và kiểm thử hệ thống dịch vụ nội bộ ổn định cao.\n'.repeat(35);
+  const longOldCv = [
+    'Trần Minh Quân',
+    'Backend Developer',
+    'quan.tran@example.com',
+    '0988112233',
+    'Mục tiêu: Phát triển hệ thống backend hiệu năng cao.',
+    'Học vấn: Đại học Bách Khoa Hà Nội - Ngành CNTT',
+    'Kinh nghiệm: Thực tập Backend Developer tại VNG 6 tháng',
+    padding,
+    'Kỹ năng: Node.js, PostgreSQL, Docker, Redis',
+    'MARKER_CUOI_CV_2600'
+  ].join('\n');
+  assert.ok(longOldCv.length > 2200);
+
+  const cvRes = await cvAgent.processCvEditorAgent({ message: longOldCv, cvData: baseCv() });
+  assert.equal(cvRes.status, 200);
+  assert.equal(cvRes.body.updates.profile?.fullName, 'Trần Minh Quân');
+
+  const pRes = await portfolioAgent.runPortfolioAgentCommand({ instruction: longOldCv, currentPortfolio: basePortfolio() });
+  assert.equal(pRes.patch.profile?.name, 'Trần Minh Quân');
+  assert.equal(calls.length, 2);
+
+  // Kiểm tra offline fallback đọc CV dán dài
+  const offline = loadAgents({ hasKeys: false, llm: () => { throw new Error('OFFLINE'); } });
+  const cvOffline = await offline.cvAgent.processCvEditorAgent({ message: longOldCv, cvData: baseCv() });
+  assert.equal(cvOffline.status, 200);
+  assert.equal(cvOffline.body.updates.profile?.fullName, 'Trần Minh Quân');
+  assert.equal(cvOffline.body.updates.profile?.email, 'quan.tran@example.com');
+  assert.ok((cvOffline.body.updates.skills || []).some(s => s.name === 'Docker'));
+
+  const pOffline = await offline.portfolioAgent.runPortfolioAgentCommand({ instruction: longOldCv, currentPortfolio: basePortfolio() });
+  assert.equal(pOffline.patch.profile?.name, 'Trần Minh Quân');
+  assert.equal(pOffline.patch.profile?.email, 'quan.tran@example.com');
+  assert.ok(pOffline.patch.skills?.includes('Docker'));
+});

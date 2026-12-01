@@ -1138,7 +1138,7 @@ rQ=()=>{
   const DEFAULT_ORD=["objective","experience","education","skills","projects","certificates","awards","activities","interests","references","customSections"];
   const TPL_MISSING={
     "ats-standard":["activities","interests"],
-    "topcv-modern":["awards","activities"],
+    "topcv-modern":["projects","certificates","awards","activities","interests","references"],
     "executive-pro":["awards","activities","interests","references"],
     "tech-developer":["awards","activities","interests","references"],
     "minimalist-clean":["certificates","awards","activities","interests","references"],
@@ -1577,7 +1577,7 @@ rQ=()=>{
     interests:Array.isArray(ve.interests)?ve.interests:prevCv.interests,
     references:Array.isArray(ve.references)?mergeArrById(prevCv.references,ve.references):prevCv.references,
     customSections:Array.isArray(ve.customSections)?mergeArrById(prevCv.customSections,ve.customSections):prevCv.customSections,
-    sectionsVisibility:ve.sectionsVisibility?{...prevCv.sectionsVisibility,...ve.sectionsVisibility}:prevCv.sectionsVisibility,
+    sectionsVisibility:(()=>{const baseVis=ve.sectionsVisibility?{...prevCv.sectionsVisibility,...ve.sectionsVisibility}:{...(prevCv.sectionsVisibility||{})};["experience","education","skills","projects","certificates","awards","activities","interests","references","customSections"].forEach(sk=>{if(Array.isArray(ve[sk])&&ve[sk].length>0&&!(ve.sectionsVisibility&&ve.sectionsVisibility[sk]===!1))baseVis[sk]=!0;});if(typeof ve.objective==="string"&&ve.objective.trim()&&!(ve.sectionsVisibility&&ve.sectionsVisibility.objective===!1))baseVis.objective=!0;return baseVis;})(),
     sectionOrder:Array.isArray(ve.sectionOrder)&&ve.sectionOrder.length>0?ve.sectionOrder:prevCv.sectionOrder
   });
   const buildClientDiffFallback=(beforeCv,ve)=>{
@@ -1676,8 +1676,8 @@ rQ=()=>{
     re||l("");
     const Ae={id:`msg_u_${Date.now()}`,role:"user",text:oe},J=[...f,Ae];
     a(J);
-    if(oe.length>2e3){
-      a(cur=>[...cur,{id:`msg_v_${Date.now()}`,role:"assistant",isError:!0,text:`Nội dung yêu cầu quá dài (${oe.length}/2.000 ký tự). Vui lòng rút gọn dưới 2.000 ký tự rồi gửi lại.`}]);
+    if(oe.length>4500){
+      a(cur=>[...cur,{id:`msg_v_${Date.now()}`,role:"assistant",isError:!0,text:`Nội dung yêu cầu quá dài (${oe.length}/4.500 ký tự). Vui lòng rút gọn dưới 4.500 ký tự rồi gửi lại.`}]);
       return;
     }
     b(!0);
@@ -1686,7 +1686,7 @@ rQ=()=>{
       let ye=null;
       try{ye=await resp.json()}catch{}
       if(!resp.ok||!ye||!ye.success){
-        const serverErr=(ye&&(ye.message||ye.reply))||(resp.status===429?"Bạn đã gửi quá nhiều yêu cầu liên tiếp. Vui lòng chờ ít phút rồi thử lại.":resp.status===400?"Dữ liệu yêu cầu không hợp lệ (kiểm tra độ dài tin nhắn tối đa 2.000 ký tự).":"Máy chủ AI đang bận, vui lòng thử lại sau giây lát.");
+        const serverErr=(ye&&(ye.message||ye.reply))||(resp.status===429?"Bạn đã gửi quá nhiều yêu cầu liên tiếp. Vui lòng chờ ít phút rồi thử lại.":resp.status===400?"Dữ liệu yêu cầu không hợp lệ (kiểm tra độ dài tin nhắn tối đa 4.500 ký tự).":"Máy chủ AI đang bận, vui lòng thử lại sau giây lát.");
         a(cur=>[...cur,{id:`msg_e_${Date.now()}`,role:"assistant",isError:!0,text:serverErr}]);
         return;
       }

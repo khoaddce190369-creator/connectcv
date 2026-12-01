@@ -4,6 +4,7 @@ const router = express.Router();
 const db = require('../config/db');
 const { optionalAuth } = require('../middlewares/authMiddleware');
 const { sanitizeText, processCvEditorAgent } = require('../services/cvEditorAgentService');
+const { importCvFile } = require('../services/cvImportService');
 const {
   resolveCallerIdentity,
   checkBurstRateLimit,
@@ -941,6 +942,39 @@ router.post('/ai-agent', optionalAuth, async (req, res) => {
   } catch {
     console.error('[POST /api/cv/ai-agent] AGENT_INTERNAL_ERROR');
     return res.status(503).json({ success: false, code: 'AGENT_UNAVAILABLE', message: 'Trợ lý AI Agent hiện đang bận. Vui lòng thử lại sau ít giây.' });
+  }
+});
+
+/**
+ * @route   POST /api/cv/ai-agent/import-cv
+ * @desc    AI Agent đọc file CV (PDF, DOCX, TXT, MD, JSON) và trích xuất dữ liệu đã sanitize sang CV Editor
+ */
+router.post('/ai-agent/import-cv', optionalAuth, async (req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store');
+    const burst = checkBurstRateLimit(req, res, 'cv-ai-agent');
+    if (burst && burst.allowed === false) {
+      return res.status(burst.status || 429).json(burst.body);
+    }
+    const result = await importCvFile(req.body || {});
+    const count = Object.keys(result.updates || {}).length;
+    const warnNote = Array.isArray(result.warnings) && result.warnings.length ? ` (${result.warnings[0]})` : '';
+    return res.json({
+      success: true,
+      usedAi: result.usedAi,
+      sourceType: result.sourceType,
+      warnings: result.warnings,
+      updates: result.updates,
+      reply: count > 0
+        ? `Đã đọc file CV và điền ${count} nhóm thông tin vào trình tạo CV.${warnNote}`
+        : 'Đã đọc file CV nhưng chưa trích xuất được mục nào mới.'
+    });
+  } catch (err) {
+    const status = [400, 413, 429, 503].includes(err?.status) ? err.status : 500;
+    return res.status(status).json({
+      success: false,
+      message: err?.message || 'Không thể phân tích file CV lúc này.'
+    });
   }
 });
 

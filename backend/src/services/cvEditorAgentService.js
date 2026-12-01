@@ -313,10 +313,10 @@ function validateEditorAgentInput(body) {
       fieldErrors: { message: 'Tin nhắn không được để trống.' }
     };
   }
-  if (trimmedMsg.length > 2000) {
+  if (trimmedMsg.length > 4500) {
     return {
-      error: `Nội dung yêu cầu quá dài (${trimmedMsg.length}/2.000 ký tự). Vui lòng rút gọn dưới 2.000 ký tự.`,
-      fieldErrors: { message: 'Độ dài tin nhắn tối đa 2.000 ký tự.' }
+      error: `Nội dung yêu cầu quá dài (${trimmedMsg.length}/4.500 ký tự). Vui lòng rút gọn dưới 4.500 ký tự.`,
+      fieldErrors: { message: 'Độ dài tin nhắn tối đa 4.500 ký tự.' }
     };
   }
 
@@ -4777,7 +4777,7 @@ function looksLikeQuestionMessage(raw) {
 }
 
 function runDeterministicFallback(userMsg, cvData = {}) {
-  const raw = sanitizeText(userMsg, 2000);
+  const raw = sanitizeText(userMsg, 4500);
   const norm = normalizeCheck(raw);
 
   if (/^(?:xin\s+chao|chao|hello|hi|hey|giup|help)\b/i.test(norm) && norm.length < 60 && !/\b(?:sua|doi|them|xoa|viet|cap\s+nhat|chinh|an|hien|dua|tao)\b/.test(norm)) {
@@ -4824,52 +4824,163 @@ function runDeterministicFallback(userMsg, cvData = {}) {
 
   const inferNaturalCvFacts = (text, currentCv) => {
     const t = String(text || '').trim();
-    const n = normalizeCheck(t);
-    const facts = { profile: {}, education: null, skills: [], experience: null };
+    const facts = { profile: {}, education: null, skills: [], experience: null, projects: null };
     let changed = false;
 
-    // Tên: "tôi tên là...", "mình là..."
-    const nameM = t.match(/\b(?:tôi tên là|mình tên là|em tên là|tên tôi là|họ và tên(?: của tôi)? là|tên là)\s+([A-ZÀ-Ỹ][^\n,;!?]{1,60})/i);
-    if (nameM) { facts.profile.fullName = sanitizeText(nameM[1], MAX_FULLNAME_LEN); changed = true; }
+    const expandMajorQuick = (rawMajor) => {
+      const m = sanitizeText(rawMajor, 100).trim();
+      if (/^attt$/i.test(m)) return 'An toàn thông tin (ATTT)';
+      if (/^cntt$/i.test(m)) return 'Công nghệ thông tin';
+      if (/^qtkd$/i.test(m)) return 'Quản trị kinh doanh';
+      if (/^ktpm$/i.test(m)) return 'Kỹ thuật phần mềm';
+      if (/^khmt$/i.test(m)) return 'Khoa học máy tính';
+      return m;
+    };
 
-    // Chức danh/vị trí mong muốn
-    const titleM = t.match(/\b(?:ứng tuyển|muốn làm|mong muốn làm|vị trí|chức danh)\s+(?:vị trí\s+)?(?::|là)?\s*([^\n,;!?]{2,80})/i);
-    if (titleM) {
-      let title = sanitizeText(titleM[1], 80).trim();
-      // Cắt bỏ phần lệnh tinh chỉnh đi kèm ("... hãy tinh chỉnh mọi thứ cho phù hợp")
-      title = title.split(/\s+(?:hãy|hay|giúp|và|để|nhằm|sao cho|cho phù hợp|phù hợp với|tinh chỉnh|tối ưu|optimize|tailor|viết lại|chỉnh sửa|cải thiện)\b/i)[0].trim();
-      title = title.replace(/[.,;:!?-]+$/, '').trim();
-      if (title.length >= 2 && title.length <= 60) { facts.profile.jobTitle = title; changed = true; }
+    // Tên: "tôi tên là...", "tôi tên Minh", "tên tôi là..." (tránh bắt nhầm câu lệnh "Đổi tên tôi thành ...")
+    const isExplicitRenameCmd = /\b(?:đổi|sửa|chỉnh|cập\s+nhật|thay)\s+(?:họ\s+(?:và\s+)?)?tên\b/i.test(t);
+    const nameM = !isExplicitRenameCmd && t.match(/\b(?:(?:tôi|mình|em)\s+tên(?:\s+là)?|tên\s+(?:của\s+)?(?:tôi|mình|em)\s*(?::|là)|họ\s+và\s+tên(?:\s+của\s+tôi)?\s*(?::|là)|tên\s+là)\s+([A-ZÀ-Ỹ][^\n,;!?]{1,100})/i);
+    if (nameM) {
+      const rawCandidateName = sanitizeText(nameM[1], 120).trim();
+      if (rawCandidateName && rawCandidateName.length <= MAX_FULLNAME_LEN && !/^(?:gì|nào|là|không|thành\b)/i.test(rawCandidateName)) {
+        facts.profile.fullName = rawCandidateName;
+        changed = true;
+      }
     }
 
-    // Học vấn tự nhiên: "tôi học đại học FPT Cần Thơ", "mình đang học tại...", "sinh viên trường..."
-    const eduM = t.match(/\b(?:tôi|mình|em)?\s*(?:đang\s+)?(?:học|theo\s+học|là\s+sinh\s+viên|sinh\s+viên)\s+(?:tại|ở|trường\s+)?([^\n;!?]{4,140})/i)
-      || t.match(/\b(?:trường(?:\s+tôi\s+đang\s+học)?|đại\s+học|cao\s+đẳng|học\s+viện)\s*[:\-]?\s*([^\n;!?]{4,140})/i);
-    if (eduM) {
-      let school = sanitizeText(eduM[1], 120).replace(/^(?:là\s+)/i, '').trim();
-      const majorSplit = school.split(/\s*[,\-–]\s*(?:ngành|chuyên ngành)\s*/i);
+    // Email, SĐT, Năm sinh, Địa chỉ trong đoạn văn lộn xộn
+    const emailM = t.match(/\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/);
+    if (emailM) { facts.profile.email = emailM[1].trim(); changed = true; }
+
+    const phoneM = t.match(/\b((?:\+?84|0)(?:[\s.-]?\d){8,10})\b/);
+    if (phoneM) { facts.profile.phone = phoneM[1].replace(/[\s.-]+/g, ''); changed = true; }
+
+    const birthYearM = t.match(/\bsinh\s+năm\s+(19\d{2}|20[0-2]\d)\b/i);
+    if (birthYearM && !(currentCv?.profile?.dateOfBirth || currentCv?.profile?.dob)) {
+      facts.profile.dateOfBirth = birthYearM[1];
+      changed = true;
+    }
+
+    const addrM = t.match(/(?:quê\s+(?:ở|tại)|đến\s+từ|sống\s+(?:ở|tại)|sinh\s+năm\s+\d{4}\s+(?:ở|tại)|địa\s+chỉ\s*(?::|là)?|nơi\s+ở\s*(?::|là)?)\s*([^\n,;!?]{2,60})/i);
+    if (addrM && !/^(?:đâu|nào|gì|trường|đại học|công ty)/i.test(addrM[1].trim())) {
+      facts.profile.address = sanitizeText(addrM[1], 120).trim();
+      changed = true;
+    }
+
+    // Chức danh/vị trí mong muốn hoặc lệnh tối ưu CV theo ngành/vị trí
+    const tailorRoleM = t.match(/(?:tối\s+ưu|chỉnh\s+sửa|định\s+hướng|tailor)\s+(?:lại\s+)?(?:toàn\s+bộ\s+)?cv(?:\s+của\s+(?:tôi|mình|em))?\s+(?:theo|cho|hướng|sang)\s+(?:ngành|vị\s+trí|nghề|lĩnh\s+vực)?\s*([^\n,;!?]{2,60})/i);
+    const titleM = t.match(/\b(?:ứng\s+tuyển|muốn\s+làm|mong\s+muốn\s+làm|vị\s+trí|chức\s+danh)\s+(?:vị\s+trí\s+)?(?::|là)?\s*([^\n,;!?]{2,80})/i)
+      || tailorRoleM;
+    if (titleM) {
+      let title = sanitizeText(titleM[1], 80).trim();
+      title = title.split(/\s+(?:hãy|hay|giúp|và|để|nhằm|sao cho|cho phù hợp|phù hợp với|tinh chỉnh|tối ưu|optimize|tailor|viết lại|chỉnh sửa|cải thiện)\b/i)[0].trim();
+      title = title.replace(/[.,;:!?-]+$/, '').trim();
+      if (title.length >= 2 && title.length <= 60 && !/^(?:gì|nào|đâu|hơn)$/i.test(title)) {
+        facts.profile.jobTitle = expandMajorQuick(title);
+        changed = true;
+      }
+    }
+
+    // Học vấn tự nhiên: "học ĐH FPT Cần Thơ ngành ATTT", "Học vấn: Đại học Bách Khoa...", "sinh viên trường..."
+    const eduM = t.match(/\b(?:học\s+vấn\s*:\s*|(?:tôi|mình|em)?\s*(?:đang\s+)?(?:học(?!\s+vấn\s*:)|theo\s+học|là\s+sinh\s+viên|sinh\s+viên)\s+(?:tại|ở|trường\s+)?)([^\n,;!?]{4,120})/i)
+      || t.match(/\b(?:trường(?:\s+tôi\s+đang\s+học)?|đại\s+học|cao\s+đẳng|học\s+viện)\s*[:\-]?\s*([^\n,;!?]{4,120})/i);
+    const majorM2 = t.match(/\b(?:chuyên\s+ngành|ngành)\s*[:\-]?\s*([^\n,;!?]{2,100})/i);
+    const standaloneMajor = majorM2 && !/^(?:gì|nào|này|đó)$/i.test(majorM2[1].trim()) ? expandMajorQuick(majorM2[1]) : '';
+    if (eduM || standaloneMajor) {
+      let school = eduM ? sanitizeText(eduM[1], 120).replace(/^(?:là\s+|vấn\s*:\s*)/i, '').trim() : '';
       let major = '';
-      if (majorSplit.length > 1) { school = majorSplit[0].trim(); major = majorSplit.slice(1).join(' ').trim(); }
-      const majorM2 = t.match(/\b(?:ngành|chuyên ngành)\s*[:\-]?\s*([^\n,;!?]{2,100})/i);
-      if (!major && majorM2) major = sanitizeText(majorM2[1], 100);
-      const looksLikeSchool = /(?:đại\s+học|cao\s+đẳng|học\s+viện|trường|university|college|institute|ĐH|DH|FPT|UIT|HCMUS|HUST|NEU|BKHN|CTU)/i.test(school) || major;
+      if (school) {
+        const majorSplit = school.split(/\s*(?:[,\-–]|\s)\s*(?:chuyên\s+ngành|ngành)\s+/i);
+        if (majorSplit.length > 1) { school = majorSplit[0].trim(); major = expandMajorQuick(majorSplit.slice(1).join(' ').trim()); }
+      }
+      if (!major && standaloneMajor) major = standaloneMajor;
+      const looksLikeSchool = /(?:đại\s+học|cao\s+đẳng|học\s+viện|trường|university|college|institute|ĐH|DH|FPT|UIT|HCMUS|HUST|NEU|BKHN|CTU)/i.test(school);
       const badSchool = /^(?:năm\s*[1-5]|kỳ\s*\d+|lớp\b|môn\b|ngành\b)/i.test(school);
-      if (looksLikeSchool && !badSchool) {
+      if ((looksLikeSchool && !badSchool) || major) {
         const eduArr = Array.isArray(currentCv?.education) ? JSON.parse(JSON.stringify(currentCv.education)) : [];
         const base = eduArr[0] || { id: 'edu_ai_1', school: '', degree: '', fieldOfStudy: '', startDate: '', endDate: '', gpa: '', description: '' };
-        if (school) base.school = school;
-        if (major) { base.fieldOfStudy = major; if (!base.degree || /cử nhân|kỹ sư|bachelor/i.test(base.degree) || base.degree.length < 4) base.degree = /kỹ sư/i.test(major) ? major : `Cử nhân ${major}`; }
+        if (looksLikeSchool && !badSchool && school) base.school = school;
+        if (major) {
+          base.fieldOfStudy = major;
+          if (!base.degree || /cử nhân|kỹ sư|bachelor/i.test(base.degree) || base.degree.length < 4) {
+            base.degree = /kỹ sư/i.test(major) ? major : `Cử nhân ${major}`;
+          }
+        }
         if (eduArr.length === 0) eduArr.push(base); else eduArr[0] = base;
         facts.education = eduArr;
         changed = true;
       }
     }
 
-    // Kỹ năng tự nhiên: "biết Python, Docker", "có kỹ năng là..."
-    const skillM = !/(?:xóa|xoá|bỏ|gỡ|đổi|sửa|cập\s+nhật|thứ\s+\d+|#\d+)/i.test(t)
-      && t.match(/\b(?:biết|thành\s+thạo|sử\s+dụng\s+được|quen\s+với|có\s+kỹ\s+năng\s*(?:là|gồm|:)?|kỹ\s+năng\s*(?:là|gồm|:))\s+([^\n!?]{2,180})/i);
+    // Kinh nghiệm tự nhiên trong đoạn lộn xộn ("trước từng thực tập ReactJS ở FPT 4 tháng")
+    const expM = t.match(/(?:^|\n|[,;])\s*(?:tôi\s+|mình\s+|em\s+)?(?:(?:trước(?:\s+đây)?\s+)?(?:từng|đã|đang|có(?:\s+đi)?|từng\s+đi)\s+)?(?:kinh\s+nghiệm(?:\s+làm\s+việc)?\s*:\s*|(?:làm(?:\s+việc)?|thực\s+tập(?:\s+sinh)?|intern)\s*(?:vị\s+trí\s+)?)([^\n,;!?]{0,60}?)\s+(?:tại|ở|cho|at)\s+([^\n,;!?]{2,100})/i);
+    if (expM && expM[2] && !questionOnly) {
+      const tail = sanitizeText(expM[2], 100).trim();
+      const durM = tail.match(/\s+((?:\d+\s*(?:tháng|năm))|(?:20\d{2}|19\d{2})(?:\s*[-–—]\s*(?:20\d{2}|nay|hiện tại))?)$/i);
+      const comp = sanitizeText(durM ? tail.slice(0, durM.index) : tail, 100).trim();
+      const rawPos = sanitizeText((expM[1] || '').replace(/^[:\-–\s]+/, '').replace(/^(?:vị\s+trí|làm|công\s+việc)\s+/i, ''), 80).trim();
+      const isIntern = /(?:thực\s+tập|intern)/i.test(expM[0]);
+      if (comp && !/^(?:đâu|nào|gì|chỗ nào)$/i.test(comp)) {
+        const position = rawPos
+          ? (isIntern && !/thực\s+tập|intern/i.test(rawPos) ? `Thực tập sinh ${rawPos}` : rawPos)
+          : (isIntern ? 'Thực tập sinh' : (facts.profile.jobTitle || currentCv?.profile?.jobTitle || 'Nhân viên'));
+        const existingExp = Array.isArray(currentCv?.experience) ? currentCv.experience.map(e => ({ ...e })) : [];
+        const dup = existingExp.some(e => normalizeCheck(e.company || '') === normalizeCheck(comp) && normalizeCheck(e.position || '') === normalizeCheck(position));
+        if (!dup) {
+          facts.experience = [{
+            id: `exp_ai_${Date.now()}`,
+            position,
+            company: comp,
+            location: '',
+            startDate: durM ? sanitizeText(durM[1], 40) : '',
+            endDate: durM && /tháng|năm/i.test(durM[1]) ? 'Trước đây' : '',
+            current: false,
+            description: [`Đảm nhiệm vai trò ${position} tại ${comp}.`]
+          }, ...existingExp];
+          changed = true;
+        }
+      }
+    }
+
+    // Dự án tự nhiên trong đoạn lộn xộn ("có làm dự án Web Scanner dùng Python và Flask")
+    const projM = !/^(?:xóa|xoá|bỏ|gỡ)\b/i.test(t)
+      ? t.match(/(?:^|\n|[,;])\s*(?:tôi\s+|mình\s+|em\s+)?(?:đã\s+|có\s+)?(?:làm\s+|xây\s+dựng\s+|phát\s+triển\s+)?(?:(?:1|một)\s+)?dự\s+án(?:\s+tên(?:\s+là)?)?\s*:?\s*([^\n,;!?]{2,180})/i)
+      : null;
+    if (projM && projM[1] && !questionOnly && !/^(?:gì|nào|cũ|mới|đó|này)$/i.test(projM[1].trim())) {
+      const tail = sanitizeText(projM[1], 180).trim();
+      const parts = tail.split(/\s+(?:dùng|sử dụng|bằng|với công nghệ|với)\s+/i);
+      const projName = sanitizeText(parts[0], 100).trim();
+      if (projName) {
+        const techStr = parts[1] ? sanitizeText(parts[1], 150) : '';
+        const existingProj = Array.isArray(currentCv?.projects) ? currentCv.projects.map(p => ({ ...p })) : [];
+        if (!existingProj.some(p => normalizeCheck(p.name || '') === normalizeCheck(projName))) {
+          facts.projects = [{
+            id: `proj_ai_${Date.now()}`,
+            name: projName,
+            role: '',
+            time: '',
+            technologies: techStr,
+            description: [techStr ? `Xây dựng ${projName} sử dụng ${techStr}.` : `Thực hiện dự án ${projName}.`]
+          }, ...existingProj];
+          changed = true;
+        }
+      }
+    }
+
+    // Kỹ năng tự nhiên: "biết Python, Docker" (cắt trước các mệnh đề khác như email, sdt, dự án...)
+    const skillDeleteIntent = /(?:xóa|xoá|bỏ|gỡ|thứ\s+\d+|#\d+)\s*(?:tất cả\s+)?(?:kỹ\s+năng|skill)/i.test(t);
+    const skillM = !skillDeleteIntent
+      && t.match(/\b(?:biết|thành\s+thạo|sử\s+dụng\s+được|quen\s+với|có\s+kỹ\s+năng\s*(?:là|gồm|:)?|kỹ\s+năng\s*(?:là|gồm|:))\s+([^\n!?]{2,220})/i);
     if (skillM && !questionOnly) {
-      const parsed = parseSkillTokens(skillM[1]).filter(s => s.name && !s.invalidLevel && !s.invalidLength && s.name.length <= 60);
+      const skillSegment = skillM[1].split(/,\s*(?:email|e-mail|sđt|sdt|điện\s+thoại|phone|trước\s+|từng\s+|đã\s+làm|thực\s+tập|có\s+làm|làm\s+dự\s+án|dự\s+án|học\s+|tốt\s+nghiệp|ngành\s+|chuyên\s+ngành|tối\s+ưu|chỉnh\s+|sửa\s+|đổi\s+|viết\s+|vị\s+trí|chức\s+danh|sinh\s+năm)\b/i)[0];
+      const parsed = parseSkillTokens(skillSegment).filter(s =>
+        s.name &&
+        !s.invalidLevel &&
+        !s.invalidLength &&
+        s.name.length <= 45 &&
+        !/@/.test(s.name) &&
+        !/^(?:gì|nào|sđt|sdt|email|phone|\+?\d[\d\s.-]{6,})$/i.test(s.name)
+      );
       if (parsed.length) {
         const existing = Array.isArray(currentCv?.skills) ? currentCv.skills : [];
         const names = new Set(existing.map(s => normalizeCheck(s.name || '')));
@@ -4879,20 +4990,41 @@ function runDeterministicFallback(userMsg, cvData = {}) {
       }
     }
 
-    const tailoringIntent = /\b(?:tinh\s+chỉnh|tối\s+ưu|optimi[sz]e|tailor|phù\s+hợp|match\s+với|viết\s+lại|làm\s+nổi\s+bật|chỉnh\s+sửa\s+toàn\s+bộ|mọi\s+thứ|cho\s+đúng\s+vị\s+trí|theo\s+jd|mô\s+tả\s+công\s+việc)\b/i.test(t);
+    const lines = t.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const cvMarkerMatches = t.match(/(?:@|\b(?:\+?84|0)\d{8,10}\b|\b(?:kinh\s+nghiệm|học\s+vấn|kỹ\s+năng|dự\s+án|mục\s+tiêu|experience|education|skills|projects|objective)\b)/gi) || [];
+    const isMultiLinePastedCv = lines.length >= 4 && cvMarkerMatches.length >= 2 && !questionOnly;
+    let pastedObjective = '';
+    if (isMultiLinePastedCv) {
+      if (!facts.profile.fullName) {
+        const nameLine = lines.find(l => !/@|\d{5,}|http|[:;|]|^(?:cv|hồ sơ|curriculum|vitae|mục tiêu|học vấn|kinh nghiệm|kỹ năng|dự án)\b/i.test(l) && l.length >= 4 && l.length <= 50 && l.split(/\s+/).length >= 2 && l.split(/\s+/).length <= 5);
+        if (nameLine) { facts.profile.fullName = sanitizeText(nameLine, MAX_FULLNAME_LEN); changed = true; }
+      }
+      if (!facts.profile.jobTitle) {
+        const titleLine = lines.find(l => l !== facts.profile.fullName && !/@|\d{4,}|http|:/i.test(l) && /\b(?:developer|engineer|analyst|designer|marketing|sales|intern|security|manager|specialist|chuyên\s+viên|lập\s+trình|kỹ\s+sư|thực\s+tập)\b/i.test(l) && l.length <= 60);
+        if (titleLine) { facts.profile.jobTitle = sanitizeText(titleLine, 60); changed = true; }
+      }
+      const objM = t.match(/(?:mục\s+tiêu(?:\s+nghề\s+nghiệp)?|objective|tóm\s+tắt|summary)\s*:\s*([^\n]{10,600})/i);
+      if (objM && objM[1]) { pastedObjective = sanitizeText(objM[1], 1000).trim(); changed = true; }
+    }
+
+    const tailoringIntent = Boolean(tailorRoleM) || /\b(?:tinh\s+chỉnh|tối\s+ưu|optimi[sz]e|tailor|phù\s+hợp|match\s+với|viết\s+lại|làm\s+nổi\s+bật|chỉnh\s+sửa\s+toàn\s+bộ|mọi\s+thứ|cho\s+đúng\s+vị\s+trí|theo\s+jd|mô\s+tả\s+công\s+việc)\b/i.test(t);
     const roleTargetIntent = /\b(?:ứng\s+tuyển|muốn\s+làm|mong\s+muốn\s+làm|apply|vị\s+trí)\b/i.test(t) && Boolean(facts.profile.jobTitle);
     const updates = {};
-    if ((tailoringIntent || roleTargetIntent) && facts.profile.jobTitle) {
+    if (pastedObjective) {
+      updates.objective = pastedObjective;
+    } else if ((tailoringIntent || roleTargetIntent) && facts.profile.jobTitle) {
       const currentObjective = sanitizeText(currentCv?.objective || '', 2000).trim();
       const genericObjective = !currentObjective || /^(?:muốn\s+trở\s+thành|mong\s+muốn|tìm\s+kiếm\s+cơ\s+hội)/i.test(currentObjective);
       if (genericObjective) {
-        updates.objective = `Ứng tuyển vị trí ${facts.profile.jobTitle}, mong muốn vận dụng kiến thức và kỹ năng hiện có để hoàn thành tốt nhiệm vụ, học hỏi nhanh và đóng góp giá trị cho đội ngũ.`;
+        updates.objective = `Định hướng phát triển ở vị trí ${facts.profile.jobTitle}, mong muốn vận dụng nền tảng chuyên môn và kỹ năng thực tế hiện có để tạo giá trị rõ ràng cho đội ngũ.`;
       }
     }
 
     if (!changed && !updates.objective) return null;
     if (Object.keys(facts.profile).length) updates.profile = facts.profile;
     if (facts.education) updates.education = facts.education;
+    if (facts.experience) updates.experience = facts.experience;
+    if (facts.projects) updates.projects = facts.projects;
     if (facts.skills.length) updates.skills = facts.skills;
     return { updates, needsLlmCopywriting: tailoringIntent || roleTargetIntent };
   };
@@ -4919,12 +5051,19 @@ function runDeterministicFallback(userMsg, cvData = {}) {
     }
   }
   let inferredNeedsLlm = false;
-  if (Object.keys(state.updates).length === 0 && !questionOnly) {
-    const inferred = inferNaturalCvFacts(raw, cvData);
+  const hasUnsplitMessyProse = clauses.some(c => c.length > 60 && /,/.test(c)) && state.notices.length === 0;
+  if (!questionOnly && (Object.keys(state.updates).length === 0 || matchedCount < clauses.length || hasUnsplitMessyProse)) {
+    const inferred = inferNaturalCvFacts(raw, { ...cvData, ...state.updates });
     if (inferred) {
       const inferredUpdates = inferred.updates || inferred;
       inferredNeedsLlm = Boolean(inferred.needsLlmCopywriting);
-      state.updates = { ...state.updates, ...inferredUpdates };
+      for (const [k, v] of Object.entries(inferredUpdates)) {
+        if (k === 'profile') {
+          state.updates.profile = { ...v, ...(state.updates.profile || {}) };
+        } else if (state.updates[k] === undefined) {
+          state.updates[k] = v;
+        }
+      }
       matchedCount = Math.max(matchedCount, 1);
       if (!inferredNeedsLlm && !state.notices.includes('Đã cập nhật thông tin theo cách bạn mô tả tự nhiên.')) state.notices.unshift('Đã cập nhật thông tin theo cách bạn mô tả tự nhiên.');
     }
@@ -5027,6 +5166,7 @@ Bạn NHẬN được một CV hiện tại và lịch sử hội thoại. Bạn
 - Người dùng KHÔNG nhất thiết phải nói "thêm/sửa/đổi". Các câu như "Mình từng thực tập Security ở Viettel 3 tháng", "Ngành ATTT", "Em có 3 năm làm Backend tại FPT", "Sinh viên năm 3 trường UIT, biết Python", "Muốn ứng tuyển Frontend", "Chỗ đó sửa thành React đi" đều là yêu cầu cập nhật CV. Hãy tự suy luận field cần sửa.
 - "Họ tên/Tên tôi là X", "gọi tôi là X" → profile.fullName. "Ứng tuyển vị trí Y" / "muốn làm Y" → profile.jobTitle (và có thể gợi ý objective).
 - Nếu người dùng yêu cầu **tinh chỉnh/tối ưu/tailor/làm CV phù hợp với vị trí hoặc JD**: hãy cập nhật \`profile.jobTitle\` (chỉ tên vị trí, không nhét cả câu lệnh vào), viết lại \`objective\` cho phù hợp vị trí, bổ sung/chỉnh \`skills\` liên quan, và tinh chỉnh mô tả \`experience\`/\`projects\` để nổi bật năng lực phù hợp. TUYỆT ĐỐI không bịa công ty, trường, mốc thời gian, số liệu, chứng chỉ hay công nghệ mà CV không có; chỉ diễn đạt lại dựa trên dữ liệu hiện có.
+- Nếu người dùng dán nội dung CV cũ hoặc một đoạn thông tin lộn xộn gồm nhiều ý (tên, năm sinh, nơi ở, trường, ngành, kinh nghiệm, kỹ năng, dự án, email, SĐT): bóc tách đầy đủ từng mục có thật vào đúng trường (\`profile\`, \`experience\`, \`education\`, \`skills\`, \`projects\`...); tuyệt đối KHÔNG nhét email, SĐT hoặc mô tả dự án vào mảng \`skills\`.
 - Nếu người dùng chỉ chào hỏi, cảm ơn, nhờ đánh giá/tư vấn, hỏi "thiếu gì", "ổn chưa", "nên viết sao" → trả lời tự nhiên, KHÔNG sửa CV: "updates": {}. Câu hỏi dù có chứa động từ chỉnh sửa ("có nên xóa... không?", "đổi... có ổn không?", "thêm kỹ năng gì?") vẫn là tư vấn, KHÔNG được tự áp dụng; chỉ sửa khi người dùng xác nhận/rõ ràng yêu cầu.
 - Nếu thông tin chưa đủ để viết chính xác (ví dụ mới nói "thêm dự án" nhưng chưa có tên dự án), hãy hỏi lại ngắn gọn trong "reply" và để "updates": {}. TUYỆT ĐỐI không bịa công ty, trường, năm tháng, số liệu, dự án hoặc kỹ năng mà người dùng không nói.
 - "reply" là văn bản thuần, thân thiện, ngắn gọn, KHÔNG dùng Markdown (**), không liệt kê những thay đổi không có trong "updates".
