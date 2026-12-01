@@ -665,7 +665,7 @@ router.get('/templates', (req, res) => {
         badge: '100% ATS Parser',
         category: 'ats',
         description: 'Bố cục 1 cột tối ưu 99.8% qua hệ thống lọc hồ sơ tự động quốc tế.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_ats-standard.png?v=20261201',
         style: 'Chuẩn ATS 1 Cột',
         atsCompliant: true
       },
@@ -676,7 +676,7 @@ router.get('/templates', (req, res) => {
         badge: 'Được dùng nhiều nhất',
         category: 'modern',
         description: 'Bố cục 2 cột cân đối, thanh lịch, chuẩn phong cách tuyển dụng.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_topcv-modern.png?v=20261201',
         style: 'Hiện Đại 2 Cột',
         atsCompliant: true
       },
@@ -687,7 +687,7 @@ router.get('/templates', (req, res) => {
         badge: 'Chuyên gia & Quản lý',
         category: 'professional',
         description: 'Dải màu nhận diện sang trọng, nổi bật năng lực quản trị & dẫn dắt.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_executive-pro.png?v=20261201',
         style: 'Chuyên Gia Cấp Cao',
         atsCompliant: true
       },
@@ -698,7 +698,7 @@ router.get('/templates', (req, res) => {
         badge: 'Dành riêng IT',
         category: 'modern',
         description: 'Thiết kế thông minh tối ưu Tech Stack, GitHub và dự án thực tế.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_tech-developer.png?v=20261201',
         style: 'Công Nghệ Thông Tin',
         atsCompliant: true
       },
@@ -709,7 +709,7 @@ router.get('/templates', (req, res) => {
         badge: 'Chuẩn ATS Tối Giản',
         category: 'ats',
         description: 'Tối giản tinh gọn, tập trung tuyệt đối vào thành tích và số liệu.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_minimalist-clean.png?v=20261201',
         style: 'Tối Giản Tinh Gọn',
         atsCompliant: true
       },
@@ -720,7 +720,7 @@ router.get('/templates', (req, res) => {
         badge: 'Phong cách Harvard',
         category: 'academic',
         description: 'Chuẩn học thuật quốc tế (Harvard/Stanford), phù hợp nghiên cứu & du học.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_academic-harvard.png?v=20261201',
         style: 'Học Thuật Harvard',
         atsCompliant: true
       },
@@ -731,7 +731,7 @@ router.get('/templates', (req, res) => {
         badge: 'Tối ưu Kinh Doanh',
         category: 'professional',
         description: 'Làm bật các chỉ số tăng trưởng, tối ưu cho ngành Kinh doanh & Sales.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_corporate-business.png?v=20261201',
         style: 'Doanh Nghiệp & Tài Chính',
         atsCompliant: true
       },
@@ -742,7 +742,7 @@ router.get('/templates', (req, res) => {
         badge: 'Màu sắc ấn tượng',
         category: 'creative',
         description: 'Điểm nhấn màu sắc đột phá, lý tưởng cho Marketing & Sáng tạo.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_creative-accent.png?v=20261201',
         style: 'Sáng Tạo Đột Phá',
         atsCompliant: true
       },
@@ -753,7 +753,7 @@ router.get('/templates', (req, res) => {
         badge: 'Thực tập & Fresher',
         category: 'modern',
         description: 'Nổi bật học vấn, GPA và kỹ năng mềm, phù hợp sinh viên & Fresher.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_fresh-graduate.png?v=20261201',
         style: 'Fresher & Thực Tập',
         atsCompliant: true
       },
@@ -764,7 +764,7 @@ router.get('/templates', (req, res) => {
         badge: 'Gọn trong 1 trang',
         category: 'ats',
         description: 'Thiết kế tối ưu milimet, gói gọn đầy đủ thông tin trong đúng 1 trang.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_compact-one-page.png?v=20261201',
         style: 'Tinh Gọn 1 Trang',
         atsCompliant: true
       },
@@ -775,7 +775,7 @@ router.get('/templates', (req, res) => {
         badge: 'Đẳng cấp & Đột phá',
         category: 'creative',
         description: 'Sidebar tương phản thanh lịch, mang phong thái chuyên gia tự tin.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_elegant-sidebar.png?v=20261201',
         style: 'Sidebar Sang Trọng',
         atsCompliant: true
       },
@@ -786,7 +786,7 @@ router.get('/templates', (req, res) => {
         badge: 'Phong cách mới',
         category: 'modern',
         description: 'Font chữ đậm nét và dải phân cách bắt mắt, nổi bật giữa đám đông.',
-        imageUrl: 'assets/templates/preview_.png?v=20261201',
+        imageUrl: 'assets/templates/preview_bold-modern.png?v=20261201',
         style: 'Hiện Đại Bắt Mắt',
         atsCompliant: true
       }
