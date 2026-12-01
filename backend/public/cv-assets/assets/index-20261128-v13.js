@@ -1655,10 +1655,7 @@ rQ=()=>{
       i.jsxs("div",{className:"flex items-center justify-between gap-2",children:[
         i.jsxs("div",{className:"flex items-center gap-2.5",children:[
           i.jsx("div",{className:"w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-xs shrink-0",children:i.jsxs("svg",{className:"w-5 h-5",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.9",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:[i.jsx("circle",{cx:"12",cy:"3.5",r:"1.25",fill:"currentColor",stroke:"none"}),i.jsx("path",{d:"M12 4.75V8"}),i.jsx("rect",{x:"4",y:"8",width:"16",height:"12",rx:"4"}),i.jsx("path",{d:"M2 12.5v3"}),i.jsx("path",{d:"M22 12.5v3"}),i.jsx("circle",{cx:"9.25",cy:"13.25",r:"1.25",fill:"currentColor",stroke:"none"}),i.jsx("circle",{cx:"14.75",cy:"13.25",r:"1.25",fill:"currentColor",stroke:"none"}),i.jsx("path",{d:"M9.5 16.75c.75.45 1.55.65 2.5.65s1.75-.2 2.5-.65"})]})}),
-          i.jsxs("div",{children:[
-            i.jsx("h2",{className:"text-sm sm:text-base font-bold text-slate-900 leading-tight",children:"AI Agent Trình Tạo CV"}),
-            i.jsx("p",{className:"text-[11px] text-slate-500 mt-0.5",children:"15 mục CV • Sắp xếp mục • Màu riêng từng mục"})
-          ]})
+          i.jsx("h2",{className:"text-sm sm:text-base font-extrabold tracking-tight text-slate-900 leading-tight",children:"AI AGENT TẠO CV"})
         ]}),
         i.jsxs("div",{className:"flex items-center gap-1.5 shrink-0",children:[
           undoStack.length>0&&i.jsxs("button",{type:"button",onClick:T,className:"text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 shadow-2xs transition-colors",title:"Hoàn tác thay đổi trước đó (lưu bền vững kể cả khi F5)",children:[i.jsx(Rj,{className:"w-3.5 h-3.5"}),i.jsxs("span",{children:["Hoàn tác (",undoStack.length,")"]})]}),
@@ -1666,7 +1663,7 @@ rQ=()=>{
         ]})
       ]}),
       i.jsxs("div",{className:"flex items-center justify-between gap-2 text-[11px]",children:[
-        i.jsxs("button",{type:"button",onClick:()=>setPreviewMode(p=>!p),className:"px-2.5 py-1 rounded-lg border font-semibold transition-all flex items-center gap-1.5 "+(previewMode?"bg-blue-50 border-blue-600 text-blue-700":"bg-white border-slate-200 text-slate-600 hover:bg-slate-100"),title:"Bật Xem trước để kiểm tra bảng so sánh Trước -> Sau từng mục trước khi áp dụng lên CV",children:[i.jsx("span",{children:previewMode?"👁 Chế độ: Xem trước Diff":"⚡ Chế độ: Tự động áp dụng"})]}),
+        i.jsxs("button",{type:"button",onClick:()=>setPreviewMode(p=>!p),className:"px-2.5 py-1 rounded-lg border font-semibold transition-all flex items-center gap-1.5 "+(previewMode?"bg-blue-50 border-blue-600 text-blue-700":"bg-white border-slate-200 text-slate-600 hover:bg-slate-100"),title:"Bật Xem trước để kiểm tra bảng so sánh Trước -> Sau từng mục trước khi áp dụng lên CV",children:[previewMode?i.jsxs("svg",{className:"w-3.5 h-3.5 text-blue-600 shrink-0",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:[i.jsx("path",{d:"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"}),i.jsx("circle",{cx:"12",cy:"12",r:"3"})]}):i.jsx("svg",{className:"w-3.5 h-3.5 text-blue-600 shrink-0",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:i.jsx("path",{d:"M13 2 3 14h9l-1 8 10-12h-9l1-8z"})}),i.jsx("span",{children:previewMode?"Chế độ: Xem trước Diff":"Chế độ: Tự động áp dụng"})]}),
         f.length>1&&i.jsx("button",{type:"button",onClick:()=>{a([welcomeMsg]);A("Đã làm mới khung trò chuyện!")},className:"text-slate-400 hover:text-slate-700 px-2 py-0.5 rounded transition-colors",children:"Xóa lịch sử chat"})
       ]}),
       i.jsxs("div",{className:"grid grid-cols-3 gap-1 p-1 bg-slate-200/75 rounded-xl text-xs font-semibold",children:[
