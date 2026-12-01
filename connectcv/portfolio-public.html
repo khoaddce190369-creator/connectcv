@@ -226,140 +226,163 @@
   </aside>
 
   <!-- ==================== MODAL: QUẢN LÝ & CHỈNH SỬA TỪNG PHẦN (CUSTOMIZER) ==================== -->
-  <div id="modalCustomizer" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target === this) closeCustomizerModal()">
-    <div class="bg-white dark:bg-neutral-900 rounded-2xl max-w-xl w-full p-5 sm:p-6 space-y-5 border border-neutral-200 dark:border-neutral-800 shadow-2xl animate-fade-up text-xs text-neutral-800 dark:text-neutral-200 max-h-[92vh] overflow-y-auto">
+  <div id="modalCustomizer" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target === this) closeCustomizerModal()">
+    <div class="bg-white dark:bg-neutral-900 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-5 border border-neutral-200 dark:border-neutral-800 shadow-2xl animate-fade-up text-xs text-neutral-800 dark:text-neutral-200 max-h-[92vh] overflow-y-auto">
       
       <!-- Top Title -->
-      <div class="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 pb-3">
+      <div class="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 pb-3.5">
         <div>
-          <h3 class="font-heading font-bold text-sm text-neutral-900 dark:text-white">Tùy Biến Portfolio</h3>
-          <p class="text-[11px] text-neutral-400">Chỉnh sửa thông tin cá nhân, liên kết mạng xã hội và nội dung dự án.</p>
+          <h3 class="font-heading font-bold text-base text-neutral-900 dark:text-white">Tùy Biến Portfolio</h3>
+          <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">Cập nhật thông tin cá nhân, liên kết chuyên môn và dự án hiển thị trên link công khai.</p>
         </div>
-        <button onclick="closeCustomizerModal()" class="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 text-xl leading-none cursor-pointer">&times;</button>
+        <button onclick="closeCustomizerModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
       </div>
 
-      <!-- Navigation Tabs Inside Modal -->
-      <div class="flex items-center gap-1.5 border-b border-neutral-100 dark:border-neutral-800 pb-2 text-xs font-medium overflow-x-auto">
-        <button onclick="switchCustomTab('profile')" id="custTabBtn-profile" class="px-3 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-semibold transition-all cursor-pointer">
-          1. Thông Tin &amp; Mạng Xã Hội
+      <!-- Navigation Tabs Inside Modal (1 dòng gọn gàng + SVG icon) -->
+      <div class="flex items-center gap-1.5 border-b border-neutral-100 dark:border-neutral-800 pb-2.5 text-xs font-medium overflow-x-auto">
+        <button onclick="switchCustomTab('profile')" id="custTabBtn-profile" class="px-3 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+          <span>Thông tin</span>
         </button>
-        <button onclick="switchCustomTab('experience')" id="custTabBtn-experience" class="px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all cursor-pointer">
-          2. Kinh Nghiệm
+        <button onclick="switchCustomTab('experience')" id="custTabBtn-experience" class="px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+          <span>Kinh nghiệm</span>
         </button>
-        <button onclick="switchCustomTab('education')" id="custTabBtn-education" class="px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all cursor-pointer">
-          3. Học Vấn
+        <button onclick="switchCustomTab('education')" id="custTabBtn-education" class="px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5"/></svg>
+          <span>Học vấn</span>
         </button>
-        <button onclick="switchCustomTab('skills')" id="custTabBtn-skills" class="px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all cursor-pointer">
-          4. Kỹ Năng
+        <button onclick="switchCustomTab('skills')" id="custTabBtn-skills" class="px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"/></svg>
+          <span>Kỹ năng</span>
         </button>
-        <button onclick="switchCustomTab('projects')" id="custTabBtn-projects" class="px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all cursor-pointer">
-          5. Dự Án
+        <button onclick="switchCustomTab('projects')" id="custTabBtn-projects" class="px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+          <span>Dự án</span>
         </button>
       </div>
 
       <!-- TAB 1: THÔNG TIN CÁ NHÂN & MẠNG XÃ HỘI -->
-      <div id="custTab-profile" class="space-y-3.5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1">Họ và Tên (*):</label>
-            <input id="inpCustName" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" />
+      <div id="custTab-profile" class="space-y-4">
+        <!-- Upload Ảnh Đại Diện từ máy tính + Bộ Avatar Mẫu -->
+        <div class="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-700/80 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <img id="custAvatarPreview" src="/assets/avatars/avatar-1.svg" alt="Avatar preview" class="w-14 h-14 rounded-2xl object-cover ring-1 ring-neutral-200 dark:ring-neutral-700 bg-white shrink-0" />
+              <div>
+                <span class="block font-semibold text-neutral-900 dark:text-white">Ảnh đại diện</span>
+                <span class="text-[11px] text-neutral-500 dark:text-neutral-400">Tải ảnh từ máy tính hoặc chọn nhanh avatar mặc định</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <input id="inpCustAvatar" type="hidden" />
+              <input id="inpCustAvatarFile" type="file" accept="image/*" class="hidden" onchange="handleCustAvatarUpload(this)" />
+              <button type="button" onclick="document.getElementById('inpCustAvatarFile').click()" class="px-3.5 py-2 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold text-xs inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+                <span>Tải ảnh từ máy</span>
+              </button>
+            </div>
           </div>
-          <div>
-            <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1">Chức Danh / Vị Trí (*):</label>
-            <input id="inpCustRole" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" />
+          <div class="flex items-center gap-2 overflow-x-auto pt-1" id="custAvatarPresetStrip">
+            <!-- Rendered by renderAvatarPresetStrip() -->
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1">Địa Điểm / Thành Phố:</label>
-            <input id="inpCustLocation" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" />
+            <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">Họ và tên <span class="text-rose-500">*</span></label>
+            <input id="inpCustName" type="text" placeholder="VD: Đinh Đăng Khoa" class="w-full h-10 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" />
           </div>
           <div>
-            <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1">Định Danh Đường Dẫn (Slug):</label>
-            <div class="flex items-center border border-neutral-200 dark:border-neutral-700 rounded-lg px-2.5 py-1.5 bg-neutral-50 dark:bg-neutral-800">
-              <span class="text-neutral-400 font-mono text-[10px]">connectcv.vn/p/</span>
-              <input id="inpCustSubdomain" type="text" class="bg-transparent font-mono font-medium outline-none flex-1 text-xs ml-1" />
+            <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">Chức danh / Vị trí <span class="text-rose-500">*</span></label>
+            <input id="inpCustRole" type="text" placeholder="VD: Frontend Developer" class="w-full h-10 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">Địa điểm làm việc</label>
+            <input id="inpCustLocation" type="text" placeholder="VD: Hồ Chí Minh, Việt Nam" class="w-full h-10 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" />
+          </div>
+          <div>
+            <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">Đường dẫn công khai (Slug)</label>
+            <div class="flex items-center h-10 border border-neutral-200 dark:border-neutral-700 rounded-xl px-3 bg-neutral-50 dark:bg-neutral-800 focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 transition-all">
+              <span class="text-neutral-400 font-mono text-[11px] shrink-0">connectcv.id.vn/p/</span>
+              <input id="inpCustSubdomain" type="text" class="bg-transparent font-mono font-semibold outline-none flex-1 text-xs ml-0.5 text-neutral-900 dark:text-white min-w-0" />
             </div>
           </div>
         </div>
 
         <div>
-          <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1">Ảnh Đại Diện (Avatar URL):</label>
-          <div class="flex gap-1.5">
-            <input id="inpCustAvatar" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white flex-1" />
-            <button type="button" onclick="cycleCustAvatar()" class="px-2.5 py-1.5 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 rounded-lg font-medium whitespace-nowrap cursor-pointer">Ảnh Mẫu</button>
-          </div>
+          <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">Giới thiệu bản thân (Bio)</label>
+          <textarea id="inpCustBio" rows="3" placeholder="Tóm tắt kinh nghiệm, thế mạnh chuyên môn và mục tiêu nghề nghiệp..." class="w-full px-3 py-2.5 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 leading-relaxed transition-all"></textarea>
         </div>
 
-        <div>
-          <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1">Giới Thiệu Bản Thân (Bio):</label>
-          <textarea id="inpCustBio" rows="2.5" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white leading-relaxed"></textarea>
-        </div>
-
-        <!-- MẠNG XÃ HỘI & KÊNH LIÊN HỆ DÀNH CHO NHÀ TUYỂN DỤNG -->
+        <!-- MẠNG XÃ HỘI & KÊNH LIÊN HỆ (SVG ICONS) -->
         <div class="space-y-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
           <span class="block font-bold text-neutral-900 dark:text-white uppercase tracking-wider text-[11px]">
-            Liên kết Mạng Xã Hội &amp; Kênh Tham Khảo
+            Liên kết Mạng xã hội &amp; Kênh liên hệ
           </span>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-[#0a66c2]"></span>
-                <span>LinkedIn Profile URL:</span>
+              <label class="font-medium text-neutral-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-[#0a66c2] fill-current shrink-0" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                <span>LinkedIn</span>
               </label>
-              <input id="inpCustLinkedin" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" placeholder="https://linkedin.com/in/..." />
+              <input id="inpCustLinkedin" type="text" class="w-full h-9 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" placeholder="https://linkedin.com/in/..." />
             </div>
             <div>
-              <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-[#1877f2]"></span>
-                <span>Facebook Profile URL:</span>
+              <label class="font-medium text-neutral-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-[#1877f2] fill-current shrink-0" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                <span>Facebook</span>
               </label>
-              <input id="inpCustFacebook" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" placeholder="https://facebook.com/..." />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Blog / Website Cá Nhân:</span>
-              </label>
-              <input id="inpCustBlog" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" placeholder="https://myblog.dev" />
-            </div>
-            <div>
-              <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                <span>Số Điện Thoại / Zalo:</span>
-              </label>
-              <input id="inpCustPhone" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" placeholder="0912 345 678" />
+              <input id="inpCustFacebook" type="text" class="w-full h-9 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" placeholder="https://facebook.com/..." />
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-neutral-700"></span>
-                <span>GitHub Username:</span>
+              <label class="font-medium text-neutral-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/></svg>
+                <span>Blog / Website cá nhân</span>
               </label>
-              <input id="inpCustGithub" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" placeholder="VD: tuannguyen-dev" />
+              <input id="inpCustBlog" type="text" class="w-full h-9 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" placeholder="https://myblog.dev" />
             </div>
             <div>
-              <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                <span>Email Liên Hệ:</span>
+              <label class="font-medium text-neutral-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
+                <span>Số điện thoại / Zalo</span>
               </label>
-              <input id="inpCustEmail" type="email" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" placeholder="contact@domain.com" />
+              <input id="inpCustPhone" type="text" class="w-full h-9 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" placeholder="0912 345 678" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="font-medium text-neutral-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                <span>GitHub Username</span>
+              </label>
+              <input id="inpCustGithub" type="text" class="w-full h-9 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" placeholder="VD: username" />
+            </div>
+            <div>
+              <label class="font-medium text-neutral-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
+                <span>Email liên hệ</span>
+              </label>
+              <input id="inpCustEmail" type="email" class="w-full h-9 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" placeholder="contact@domain.com" />
             </div>
           </div>
 
           <div>
-            <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-neutral-400"></span>
-              <span>X / Twitter Profile URL:</span>
+            <label class="font-medium text-neutral-700 dark:text-neutral-300 mb-1.5 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 fill-current shrink-0" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              <span>X / Twitter Profile</span>
             </label>
-            <input id="inpCustTwitter" type="text" class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white" placeholder="https://x.com/username" />
+            <input id="inpCustTwitter" type="text" class="w-full h-9 px-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" placeholder="https://x.com/username" />
           </div>
         </div>
 
@@ -399,20 +422,37 @@
 
       <!-- TAB 5: DỰ ÁN -->
       <div id="custTab-projects" class="hidden space-y-4">
-        <div class="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 space-y-3">
-          <span class="font-semibold text-neutral-900 dark:text-white block">Thêm dự án mới:</span>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="inpNewPTitle" type="text" placeholder="Tiêu đề dự án (*)" class="w-full px-2.5 py-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-xs" />
-            <input id="inpNewPImage" type="text" placeholder="Link ảnh bìa (*)" class="w-full px-2.5 py-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-xs" />
+        <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 space-y-3">
+          <span class="font-semibold text-neutral-900 dark:text-white block">Thêm dự án mới</span>
+          <input id="inpNewPTitle" type="text" placeholder="Tiêu đề dự án (*)" class="w-full h-9 px-3 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+
+          <!-- Upload Ảnh Bìa Dự Án Từ Máy Tính -->
+          <div class="space-y-2">
+            <input id="inpNewPImage" type="hidden" />
+            <input id="inpNewPImageFile" type="file" accept="image/*" class="hidden" onchange="handleNewProjectImageUpload(this)" />
+            <div onclick="document.getElementById('inpNewPImageFile').click()" class="rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-blue-500 dark:hover:border-blue-400 p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 shrink-0 overflow-hidden" id="newPImageThumbWrap">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-semibold text-neutral-800 dark:text-neutral-200 truncate" id="newPImageLabel">Chọn ảnh bìa dự án từ máy tính (*)</p>
+                  <p class="text-[11px] text-neutral-400">PNG, JPG, WebP — tự động nén gọn nhẹ</p>
+                </div>
+              </div>
+              <span class="px-3 py-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 font-semibold text-[11px] shrink-0">Tải ảnh lên</span>
+            </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="inpNewPDemo" type="text" placeholder="Live Demo URL (https://...)" class="w-full px-2.5 py-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-xs" />
-            <input id="inpNewPGithub" type="text" placeholder="GitHub Repo URL (https://...)" class="w-full px-2.5 py-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-xs" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="inpNewPDemo" type="text" placeholder="Live Demo URL (https://...)" class="w-full h-9 px-3 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+            <input id="inpNewPGithub" type="text" placeholder="GitHub Repo URL (https://...)" class="w-full h-9 px-3 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
           </div>
-          <input id="inpNewPTags" type="text" placeholder="Tags (VD: Next.js, TypeScript)" class="w-full px-2.5 py-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-xs" />
-          <textarea id="inpNewPDesc" rows="2" placeholder="Mô tả dự án trong 1-2 câu..." class="w-full px-2.5 py-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-xs"></textarea>
-          <button type="button" onclick="submitQuickProject()" class="px-3.5 py-1.5 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold text-xs cursor-pointer">
-            + Thêm Vào Danh Sách
+          <input id="inpNewPTags" type="text" placeholder="Tags công nghệ (VD: Next.js, TypeScript, Tailwind)" class="w-full h-9 px-3 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+          <textarea id="inpNewPDesc" rows="2" placeholder="Mô tả ngắn gọn bài toán &amp; kết quả dự án..." class="w-full px-3 py-2 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"></textarea>
+          <button type="button" onclick="submitQuickProject()" class="px-4 py-2 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <span>Thêm vào danh sách</span>
           </button>
         </div>
 
@@ -2263,7 +2303,11 @@
       document.getElementById('inpCustRole').value = currentProfile?.role || '';
       document.getElementById('inpCustLocation').value = currentProfile?.location || 'Việt Nam';
       document.getElementById('inpCustSubdomain').value = currentProfile?.subdomain || currentSubdomain;
-      document.getElementById('inpCustAvatar').value = currentProfile?.avatar || '';
+      const avtVal = currentProfile?.avatar || '/assets/avatars/avatar-1.svg';
+      document.getElementById('inpCustAvatar').value = avtVal;
+      const avtPrev = document.getElementById('custAvatarPreview');
+      if (avtPrev) avtPrev.src = avtVal;
+      renderAvatarPresetStrip();
       document.getElementById('inpCustBio').value = currentProfile?.bio || '';
       document.getElementById('inpCustSkills').value = (currentProfile?.skills || []).join(', ');
 
@@ -2293,18 +2337,106 @@
         const btn = document.getElementById(`custTabBtn-${t}`);
         const pane = document.getElementById(`custTab-${t}`);
         if (t === tabName) {
-          btn.className = 'px-3 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-semibold transition-all cursor-pointer';
+          btn.className = 'px-3 py-1.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer';
           pane.classList.remove('hidden');
         } else {
-          btn.className = 'px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-all cursor-pointer';
+          btn.className = 'px-3 py-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer';
           pane.classList.add('hidden');
         }
       });
     }
 
+    function renderAvatarPresetStrip() {
+      const strip = document.getElementById('custAvatarPresetStrip');
+      if (!strip) return;
+      const current = document.getElementById('inpCustAvatar')?.value || '';
+      strip.innerHTML = SAMPLE_AVATARS.map(url => {
+        const active = current === url;
+        return `
+          <button type="button" onclick="selectAvatarPreset('${url}')" class="w-9 h-9 rounded-xl overflow-hidden border-2 ${active ? 'border-blue-600 ring-2 ring-blue-500/30' : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-400'} bg-white shrink-0 transition-all cursor-pointer" title="Chọn avatar mặc định">
+            <img src="${url}" alt="Avatar" class="w-full h-full object-cover" />
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectAvatarPreset(url) {
+      const inp = document.getElementById('inpCustAvatar');
+      const prev = document.getElementById('custAvatarPreview');
+      if (inp) inp.value = url;
+      if (prev) prev.src = url;
+      renderAvatarPresetStrip();
+    }
+
+    function compressImageFileToDataUrl(file, maxDim = 600, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Không thể đọc file ảnh'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('File không phải ảnh hợp lệ'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/webp', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleCustAvatarUpload(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFileToDataUrl(file, 420, 0.85);
+        document.getElementById('inpCustAvatar').value = dataUrl;
+        const prev = document.getElementById('custAvatarPreview');
+        if (prev) prev.src = dataUrl;
+        renderAvatarPresetStrip();
+        showToast('Đã tải ảnh đại diện từ máy!');
+      } catch (e) {
+        showToast('Không thể xử lý ảnh này, vui lòng chọn ảnh khác.');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    async function handleNewProjectImageUpload(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFileToDataUrl(file, 1200, 0.85);
+        document.getElementById('inpNewPImage').value = dataUrl;
+        const thumb = document.getElementById('newPImageThumbWrap');
+        const label = document.getElementById('newPImageLabel');
+        if (thumb) thumb.innerHTML = `<img src="${dataUrl}" alt="Cover" class="w-full h-full object-cover" />`;
+        if (label) label.textContent = file.name;
+        showToast('Đã tải ảnh bìa dự án!');
+      } catch (e) {
+        showToast('Không thể xử lý ảnh bìa, vui lòng chọn file PNG/JPG/WebP.');
+      } finally {
+        input.value = '';
+      }
+    }
+
     function cycleCustAvatar() {
       sampleAvtIdx = (sampleAvtIdx + 1) % SAMPLE_AVATARS.length;
-      document.getElementById('inpCustAvatar').value = SAMPLE_AVATARS[sampleAvtIdx];
+      selectAvatarPreset(SAMPLE_AVATARS[sampleAvtIdx]);
     }
 
     // Experience CRUD in Modal
@@ -2411,7 +2543,7 @@
       const desc = document.getElementById('inpNewPDesc').value.trim();
 
       if (!title || !image) {
-        alert('Vui lòng nhập tiêu đề dự án và link ảnh bìa.');
+        showToast('Vui lòng nhập tiêu đề và tải ảnh bìa dự án từ máy.');
         return;
       }
 
@@ -2430,6 +2562,10 @@
 
       document.getElementById('inpNewPTitle').value = '';
       document.getElementById('inpNewPImage').value = '';
+      const thumb = document.getElementById('newPImageThumbWrap');
+      const label = document.getElementById('newPImageLabel');
+      if (thumb) thumb.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>';
+      if (label) label.textContent = 'Chọn ảnh bìa dự án từ máy tính (*)';
       document.getElementById('inpNewPDemo').value = '';
       document.getElementById('inpNewPGithub').value = '';
       document.getElementById('inpNewPTags').value = '';
