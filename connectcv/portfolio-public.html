@@ -226,9 +226,9 @@
   </aside>
 
   <!-- ==================== FLOATING AI AGENT BOT WIDGET (CHỈ CHỦ SỞ HỮU KHI CHỈNH SỬA) ==================== -->
-  <div id="portfolioBotWidget" class="fixed bottom-20 right-4 sm:bottom-5 sm:right-6 z-40 hidden flex flex-col items-end gap-3 print:hidden">
+  <div id="portfolioBotWidget" class="fixed bottom-20 right-4 sm:bottom-5 sm:right-6 z-50 hidden flex flex-col items-end gap-3 print:hidden">
     <!-- Chat Popup -->
-    <div id="portfolioBotPopup" class="hidden w-[calc(100vw-2rem)] sm:w-[375px] max-h-[72vh] sm:max-h-[530px] rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-2xl flex flex-col overflow-hidden animate-fade-up">
+    <div id="portfolioBotPopup" class="hidden w-[calc(100vw-2rem)] sm:w-[375px] max-h-[calc(100vh-152px)] sm:max-h-[min(470px,calc(100vh-152px))] rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-2xl flex flex-col overflow-hidden animate-fade-up">
       <!-- Header -->
       <div class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/95 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -3254,6 +3254,7 @@
 
     let portfolioBotUndoSnapshot = null;
     let portfolioBotSending = false;
+    let portfolioBotHistory = [];
 
     function clonePortfolioState(obj) {
       return JSON.parse(JSON.stringify(obj));
@@ -3358,6 +3359,7 @@
       const hasChange = Boolean(
         patch.template ||
         patch.addProject ||
+        patch.addExperience ||
         (Array.isArray(patch.projects) && patch.projects.length > 0) ||
         (patch.profile && Object.keys(patch.profile).length > 0) ||
         (Array.isArray(patch.skills) && patch.skills.length > 0) ||
@@ -3401,6 +3403,10 @@
 
       if (Array.isArray(patch.skills) && patch.skills.length > 0) {
         currentProfile = { ...(currentProfile || {}), skills: patch.skills.slice(0, 24) };
+      }
+
+      if (patch.addExperience && typeof patch.addExperience === 'object') {
+        currentExperiences.unshift({ ...patch.addExperience });
       }
 
       if (Array.isArray(patch.experiences) && patch.experiences.length > 0) {
@@ -3475,6 +3481,7 @@
           headers,
           body: JSON.stringify({
             instruction: text,
+            history: portfolioBotHistory.slice(-8),
             currentPortfolio: {
               template: currentTemplate,
               profile: currentProfile,
@@ -3493,7 +3500,11 @@
         }
 
         const { applied, synced } = await applyLiveBotPatch(data.patch || {});
-        appendPortfolioBotMessage('assistant', data.reply || 'Đã xử lý xong!', { applied, synced });
+        const replyText = data.reply || 'Đã xử lý xong!';
+        portfolioBotHistory.push({ role: 'user', text });
+        portfolioBotHistory.push({ role: 'assistant', text: replyText });
+        if (portfolioBotHistory.length > 16) portfolioBotHistory = portfolioBotHistory.slice(-16);
+        appendPortfolioBotMessage('assistant', replyText, { applied, synced });
         if (applied) {
           showToast(synced ? 'AI Agent đã cập nhật & lưu lên link Public!' : 'AI Agent đã cập nhật Portfolio!');
         }

@@ -119,11 +119,12 @@ router.post('/ai-agent/from-cv', optionalAuth, async (req, res) => {
  */
 router.post('/ai-agent/command', optionalAuth, async (req, res) => {
   try {
-    const { instruction, currentPortfolio, cvData } = req.body || {};
+    const { instruction, currentPortfolio, cvData, history } = req.body || {};
     const result = await runPortfolioAgentCommand({
       instruction,
       currentPortfolio,
-      cvData
+      cvData,
+      history
     });
     return res.json({
       success: true,
