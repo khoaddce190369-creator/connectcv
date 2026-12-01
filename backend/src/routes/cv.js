@@ -686,8 +686,8 @@ router.get('/templates', (req, res) => {
         name: 'Chuyên Gia (Executive)',
         badge: 'Quản lý & Senior',
         category: 'professional',
-        description: 'Header 2 tông màu nâu sang trọng, sidebar trái tôn lên kinh nghiệm.',
-        imageUrl: 'assets/templates/preview_executive-pro.png?v=20261201v6',
+        description: 'Ảnh tròn viền xanh rêu hiện đại, thẻ liên hệ nổi bật và đề mục thanh dọc tinh tế.',
+        imageUrl: 'assets/templates/preview_executive-pro.png?v=20261201v7',
         style: 'Chuyên Nghiệp',
         atsCompliant: true
       },
