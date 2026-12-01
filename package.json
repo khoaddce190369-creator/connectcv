@@ -6,6 +6,7 @@
   "scripts": {
     "build": "npm install --prefix backend --omit=dev",
     "start": "node backend/server.js",
-    "dev": "node backend/server.js"
+    "dev": "node backend/server.js",
+    "test": "node --test backend/tests/cvAiAgent.test.js backend/tests/interviewAiFullAudit.test.js backend/tests/aiChatAgentBehavior.test.js"
   }
 }
