@@ -155,12 +155,12 @@ router.get('/github/callback', async (req, res) => {
         isPro: role === 'HR',
         role: role,
         github: ghUser.login || '',
-        avatar: '/assets/default-avatar.svg',
+        avatar: UserModel.pickDefaultAvatar(normalizedEmail || displayName),
         aiCredits: role === 'HR' ? 40 : 20
       });
     } else {
       const updates = {};
-      if (!user.avatar) updates.avatar = '/assets/default-avatar.svg';
+      if (!user.avatar) updates.avatar = UserModel.pickDefaultAvatar(normalizedEmail || displayName);
       if (ghUser.login && !user.github) updates.github = ghUser.login;
       if (Object.keys(updates).length > 0) {
         user = UserModel.update(user.id, updates) || user;
@@ -292,13 +292,13 @@ router.post('/google', async (req, res) => {
         password_hash: null,
         isPro: assignedRole === 'HR',
         role: assignedRole,
-        avatar: '/assets/default-avatar.svg',
+        avatar: UserModel.pickDefaultAvatar(userEmail || userName),
         aiCredits: assignedRole === 'HR' ? 40 : 20
       });
     } else {
       // Người dùng đã có tài khoản: Giữ nguyên avatar hiện có, chỉ gán mặc định nếu chưa có
       if (!user.avatar) {
-        user = UserModel.update(user.id, { avatar: '/assets/default-avatar.svg' }) || user;
+        user = UserModel.update(user.id, { avatar: UserModel.pickDefaultAvatar(userEmail || userName) }) || user;
       }
     }
 
