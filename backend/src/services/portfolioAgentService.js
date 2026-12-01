@@ -2,6 +2,12 @@
 
 const AdmZip = require('adm-zip');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
+const {
+  parseGitHubRepoUrl,
+  fetchGitHubRepoMetadata,
+  extractProjectUrlFromText,
+  analyzeProjectUrl
+} = require('./projectLinkAnalyzerService');
 
 let callGeminiJSON = null;
 let keyManager = null;
@@ -43,150 +49,7 @@ function stripHtmlListToText(html) {
     .join('\n');
 }
 
-function parseGitHubRepoUrl(rawUrl) {
-  const input = String(rawUrl || '').trim();
-  if (!input) return null;
-
-  // Support shorthand "owner/repo"
-  const shortMatch = input.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/);
-  if (shortMatch) {
-    return { owner: shortMatch[1], repo: shortMatch[2] };
-  }
-
-  let parsed;
-  try {
-    const normalized = /^https?:\/\//i.test(input) ? input : `https://${input}`;
-    parsed = new URL(normalized);
-  } catch {
-    return null;
-  }
-
-  const host = parsed.hostname.toLowerCase();
-  if (host !== 'github.com' && host !== 'www.github.com') {
-    return null;
-  }
-
-  const parts = parsed.pathname.split('/').filter(Boolean);
-  if (parts.length < 2) return null;
-
-  const owner = parts[0];
-  const repo = parts[1].replace(/\.git$/i, '');
-  if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo)) {
-    return null;
-  }
-  return { owner, repo };
-}
-
-async function fetchGitHubRepoMetadata(owner, repo) {
-  const headers = {
-    'Accept': 'application/vnd.github+json',
-    'User-Agent': 'ConnectCV-Portfolio-Agent/1.0'
-  };
-  if (process.env.GITHUB_TOKEN) {
-    headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
-  }
-
-  const repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
-    headers,
-    signal: AbortSignal.timeout(12000)
-  });
-
-  if (repoRes.status === 404) {
-    const err = new Error('Không tìm thấy repository GitHub này (hoặc repo đang để chế độ Private).');
-    err.status = 404;
-    throw err;
-  }
-  if (!repoRes.ok) {
-    const err = new Error(`GitHub API trả về mã lỗi ${repoRes.status}. Vui lòng thử lại sau.`);
-    err.status = repoRes.status === 403 ? 429 : 502;
-    throw err;
-  }
-
-  const repoData = await repoRes.json();
-
-  let languages = [];
-  try {
-    const langRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/languages`, {
-      headers,
-      signal: AbortSignal.timeout(8000)
-    });
-    if (langRes.ok) {
-      const langObj = await langRes.json();
-      languages = Object.keys(langObj).slice(0, 6);
-    }
-  } catch {}
-
-  let readmeExcerpt = '';
-  try {
-    const readmeRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`, {
-      headers,
-      signal: AbortSignal.timeout(8000)
-    });
-    if (readmeRes.ok) {
-      const readmeJson = await readmeRes.json();
-      if (readmeJson?.content) {
-        const decoded = Buffer.from(readmeJson.content, 'base64').toString('utf8');
-        readmeExcerpt = decoded
-          .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-          .replace(/<[^>]+>/g, ' ')
-          .replace(/[#`>*_~|]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, 3500);
-      }
-    }
-  } catch {}
-
-  return {
-    owner,
-    repo,
-    fullName: repoData.full_name || `${owner}/${repo}`,
-    name: repoData.name || repo,
-    description: cleanText(repoData.description || '', 500),
-    homepage: repoData.homepage && /^https?:\/\//i.test(repoData.homepage) ? repoData.homepage.trim() : '',
-    htmlUrl: repoData.html_url || `https://github.com/${owner}/${repo}`,
-    topics: Array.isArray(repoData.topics) ? repoData.topics.slice(0, 8) : [],
-    languages,
-    primaryLanguage: repoData.language || languages[0] || '',
-    stars: Number(repoData.stargazers_count) || 0,
-    readmeExcerpt
-  };
-}
-
-function buildFallbackProjectFromGitHub(meta) {
-  const niceTitle = meta.name
-    .replace(/[-_]+/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase());
-
-  const tags = Array.from(new Set([
-    ...(meta.languages || []),
-    ...(meta.topics || []).map(t => t.replace(/-/g, ' '))
-  ].map(t => cleanText(t, 28)).filter(Boolean))).slice(0, 5);
-
-  if (tags.length === 0) tags.push('Software Engineering');
-
-  let description = meta.description;
-  if (!description && meta.readmeExcerpt) {
-    description = meta.readmeExcerpt.slice(0, 220).trim();
-    if (meta.readmeExcerpt.length > 220) description += '...';
-  }
-  if (!description) {
-    description = `Dự án ${niceTitle} được phát triển với ${tags.join(', ')}, mã nguồn công khai trên GitHub.`;
-  }
-
-  return {
-    id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-    title: niceTitle,
-    description,
-    tags,
-    demoUrl: meta.homepage || '',
-    githubUrl: meta.htmlUrl,
-    image: `https://opengraph.githubassets.com/1/${meta.owner}/${meta.repo}`,
-    source: 'github-fallback'
-  };
-}
-
-async function generateProjectFromGitHub(repoUrl) {
+async function generateProjectFromGitHub(repoUrl, options = {}) {
   const parsed = parseGitHubRepoUrl(repoUrl);
   if (!parsed) {
     const err = new Error('Link GitHub Repository không hợp lệ. Vui lòng nhập dạng https://github.com/owner/repo');
@@ -194,59 +57,12 @@ async function generateProjectFromGitHub(repoUrl) {
     throw err;
   }
 
-  const meta = await fetchGitHubRepoMetadata(parsed.owner, parsed.repo);
-  const fallback = buildFallbackProjectFromGitHub(meta);
-
-  if (!callGeminiJSON || (keyManager && Array.isArray(keyManager.keys) && keyManager.keys.length === 0)) {
-    return { project: fallback, meta, usedAi: false };
-  }
-
-  const prompt = `Bạn là AI Portfolio Agent chuyên nghiệp cho nền tảng tuyển dụng ConnectCV.
-Hãy đọc thông tin thật của GitHub repository dưới đây và tạo JSON mô tả dự án chuẩn nhà tuyển dụng bằng tiếng Việt (giữ nguyên tên công nghệ tiếng Anh).
-
-QUY TẮC NGHIÊM NGẶT:
-- Chỉ dựa vào dữ liệu repository thực tế bên dưới, tuyệt đối KHÔNG bịa số liệu người dùng, doanh thu hay tính năng không có trong repo.
-- title: Tiêu đề dự án ngắn gọn, chuyên nghiệp (tối đa 70 ký tự).
-- description: 2-3 câu rõ ràng về mục tiêu bài toán, chức năng chính và công nghệ cốt lõi (tối đa 300 ký tự).
-- tags: Mảng 3-6 từ khóa công nghệ/kỹ năng nổi bật (VD: ["Next.js", "TypeScript", "Tailwind CSS"]).
-- demoUrl: Giữ nguyên "${meta.homepage}" nếu có, hoặc "".
-
-DỮ LIỆU REPOSITORY:
-- Tên repo: ${meta.fullName}
-- Mô tả gốc: ${meta.description || '(Không có)'}
-- Ngôn ngữ: ${meta.languages.join(', ') || meta.primaryLanguage || '(Không rõ)'}
-- Topics: ${meta.topics.join(', ') || '(Không có)'}
-- Homepage: ${meta.homepage || '(Không có)'}
-- Trích đoạn README: ${meta.readmeExcerpt || '(Không có README)'}
-
-Trả về JSON đúng schema:
-{
-  "title": "...",
-  "description": "...",
-  "tags": ["..."]
-}`;
-
-  try {
-    const aiOut = await callGeminiJSON(prompt, 'gemini-3-flash-preview', { timeoutMs: 20000 });
-    const tags = Array.isArray(aiOut?.tags) && aiOut.tags.length > 0
-      ? aiOut.tags.map(t => cleanText(t, 28)).filter(Boolean).slice(0, 6)
-      : fallback.tags;
-
-    return {
-      project: {
-        ...fallback,
-        title: cleanText(aiOut?.title, 90) || fallback.title,
-        description: cleanText(aiOut?.description, 380) || fallback.description,
-        tags,
-        source: 'github-ai'
-      },
-      meta,
-      usedAi: true
-    };
-  } catch (e) {
-    console.warn('[PortfolioAgent] GitHub AI fallback:', e.message);
-    return { project: fallback, meta, usedAi: false };
-  }
+  const analyzed = await analyzeProjectUrl(`https://github.com/${parsed.owner}/${parsed.repo}`, options);
+  return {
+    project: analyzed.portfolioProject,
+    meta: analyzed.meta,
+    usedAi: analyzed.usedAi
+  };
 }
 
 function formatPeriod(start, end, current) {
@@ -1304,18 +1120,27 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
     throw err;
   }
 
-  // 1. Check if command contains a GitHub Repo URL -> auto-extract project via GitHub Agent
-  const ghUrlMatch = cmd.match(/https?:\/\/(?:www\.)?github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\.git)?[^\s]*/i);
-  if (ghUrlMatch) {
-    const ghResult = await generateProjectFromGitHub(ghUrlMatch[0]);
-    return {
-      reply: `Đã phân tích repository ${ghResult.meta.fullName} và tạo xong dự án "${ghResult.project.title}" vào Portfolio.`,
-      patch: {
-        addProject: ghResult.project
-      },
-      appliedSections: ['projects'],
-      usedAi: ghResult.usedAi
-    };
+  // 1. Check if command contains a project URL (GitHub, GitLab, or demo/web link) -> auto-extract project
+  const projectUrl = extractProjectUrlFromText(cmd);
+  if (projectUrl) {
+    try {
+      const analyzed = await analyzeProjectUrl(projectUrl, { userMessage: cmd });
+      return {
+        reply: `Đã phân tích liên kết ${analyzed.meta.fullName} và thêm dự án "${analyzed.portfolioProject.title}" vào Portfolio.`,
+        patch: {
+          addProject: analyzed.portfolioProject
+        },
+        appliedSections: ['projects'],
+        usedAi: analyzed.usedAi
+      };
+    } catch (linkErr) {
+      return {
+        reply: `Mình chưa đọc được liên kết dự án (${linkErr?.message || 'không thể truy cập công khai'}). Nếu repo đang Private hoặc đường dẫn chưa mở, bạn nhắn tên dự án và mô tả ngắn để mình tạo mục Dự án giúp nhé!`,
+        patch: {},
+        appliedSections: [],
+        usedAi: false
+      };
+    }
   }
 
   // 2. Check if user asks to switch portfolio template

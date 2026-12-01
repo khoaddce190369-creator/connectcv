@@ -24,6 +24,7 @@ try {
     providerErrorCode = require('../features/connectcv/src/services/securityError').providerErrorCode;
   } catch {}
 }
+const { extractProjectUrlFromText, analyzeProjectUrl } = require('./projectLinkAnalyzerService');
 
 const MAX_CV_DATA_CHARS = 75000;
 const MAX_FULLNAME_LEN = 50;
@@ -5245,6 +5246,70 @@ async function processCvEditorAgent(body, options = {}) {
 
   const offTopicRefusal = detectOffTopicProxy(userMsg);
   if (offTopicRefusal) return { status: 200, usedLlm: false, body: offTopicRefusal };
+
+  const projectUrl = extractProjectUrlFromText(userMsg);
+  if (projectUrl) {
+    const quota = typeof options.canUseLlm === 'function' ? options.canUseLlm() : null;
+    const quotaAllowed = !(quota && quota.allowed === false);
+    try {
+      const analyzed = await analyzeProjectUrl(projectUrl, {
+        userMessage: userMsg,
+        useAi: quotaAllowed,
+        fetchImpl: options.fetchImpl
+      });
+      if (analyzed.usedAi && typeof options.onLlmUsed === 'function') {
+        options.onLlmUsed();
+      }
+      const curProjects = Array.isArray(cvData?.projects) ? cvData.projects.map(p => ({ ...p })) : [];
+      const newProj = analyzed.cvProject;
+      const matchIdx = curProjects.findIndex(p =>
+        (p.link && newProj.link && p.link === newProj.link) ||
+        (p.name && newProj.name && normalizeCheck(p.name) === normalizeCheck(newProj.name))
+      );
+      const nextProjects = matchIdx >= 0
+        ? curProjects.map((p, idx) => (idx === matchIdx ? {
+            ...p,
+            ...newProj,
+            id: p.id || newProj.id,
+            role: newProj.role || p.role || '',
+            time: newProj.time || p.time || ''
+          } : p))
+        : [newProj, ...curProjects].slice(0, 15);
+      const rawLinkUpdates = { projects: nextProjects };
+      if (cvData?.sectionsVisibility?.projects === false) {
+        rawLinkUpdates.sectionsVisibility = { projects: true };
+      }
+      const warnings = [];
+      const sanitized = sanitizeEditorUpdates(rawLinkUpdates, cvData, warnings);
+      const { diff, operations } = buildGranularDiffAndOps(cvData, sanitized);
+      const techNote = newProj.technologies ? ` (Công nghệ: ${newProj.technologies})` : '';
+      return {
+        status: 200,
+        usedLlm: Boolean(analyzed.usedAi),
+        body: {
+          success: true,
+          mode: analyzed.usedAi ? 'link-ai-agent' : 'link-agent',
+          reply: `Đã phân tích liên kết dự án và đưa "${newProj.name}" vào mục Dự án trong CV của bạn${techNote}.`,
+          operations,
+          diff,
+          updates: sanitized
+        }
+      };
+    } catch (linkErr) {
+      return {
+        status: 200,
+        usedLlm: false,
+        body: {
+          success: true,
+          mode: 'link-error',
+          reply: `Mình chưa đọc được liên kết dự án (${linkErr?.message || 'không thể truy cập công khai'}). Nếu repo đang Private hoặc đường dẫn chưa mở công khai, bạn có thể nhắn tên dự án, công nghệ và mô tả ngắn để mình điền giúp vào CV nhé!`,
+          operations: [],
+          diff: [],
+          updates: {}
+        }
+      };
+    }
+  }
 
   const detResult = runDeterministicFallback(userMsg, cvData);
   const detKeys = Object.keys(detResult.updates || {});

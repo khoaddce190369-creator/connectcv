@@ -516,7 +516,8 @@ Wj=()=>{
       ]}),
       i.jsx("div",{className:"space-y-2.5 text-xs",children:e.projects.map(pr=>i.jsxs("div",{className:"relative group",children:[
         i.jsx("div",{className:"absolute print:hidden",style:{right:"-24px",top:"0px"},children:i.jsx(eA,{onDelete:()=>h.removeProject(pr.id)})}),
-        i.jsxs("div",{className:"flex justify-between font-bold text-slate-900",children:[i.jsx(pe,{value:pr.name,onChange:v=>h.updateProject(pr.id,"name",v)}),i.jsxs("span",{className:"font-normal text-slate-700",children:[pr.startDate," – ",pr.endDate]})]}),
+        i.jsxs("div",{className:"flex justify-between font-bold text-slate-900",children:[i.jsx(pe,{value:pr.name,onChange:v=>h.updateProject(pr.id,"name",v)}),i.jsx("span",{className:"font-normal text-slate-700",children:pr.time||[pr.startDate,pr.endDate].filter(Boolean).join(" – ")})]}),
+        (pr.role||pr.technologies||pr.link)&&i.jsxs("div",{className:"text-[11px] italic text-slate-600 flex flex-wrap gap-x-2",children:[pr.role&&i.jsx("span",{children:pr.role}),pr.technologies&&i.jsx("span",{children:pr.technologies}),pr.link&&/^https?:\/\//i.test(pr.link)&&i.jsx("span",{className:"not-italic text-blue-700 break-all",children:pr.link})]}),
         i.jsx(Tr,{items:pr.description,onChange:v=>h.updateProject(pr.id,"description",v),className:"text-slate-800 mt-0.5"})
       ]},pr.id))})
     ]}),
@@ -692,7 +693,8 @@ Jj=()=>{
       ]}),
       i.jsx("div",{className:"space-y-2.5 text-xs",children:e.projects.map(pr=>i.jsxs("div",{className:"relative group",children:[
         i.jsx("div",{className:"absolute print:hidden",style:{right:"-24px",top:"0px"},children:i.jsx(eA,{onDelete:()=>h.removeProject(pr.id)})}),
-        i.jsxs("div",{className:"flex justify-between font-bold text-slate-900",children:[i.jsx(pe,{value:pr.name,onChange:v=>h.updateProject(pr.id,"name",v)}),i.jsxs("span",{className:"italic font-normal text-slate-600",children:[pr.startDate," – ",pr.endDate]})]}),
+        i.jsxs("div",{className:"flex justify-between font-bold text-slate-900",children:[i.jsx(pe,{value:pr.name,onChange:v=>h.updateProject(pr.id,"name",v)}),i.jsx("span",{className:"italic font-normal text-slate-600",children:pr.time||[pr.startDate,pr.endDate].filter(Boolean).join(" – ")})]}),
+        (pr.role||pr.technologies||pr.link)&&i.jsxs("div",{className:"text-[11px] italic text-slate-600 flex flex-wrap gap-x-2",children:[pr.role&&i.jsx("span",{children:pr.role}),pr.technologies&&i.jsx("span",{children:pr.technologies}),pr.link&&/^https?:\/\//i.test(pr.link)&&i.jsx("span",{className:"not-italic text-blue-700 break-all",children:pr.link})]}),
         i.jsx(Tr,{items:pr.description,onChange:v=>h.updateProject(pr.id,"description",v),className:"text-slate-800 mt-0.5"})
       ]},pr.id))})
     ]}),
@@ -1262,6 +1264,7 @@ rQ=()=>{
             meta.appendChild(mkEl("span","","|"));
             meta.appendChild(mkEdit("span","",p.technologies||"","Công nghệ",v=>updArr("projects",p.id,"technologies",v)));
             card.appendChild(meta);
+            if(p.link&&/^https?:\/\//i.test(p.link)){const lnk=mkEl("div","text-[11px] text-blue-700 break-all",p.link);card.appendChild(lnk);}
             if(Array.isArray(p.description)&&p.description.length>0){
               const ul=mkEl("ul","list-disc pl-4 space-y-0.5 mt-0.5");
               p.description.forEach((d,di)=>{

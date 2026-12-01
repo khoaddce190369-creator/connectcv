@@ -15,6 +15,7 @@ const geminiPath = require.resolve(path.join(backendDir, 'features/connectcv/src
 const keyManagerPath = require.resolve(path.join(backendDir, 'features/connectcv/src/services/keyManager.js'));
 const cvAgentPath = require.resolve(path.join(backendDir, 'src/services/cvEditorAgentService.js'));
 const portfolioAgentPath = require.resolve(path.join(backendDir, 'src/services/portfolioAgentService.js'));
+const projectLinkPath = require.resolve(path.join(backendDir, 'src/services/projectLinkAnalyzerService.js'));
 
 function loadAgents({ llm = () => ({ reply: '', updates: {}, patch: {} }), hasKeys = true } = {}) {
   const calls = [];
@@ -31,12 +32,14 @@ function loadAgents({ llm = () => ({ reply: '', updates: {}, patch: {} }), hasKe
 
   require.cache[geminiPath] = { id: geminiPath, filename: geminiPath, loaded: true, exports: geminiStub };
   require.cache[keyManagerPath] = { id: keyManagerPath, filename: keyManagerPath, loaded: true, exports: keyManager };
+  delete require.cache[projectLinkPath];
   delete require.cache[cvAgentPath];
   delete require.cache[portfolioAgentPath];
 
   return {
     cvAgent: require(cvAgentPath),
     portfolioAgent: require(portfolioAgentPath),
+    linkAnalyzer: require(projectLinkPath),
     calls,
     keyManager
   };
@@ -783,4 +786,190 @@ test('Cả 2 agent: dán nội dung CV cũ dài (>2200 ký tự) không bị c�
   assert.equal(pOffline.patch.profile?.name, 'Trần Minh Quân');
   assert.equal(pOffline.patch.profile?.email, 'quan.tran@example.com');
   assert.ok(pOffline.patch.skills?.includes('Docker'));
+});
+
+test('Project Link Analyzer: chống SSRF và phân biệt avatar/câu hỏi với link dự án', async () => {
+  const { linkAnalyzer } = loadAgents();
+
+  for (const badUrl of [
+    'http://127.0.0.1:5000/admin',
+    'http://localhost:3000/api',
+    'http://169.254.169.254/latest/meta-data/',
+    'http://10.0.0.5/internal',
+    'ftp://files.example.com/app'
+  ]) {
+    assert.throws(() => linkAnalyzer.assertSafePublicHttpUrl(badUrl));
+  }
+
+  assert.equal(linkAnalyzer.extractProjectUrlFromText('Đổi avatar thành https://example.com/me.png'), null);
+  assert.equal(linkAnalyzer.extractProjectUrlFromText('Có nên để link GitHub trong CV không?'), null);
+  assert.equal(linkAnalyzer.extractProjectUrlFromText('Website: https://khoa.id.vn'), null);
+  assert.equal(
+    linkAnalyzer.extractProjectUrlFromText('Phân tích repo https://github.com/vercel/next.js đưa vào CV giúp mình'),
+    'https://github.com/vercel/next.js'
+  );
+  assert.equal(
+    linkAnalyzer.extractProjectUrlFromText('Thêm dự án web https://connectcv.vercel.app vào CV'),
+    'https://connectcv.vercel.app'
+  );
+});
+
+test('CV & Portfolio AI Agent: phân tích link GitHub, GitLab và live demo HTML rồi cập nhật chính xác (AI + offline + chống trùng)', async () => {
+  const mockedFetch = async (url) => {
+    const u = String(url);
+    if (u === 'https://api.github.com/repos/acme/smart-scanner') {
+      return new Response(JSON.stringify({
+        full_name: 'acme/smart-scanner',
+        name: 'smart-scanner',
+        description: 'Automated OWASP vulnerability scanner for web apps',
+        homepage: 'https://scanner-demo.vercel.app',
+        html_url: 'https://github.com/acme/smart-scanner',
+        topics: ['owasp', 'security'],
+        language: 'Python',
+        stargazers_count: 42,
+        created_at: '2024-03-01T00:00:00Z',
+        pushed_at: '2026-01-15T00:00:00Z'
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (u === 'https://api.github.com/repos/acme/smart-scanner/languages') {
+      return new Response(JSON.stringify({ Python: 12000, JavaScript: 3500 }), { status: 200 });
+    }
+    if (u === 'https://api.github.com/repos/acme/smart-scanner/readme') {
+      const content = Buffer.from('# Smart Scanner\nQuet lo hong XSS va SQL Injection tu dong qua CI/CD.', 'utf8').toString('base64');
+      return new Response(JSON.stringify({ content }), { status: 200 });
+    }
+    if (u === 'https://smart-resume.vercel.app/') {
+      const html = `<!doctype html><html><head>
+        <title>Smart Resume Builder - AI CV Studio</title>
+        <meta name="description" content="Trinh tao CV chuan ATS voi xem truoc truc tiep va xuat PDF.">
+        <meta name="keywords" content="React, TypeScript, Tailwind CSS">
+      </head><body><h1>Smart Resume Builder</h1></body></html>`;
+      return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html' } });
+    }
+    if (u === 'https://gitlab.com/api/v4/projects/team%2Fdevops-pipeline') {
+      return new Response(JSON.stringify({
+        path_with_namespace: 'team/devops-pipeline',
+        name: 'devops-pipeline',
+        description: 'Automated CI/CD deployment pipeline',
+        web_url: 'https://gitlab.com/team/devops-pipeline',
+        topics: ['ci-cd', 'docker'],
+        created_at: '2025-01-01T00:00:00Z',
+        last_activity_at: '2025-11-01T00:00:00Z'
+      }), { status: 200 });
+    }
+    if (u === 'https://gitlab.com/api/v4/projects/team%2Fdevops-pipeline/languages') {
+      return new Response(JSON.stringify({ Shell: 60, YAML: 40 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
+  };
+
+  // 1. Offline deterministic GitHub analysis in CV Agent (kể cả khi hết quota LLM)
+  const offline = loadAgents({ hasKeys: false, llm: () => { throw new Error('OFFLINE'); } });
+  const existingProj = { id: 'p0', name: 'Old Project', role: 'Dev', time: '2023', technologies: 'SQL', description: ['He thong cu'] };
+  let quotaChecked = 0;
+  const cvOfflineRes = await offline.cvAgent.processCvEditorAgent(
+    {
+      message: 'Phân tích giúp mình https://github.com/acme/smart-scanner vai trò Security Engineer đưa vào CV',
+      cvData: { ...baseCv(), projects: [existingProj], sectionsVisibility: { projects: false } }
+    },
+    { fetchImpl: mockedFetch, canUseLlm: () => { quotaChecked++; return { allowed: false, limit: 25 }; } }
+  );
+  assert.equal(cvOfflineRes.status, 200);
+  assert.equal(cvOfflineRes.body.mode, 'link-agent');
+  assert.equal(cvOfflineRes.body.updates.sectionsVisibility?.projects, true);
+  assert.equal(cvOfflineRes.body.updates.projects.length, 2, 'Phải giữ lại dự án cũ khi thêm từ link');
+  const added = cvOfflineRes.body.updates.projects[0];
+  assert.equal(added.name, 'Smart Scanner');
+  assert.equal(added.role, 'Security Engineer');
+  assert.equal(added.time, '2024 - 2026');
+  assert.equal(added.link, 'https://github.com/acme/smart-scanner');
+  assert.match(added.technologies, /Python/);
+  assert.ok(added.description.length >= 1);
+  assert.ok(quotaChecked >= 1);
+
+  // Gửi lại đúng link đó -> cập nhật/giữ nguyên (không nhân đôi thành 3 và không mất vai trò cũ)
+  const cvDupRes = await offline.cvAgent.processCvEditorAgent(
+    {
+      message: 'Cập nhật dự án https://github.com/acme/smart-scanner',
+      cvData: { ...baseCv(), projects: cvOfflineRes.body.updates.projects }
+    },
+    { fetchImpl: mockedFetch }
+  );
+  assert.equal(cvDupRes.status, 200);
+  if (cvDupRes.body.updates.projects) {
+    assert.equal(cvDupRes.body.updates.projects.length, 2);
+    assert.equal(cvDupRes.body.updates.projects[0].role, 'Security Engineer');
+  }
+
+  // 2. Non-GitHub live web/demo link + AI polish in CV Agent
+  const origFetch = global.fetch;
+  global.fetch = mockedFetch;
+  try {
+    let llmUsedCount = 0;
+    const online = loadAgents({
+      llm: (p) => {
+        if (p.includes('Smart Resume Builder')) {
+          return {
+            title: 'Smart Resume Builder',
+            description: 'Nền tảng tạo CV chuẩn ATS hỗ trợ xem trước trực tiếp.',
+            cvBullets: ['Xây dựng trình tạo CV chuẩn ATS cho phép xem trước và xuất PDF trực tiếp.'],
+            tags: ['React', 'TypeScript', 'Tailwind CSS'],
+            role: 'Frontend Developer'
+          };
+        }
+        return { reply: '', updates: {}, patch: {} };
+      }
+    });
+
+    const webCvRes = await online.cvAgent.processCvEditorAgent(
+      {
+        message: 'Đưa link dự án web https://smart-resume.vercel.app vào CV giúp mình',
+        cvData: baseCv()
+      },
+      { onLlmUsed: () => { llmUsedCount++; } }
+    );
+    assert.equal(webCvRes.status, 200);
+    assert.equal(webCvRes.body.mode, 'link-ai-agent');
+    assert.equal(llmUsedCount, 1);
+    const webProj = webCvRes.body.updates.projects[0];
+    assert.equal(webProj.name, 'Smart Resume Builder');
+    assert.equal(webProj.role, 'Frontend Developer');
+    assert.equal(webProj.link, 'https://smart-resume.vercel.app/');
+    assert.match(webProj.technologies, /React/);
+
+    // 3. Portfolio Agent nhận link non-GitHub web/demo + GitLab và link 404 an toàn
+    const pWebRes = await online.portfolioAgent.runPortfolioAgentCommand({
+      instruction: 'Thêm dự án web này giúp mình https://smart-resume.vercel.app',
+      currentPortfolio: basePortfolio()
+    });
+    assert.equal(pWebRes.usedAi, true);
+    assert.equal(pWebRes.patch.addProject?.title, 'Smart Resume Builder');
+    assert.equal(pWebRes.patch.addProject?.demoUrl, 'https://smart-resume.vercel.app/');
+
+    const glCvRes = await offline.cvAgent.processCvEditorAgent({
+      message: 'Thêm repo https://gitlab.com/team/devops-pipeline vào CV',
+      cvData: baseCv()
+    });
+    assert.equal(glCvRes.status, 200);
+    assert.equal(glCvRes.body.updates.projects?.[0]?.link, 'https://gitlab.com/team/devops-pipeline');
+    assert.match(glCvRes.body.updates.projects?.[0]?.technologies || '', /Shell|docker/i);
+
+    // 4. Link 404 / private repo không sập 500 và không bịa dữ liệu
+    const missingCvRes = await online.cvAgent.processCvEditorAgent({
+      message: 'Thêm repo https://github.com/acme/private-or-missing vào CV',
+      cvData: baseCv()
+    });
+    assert.equal(missingCvRes.status, 200);
+    assert.equal(hasUpdates(missingCvRes), false);
+    assert.match(missingCvRes.body.reply, /chưa đọc được|không tìm thấy|Private/i);
+
+    const missingPortfolioRes = await online.portfolioAgent.runPortfolioAgentCommand({
+      instruction: 'Thêm repo https://github.com/acme/private-or-missing',
+      currentPortfolio: basePortfolio()
+    });
+    assert.equal(hasPatch(missingPortfolioRes), false);
+    assert.match(missingPortfolioRes.reply, /chưa đọc được|không tìm thấy|Private/i);
+  } finally {
+    global.fetch = origFetch;
+  }
 });
