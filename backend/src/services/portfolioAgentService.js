@@ -717,6 +717,125 @@ QUY TẮC:
   }
 }
 
+const PORTFOLIO_TEMPLATE_ALIASES = [
+  { id: 'bento', label: 'Bento.me', patterns: [/\bbento\.?me\b/i, /\bbento\b/i] },
+  { id: 'magic', label: 'Vercel Minimal', patterns: [/\bvercel\b/i, /\bmagic\b/i, /\bminimal\b/i] },
+  { id: 'timeline', label: 'Read.cv', patterns: [/\bread\.?cv\b/i, /\btimeline\b/i] },
+  { id: 'sidebar', label: 'Brittany Split', patterns: [/\bbrittany\b/i, /\bsidebar\b/i, /\bsplit\b/i] },
+  { id: 'spotlight', label: 'Spotlight', patterns: [/\bspotlight\b/i] },
+  { id: 'strata', label: 'Strata', patterns: [/\bstrata\b/i] },
+  { id: 'showcase', label: 'Showcase', patterns: [/\bshowcase\b/i, /\bbehance\b/i, /\bdribbble\b/i] },
+  { id: 'notion', label: 'Notion CV', patterns: [/\bnotion\b/i] }
+];
+
+function detectRequestedTemplate(cmd) {
+  if (!/(mẫu|template|giao diện|layout|theme|phong cách|đổi sang|chuyển sang|dùng mẫu|switch)/i.test(cmd)) {
+    return null;
+  }
+  for (const tpl of PORTFOLIO_TEMPLATE_ALIASES) {
+    if (tpl.patterns.some((re) => re.test(cmd))) return tpl;
+  }
+  return null;
+}
+
+function buildDeterministicCommandResponse(cmd, currentPortfolio = {}) {
+  const prof = currentPortfolio?.profile || {};
+  const exps = Array.isArray(currentPortfolio?.experiences) ? currentPortfolio.experiences : [];
+  const projs = Array.isArray(currentPortfolio?.projects) ? currentPortfolio.projects : [];
+  const existingSkills = Array.isArray(prof.skills) ? prof.skills : [];
+
+  // Conversational greeting / help
+  if (/^(?:xin chào|chào bạn|chào bot|chào|hello|hi|hey)\b[!.?\s]*$/i.test(cmd) ||
+      /(?:bạn làm được gì|hướng dẫn|giúp được gì|có thể làm gì)/i.test(cmd)) {
+    return {
+      reply: 'Chào bạn! Tôi là AI Agent Portfolio. Bạn có thể bảo tôi:\n• Dán link repo GitHub để tự tạo dự án chi tiết\n• Đồng bộ thông tin/kinh nghiệm/kỹ năng từ CV (hoặc tải file PDF/DOCX)\n• Sửa chức danh, Bio, kỹ năng, hoặc đổi mẫu giao diện (Read.cv, Bento.me, Notion, Spotlight...)',
+      patch: {},
+      appliedSections: [],
+      usedAi: false
+    };
+  }
+
+  // Deterministic skill add: "thêm kỹ năng React, Node.js, Docker"
+  const addSkillMatch = cmd.match(/(?:thêm|bổ sung|cập nhật)\s+(?:các\s+)?(?:kỹ năng|skills?)\s*(?::|gồm|là|thành)?\s*(.+)$/i);
+  if (addSkillMatch && addSkillMatch[1]) {
+    const incoming = addSkillMatch[1]
+      .split(/[,;\n/|]+/)
+      .map(s => cleanText(s.replace(/^(?:và|and)\s+/i, ''), 60))
+      .filter(Boolean);
+    if (incoming.length > 0) {
+      const merged = Array.from(new Set([...existingSkills, ...incoming])).slice(0, 24);
+      return {
+        reply: `Đã bổ sung ${incoming.join(', ')} vào danh sách kỹ năng (${merged.length} kỹ năng).`,
+        patch: { skills: merged },
+        appliedSections: ['skills'],
+        usedAi: false
+      };
+    }
+  }
+
+  // Deterministic role update: "đổi chức danh thành ..." / "sửa vị trí thành ..."
+  const roleMatch = cmd.match(/(?:đổi|sửa|cập nhật)\s+(?:chức danh|vị trí|role|title)\s*(?:thành|là|:)\s*(.+)$/i);
+  if (roleMatch && roleMatch[1]) {
+    const newRole = cleanText(roleMatch[1], 100);
+    if (newRole) {
+      return {
+        reply: `Đã cập nhật chức danh Portfolio thành "${newRole}".`,
+        patch: { profile: { role: newRole } },
+        appliedSections: ['profile'],
+        usedAi: false
+      };
+    }
+  }
+
+  // Deterministic location update
+  const locMatch = cmd.match(/(?:đổi|sửa|cập nhật)\s+(?:địa điểm|thành phố|location|nơi ở)\s*(?:thành|là|:)\s*(.+)$/i);
+  if (locMatch && locMatch[1]) {
+    const newLoc = cleanText(locMatch[1], 120);
+    if (newLoc) {
+      return {
+        reply: `Đã cập nhật địa điểm thành "${newLoc}".`,
+        patch: { profile: { location: newLoc } },
+        appliedSections: ['profile'],
+        usedAi: false
+      };
+    }
+  }
+
+  // Deterministic name update
+  const nameMatch = cmd.match(/(?:đổi|sửa|cập nhật)\s+(?:họ tên|tên|họ và tên)\s*(?:thành|là|:)\s*(.+)$/i);
+  if (nameMatch && nameMatch[1]) {
+    const newName = cleanText(nameMatch[1], 80);
+    if (newName) {
+      return {
+        reply: `Đã cập nhật tên hiển thị thành "${newName}".`,
+        patch: { profile: { name: newName } },
+        appliedSections: ['profile'],
+        usedAi: false
+      };
+    }
+  }
+
+  // Fallback bio & skills polish
+  const tagSkills = projs.flatMap(p => Array.isArray(p.tags) ? p.tags : []);
+  const mergedSkills = Array.from(new Set([...existingSkills, ...tagSkills].map(s => cleanText(s, 60)).filter(Boolean))).slice(0, 20);
+  const roleText = prof.role || 'Chuyên viên Công nghệ & Sản phẩm';
+  const expText = exps.length > 0 ? ` từng đảm nhiệm vai trò ${exps[0].title} tại ${exps[0].company}` : '';
+  const skillText = mergedSkills.length > 0 ? ` Thế mạnh cốt lõi: ${mergedSkills.slice(0, 6).join(', ')}.` : '';
+  const projText = projs.length > 0 ? ` Đã trực tiếp xây dựng ${projs.length} dự án thực tế.` : '';
+
+  return {
+    reply: 'Đã tối ưu phần Giới thiệu bản thân (Bio) và tổng hợp kỹ năng từ hồ sơ & dự án của bạn.',
+    patch: {
+      profile: {
+        bio: `${prof.name || 'Tôi'} là ${roleText}${expText}.${skillText}${projText}`.trim()
+      },
+      ...(mergedSkills.length > existingSkills.length ? { skills: mergedSkills } : {})
+    },
+    appliedSections: mergedSkills.length > existingSkills.length ? ['profile', 'skills'] : ['profile'],
+    usedAi: false
+  };
+}
+
 async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cvData = null }) {
   const cmd = cleanText(instruction, 1000);
   if (!cmd) {
@@ -739,11 +858,24 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
     };
   }
 
-  // 2. Check if user asks to pull/sync from CV
+  // 2. Check if user asks to switch portfolio template
+  const requestedTpl = detectRequestedTemplate(cmd);
+  if (requestedTpl) {
+    return {
+      reply: `Đã chuyển giao diện Portfolio sang mẫu "${requestedTpl.label}".`,
+      patch: {
+        template: requestedTpl.id
+      },
+      appliedSections: ['template'],
+      usedAi: false
+    };
+  }
+
+  // 3. Check if user asks to pull/sync from CV
   if (/\b(cv|hồ sơ|lý lịch)\b/i.test(cmd) && /(lấy|đồng bộ|nhập|import|sync|điền|chuyển|đưa)/i.test(cmd)) {
     if (!cvData || Object.keys(cvData).length === 0) {
       return {
-        reply: 'Chưa tìm thấy dữ liệu CV đã lưu trong trình duyệt. Bạn có thể bấm nút "Tải file CV (PDF/DOCX)" ngay bên cạnh để AI Agent đọc CV trực tiếp từ máy tính.',
+        reply: 'Chưa tìm thấy dữ liệu CV đã lưu trong trình duyệt. Bạn có thể bấm nút kẹp ghim (Tải file CV PDF/DOCX) ngay bên dưới khung chat để AI Agent đọc CV trực tiếp từ máy tính.',
         patch: {},
         appliedSections: [],
         needsCvFile: true,
@@ -752,8 +884,8 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
     }
     const cvRes = await importFromCv({ cvData, useAi: true });
     const ext = cvRes.extracted;
-    const wantAll = /toàn bộ|tất cả|hết|full|all/i.test(cmd);
-    const wantProfile = wantAll || /thông tin|họ tên|bio|giới thiệu|liên hệ|profile/i.test(cmd);
+    const wantAll = /toàn bộ|tất cả|hết|full|all|thông tin từ cv/i.test(cmd);
+    const wantProfile = wantAll || /thông tin cá nhân|họ tên|bio|giới thiệu|liên hệ|profile/i.test(cmd);
     const wantExp = wantAll || /kinh nghiệm|experience/i.test(cmd);
     const wantEdu = wantAll || /học vấn|bằng cấp|trường|education/i.test(cmd);
     const wantSkills = wantAll || /kỹ năng|skills?/i.test(cmd);
@@ -784,63 +916,43 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
     }
 
     return {
-      reply: `Đã đồng bộ thành công thông tin từ CV sang Portfolio (${sections.join(', ') || 'không có mục mới'}). Hãy kiểm tra lại và bấm "Lưu Toàn Bộ Hồ Sơ" để cập nhật lên link công khai.`,
+      reply: `Đã đồng bộ thông tin từ CV sang Portfolio (${sections.join(', ') || 'không có mục mới'}).`,
       patch,
       appliedSections: sections,
       usedAi: cvRes.usedAi
     };
   }
 
-  // 3. General AI Agent editing/polishing command on currentPortfolio + optional cvData
-  const buildDeterministicPolish = () => {
-    const prof = currentPortfolio?.profile || {};
-    const exps = Array.isArray(currentPortfolio?.experiences) ? currentPortfolio.experiences : [];
-    const projs = Array.isArray(currentPortfolio?.projects) ? currentPortfolio.projects : [];
-    const existingSkills = Array.isArray(prof.skills) ? prof.skills : [];
-    const tagSkills = projs.flatMap(p => Array.isArray(p.tags) ? p.tags : []);
-    const mergedSkills = Array.from(new Set([...existingSkills, ...tagSkills].map(s => cleanText(s, 60)).filter(Boolean))).slice(0, 20);
-
-    const roleText = prof.role || 'Chuyên viên Công nghệ & Sản phẩm';
-    const expText = exps.length > 0 ? ` từng đảm nhiệm vai trò ${exps[0].title} tại ${exps[0].company}` : '';
-    const skillText = mergedSkills.length > 0 ? ` Thế mạnh cốt lõi: ${mergedSkills.slice(0, 6).join(', ')}.` : '';
-    const projText = projs.length > 0 ? ` Đã trực tiếp xây dựng ${projs.length} dự án thực tế.` : '';
-
-    return {
-      reply: 'Đã tối ưu phần Giới thiệu bản thân (Bio) và tổng hợp kỹ năng từ hồ sơ & dự án của bạn.',
-      patch: {
-        profile: {
-          bio: `${prof.name || 'Tôi'} là ${roleText}${expText}.${skillText}${projText}`.trim()
-        },
-        ...(mergedSkills.length > existingSkills.length ? { skills: mergedSkills } : {})
-      },
-      appliedSections: mergedSkills.length > existingSkills.length ? ['profile', 'skills'] : ['profile'],
-      usedAi: false
-    };
-  };
-
+  // 4. Deterministic shortcuts (greetings, direct field edits, offline fallback)
   if (!callGeminiJSON || (keyManager && keyManager.keys.length === 0)) {
-    return buildDeterministicPolish();
+    return buildDeterministicCommandResponse(cmd, currentPortfolio);
   }
 
-  const prompt = `Bạn là Portfolio AI Agent của ConnectCV. Hãy thực hiện chính xác yêu cầu của người dùng để cập nhật Portfolio của họ.
+  // 5. General Gemini AI Agent conversation & direct portfolio patch
+  const prompt = `Bạn là AI Agent Trợ lý Portfolio chuyên nghiệp của ConnectCV. Hãy giao tiếp tự nhiên bằng tiếng Việt và thực hiện chính xác yêu cầu chỉnh sửa Portfolio của người dùng.
 
 QUY TẮC:
-- CHỈ trả về các trường cần thay đổi trong object "patch". Không trả về trường không liên quan.
+- Nếu người dùng chỉ chào hỏi, hỏi cách dùng hoặc trò chuyện mà chưa yêu cầu sửa nội dung, trả về "patch": {} và "reply" thân thiện, súc tích.
+- Nếu người dùng yêu cầu sửa, CHỈ trả về các trường cần thay đổi trong "patch". Không trả về trường không liên quan.
 - Tuyệt đối KHÔNG bịa tên công ty, trường học, năm tháng hay thành tích số liệu không có trong dữ liệu hiện tại hoặc CV.
-- Với "skills", trả về mảng chuỗi tên kỹ năng.
-- Với "experiences", mỗi item có { title, company, period, description }.
-- Với "educations", mỗi item có { school, degree, period }.
+- "template" (nếu được yêu cầu đổi mẫu) chỉ nhận 1 trong 8 giá trị: "bento", "magic", "timeline", "sidebar", "spotlight", "strata", "showcase", "notion".
+- "skills": mảng chuỗi tên kỹ năng.
+- "experiences": mảng { title, company, period, description }.
+- "educations": mảng { school, degree, period }.
 
 YÊU CẦU NGƯỜI DÙNG:
 "${cmd}"
 
 PORTFOLIO HIỆN TẠI:
 ${JSON.stringify({
+    template: currentPortfolio?.template || 'bento',
     profile: {
       name: currentPortfolio?.profile?.name || '',
       role: currentPortfolio?.profile?.role || '',
       location: currentPortfolio?.profile?.location || '',
       bio: currentPortfolio?.profile?.bio || '',
+      email: currentPortfolio?.profile?.email || '',
+      phone: currentPortfolio?.profile?.phone || '',
       skills: currentPortfolio?.profile?.skills || []
     },
     experiences: currentPortfolio?.experiences || [],
@@ -852,7 +964,7 @@ ${cvData ? `DỮ LIỆU CV THAM KHẢO:\n${JSON.stringify(mapCvBuilderDataToPort
 
 Trả về JSON đúng schema:
 {
-  "reply": "Thông báo ngắn gọn tiếng Việt về những gì đã làm",
+  "reply": "Câu trả lời tự nhiên hoặc tóm tắt ngắn gọn các thay đổi vừa làm",
   "patch": {
     "profile": { "role": "...", "bio": "..." },
     "skills": ["..."]
@@ -864,11 +976,17 @@ Trả về JSON đúng schema:
     aiOut = await callGeminiJSON(prompt, 'gemini-2.5-flash-lite', { timeoutMs: 25000 });
   } catch (err) {
     console.warn('[PortfolioAgent] Command AI fallback:', err.message);
-    return buildDeterministicPolish();
+    return buildDeterministicCommandResponse(cmd, currentPortfolio);
   }
   const rawPatch = aiOut?.patch || {};
   const sanitizedPatch = {};
   const appliedSections = [];
+
+  const allowedTemplates = new Set(PORTFOLIO_TEMPLATE_ALIASES.map(t => t.id));
+  if (typeof rawPatch.template === 'string' && allowedTemplates.has(rawPatch.template.trim().toLowerCase())) {
+    sanitizedPatch.template = rawPatch.template.trim().toLowerCase();
+    appliedSections.push('template');
+  }
 
   if (rawPatch.profile && typeof rawPatch.profile === 'object') {
     sanitizedPatch.profile = {};
@@ -876,7 +994,10 @@ Trả về JSON đúng schema:
     if (rawPatch.profile.role) sanitizedPatch.profile.role = cleanText(rawPatch.profile.role, 100);
     if (rawPatch.profile.location) sanitizedPatch.profile.location = cleanText(rawPatch.profile.location, 120);
     if (rawPatch.profile.bio) sanitizedPatch.profile.bio = cleanText(rawPatch.profile.bio, 600);
+    if (rawPatch.profile.email) sanitizedPatch.profile.email = cleanText(rawPatch.profile.email, 120);
+    if (rawPatch.profile.phone) sanitizedPatch.profile.phone = cleanText(rawPatch.profile.phone, 40);
     if (Object.keys(sanitizedPatch.profile).length > 0) appliedSections.push('profile');
+    else delete sanitizedPatch.profile;
   }
 
   if (Array.isArray(rawPatch.skills) && rawPatch.skills.length > 0) {
@@ -893,7 +1014,8 @@ Trả về JSON đúng schema:
         description: cleanText(e.description || '', 500)
       }))
       .filter(e => e.title || e.company);
-    appliedSections.push('experiences');
+    if (sanitizedPatch.experiences.length > 0) appliedSections.push('experiences');
+    else delete sanitizedPatch.experiences;
   }
 
   if (Array.isArray(rawPatch.educations) && rawPatch.educations.length > 0) {
@@ -904,11 +1026,12 @@ Trả về JSON đúng schema:
         period: cleanText(ed.period || '', 40)
       }))
       .filter(ed => ed.school || ed.degree);
-    appliedSections.push('educations');
+    if (sanitizedPatch.educations.length > 0) appliedSections.push('educations');
+    else delete sanitizedPatch.educations;
   }
 
   return {
-    reply: cleanText(aiOut?.reply || 'Đã cập nhật thông tin theo yêu cầu của bạn.', 300),
+    reply: cleanText(aiOut?.reply || 'Đã xử lý yêu cầu của bạn.', 450),
     patch: sanitizedPatch,
     appliedSections,
     usedAi: true
