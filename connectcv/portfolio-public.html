@@ -595,10 +595,15 @@
 
       if (!sub) {
         const u = getStoredUser();
-        if (u && u.subdomain) sub = u.subdomain;
+        if (u && (u.subdomain || u.fullName || u.username)) {
+          sub = u.subdomain || u.fullName || u.username;
+        }
       }
 
       currentSubdomain = toVietnameseSlug(sub) || 'tuan-nguyen';
+      if (window.location.pathname === '/p' || window.location.pathname === '/p/' || window.location.pathname === '/portfolio' || window.location.pathname === '/portfolio/') {
+        window.history.replaceState({}, '', `/p/${currentSubdomain}${window.location.search}`);
+      }
       const navLabel = document.getElementById('navSubdomainLabel');
       if (navLabel) navLabel.innerText = `p/${currentSubdomain}`;
 

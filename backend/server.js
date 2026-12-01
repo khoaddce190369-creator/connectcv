@@ -142,8 +142,8 @@ app.get('/favicon.ico', (req, res) => {
   return res.status(204).end();
 });
 
-// Phục vụ trang tĩnh Portfolio Công Khai kèm Subdomain (/p/:subdomain)
-app.get(['/p/:subdomain', '/portfolio/:subdomain'], (req, res) => {
+// Phục vụ trang tĩnh Portfolio Công Khai kèm Subdomain (/p/:subdomain và fallback /p/)
+app.get(['/p', '/p/', '/p/:subdomain', '/portfolio', '/portfolio/', '/portfolio/:subdomain'], (req, res) => {
   const portfolioHtml = path.join(connectcvUiPath, 'portfolio-public.html');
   if (fs.existsSync(portfolioHtml)) {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
