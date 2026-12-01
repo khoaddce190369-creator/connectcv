@@ -2956,13 +2956,15 @@
         const headers = { 'Content-Type': 'application/json' };
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
+        if (!portfolioBotHistoryRendered) { loadPortfolioBotHistory(); portfolioBotHistoryRendered = true; }
         const res = await fetch('/api/portfolios/ai-agent/command', {
           method: 'POST',
           headers,
           body: JSON.stringify({
             instruction,
             currentPortfolio: getCurrentPortfolioSnapshot(),
-            cvData: getStoredCvPayload()
+            cvData: getStoredCvPayload(),
+            history: portfolioBotHistory.slice(-12)
           })
         });
         const data = await res.json();
@@ -2987,7 +2989,12 @@
           projects: patch.projects
         }, ['profile', 'experience', 'education', 'skills', 'projects']);
 
-        setPortfolioAgentStatus(data.reply || 'Đã cập nhật xong!', Boolean(data.needsCvFile));
+        const replyText = data.reply || 'Đã cập nhật xong!';
+        portfolioBotHistory.push({ role: 'user', text: instruction });
+        portfolioBotHistory.push({ role: 'assistant', text: replyText });
+        if (portfolioBotHistory.length > 20) portfolioBotHistory = portfolioBotHistory.slice(-20);
+        savePortfolioBotHistory();
+        setPortfolioAgentStatus(replyText, Boolean(data.needsCvFile));
         if (!data.needsCvFile) {
           cmdInput.value = '';
           showToast('AI Agent đã cập nhật Portfolio!');
@@ -3273,6 +3280,24 @@
     let portfolioBotSending = false;
     let portfolioBotHistory = [];
 
+    function getPortfolioBotHistoryKey() {
+      const sub = String(currentSubdomain || 'default').trim().toLowerCase() || 'default';
+      return `connectcv_portfolio_bot_history_${sub}`;
+    }
+
+    function loadPortfolioBotHistory() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(getPortfolioBotHistoryKey()) || '[]');
+        portfolioBotHistory = Array.isArray(raw)
+          ? raw.slice(-20).map(m => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', text: String(m?.text || '').slice(0, 1500) })).filter(m => m.text)
+          : [];
+      } catch { portfolioBotHistory = []; }
+    }
+
+    function savePortfolioBotHistory() {
+      try { localStorage.setItem(getPortfolioBotHistoryKey(), JSON.stringify(portfolioBotHistory.slice(-20))); } catch {}
+    }
+
     function clonePortfolioState(obj) {
       return JSON.parse(JSON.stringify(obj));
     }
@@ -3282,11 +3307,25 @@
       if (btn) btn.classList.toggle('hidden', !portfolioBotUndoSnapshot);
     }
 
+    let portfolioBotHistoryRendered = false;
+
+    function renderPortfolioBotHistory() {
+      const container = document.getElementById('portfolioBotMessages');
+      if (!container || portfolioBotHistoryRendered) return;
+      loadPortfolioBotHistory();
+      if (portfolioBotHistory.length > 0) {
+        container.innerHTML = '';
+        portfolioBotHistory.forEach(m => appendPortfolioBotMessage(m.role, m.text));
+      }
+      portfolioBotHistoryRendered = true;
+    }
+
     function togglePortfolioBot(forceOpen) {
       if (!canEditPortfolio()) return;
       const popup = document.getElementById('portfolioBotPopup');
       if (!popup) return;
       const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : popup.classList.contains('hidden');
+      if (shouldOpen) renderPortfolioBotHistory();
       popup.classList.toggle('hidden', !shouldOpen);
       if (shouldOpen) {
         setTimeout(() => document.getElementById('inpPortfolioBotMsg')?.focus(), 80);
@@ -3498,7 +3537,7 @@
           headers,
           body: JSON.stringify({
             instruction: text,
-            history: portfolioBotHistory.slice(-8),
+            history: portfolioBotHistory.slice(-12),
             currentPortfolio: {
               template: currentTemplate,
               profile: currentProfile,
@@ -3520,7 +3559,8 @@
         const replyText = data.reply || 'Đã xử lý xong!';
         portfolioBotHistory.push({ role: 'user', text });
         portfolioBotHistory.push({ role: 'assistant', text: replyText });
-        if (portfolioBotHistory.length > 16) portfolioBotHistory = portfolioBotHistory.slice(-16);
+        if (portfolioBotHistory.length > 20) portfolioBotHistory = portfolioBotHistory.slice(-20);
+        savePortfolioBotHistory();
         appendPortfolioBotMessage('assistant', replyText, { applied, synced });
         if (applied) {
           showToast(synced ? 'AI Agent đã cập nhật & lưu lên link Public!' : 'AI Agent đã cập nhật Portfolio!');

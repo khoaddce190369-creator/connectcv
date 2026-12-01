@@ -1267,7 +1267,7 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
   }
 
   const safeHistory = Array.isArray(history)
-    ? history.slice(-8).map(h => ({
+    ? history.slice(-12).map(h => ({
         role: h?.role === 'assistant' ? 'assistant' : 'user',
         text: cleanText(h?.text ?? h?.message ?? '', 600)
       })).filter(h => h.text)

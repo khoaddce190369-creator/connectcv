@@ -4758,10 +4758,10 @@ function isQuestionOrAdviceOnly(rawInput) {
   // khi nằm trong từ thường ("xanh lá", "đà nẵng"...).
   const questionTail = /(?:\?|(?:^|\s)(?:à|á|hả|nhỉ|chứ|không|được\s+không|ổn\s+không|thế\s+nào|làm\s+sao|như\s+thế\s+nào)\s*[.!?]*$)/i.test(raw);
   const questionLead = /^(?:(?:bạn|mình|tôi|em)\s+)?(?:có\s+)?(?:nên|có\s+nên|cần|phải|được|should|can|could|would)\b/i.test(raw);
-  const adviceVerb = /\b(?:đánh\s+giá|nhận\s+xét|nhận\s+xét|review|tư\s+vấn|gợi\s+ý|hướng\s+dẫn|thảo\s+luận|phân\s+tích|so\s+sánh|giải\s+thích|giúp\s+mình\s+hiểu)\b/i.test(norm);
-  const questionWord = /\b(?:gì|nào|sao|thế\s+nào|làm\s+sao|như\s+thế\s+nào|tại\s+sao|vì\s+sao|bao\s+nhiêu|khi\s+nào)\b/i.test(norm);
+  const adviceVerb = /\b(?:danh\s+gia|nhan\s+xet|review|tu\s+van|goi\s+y|huong\s+dan|thao\s+luan|phan\s+tich|so\s+sanh|giai\s+thich|giup\s+minh\s+hieu)\b/i.test(norm);
+  const questionWord = /\b(?:gi|nao|sao|the\s+nao|lam\s+sao|nhu\s+the\s+nao|tai\s+sao|vi\s+sao|bao\s+nhieu|khi\s+nao)\b/i.test(norm);
 
-  const explicitEdit = /^(?:(?:hãy|xin\s+hãy|mời)\s+)?(?:thêm|bỏ|xóa|xoá|gỡ|đổi|sửa|sữa|chỉnh|cập\s+nhật|viết|điền|tạo|đặt|chuyển|dịch|đưa|ẩn|hiện|giữ|làm\s+mới|tối\s+ưu)\b/i.test(norm)
+  const explicitEdit = /^(?:(?:hay|xin\s+hay|moi)\s+)?(?:them|bo|xoa|go|doi|sua|chinh|cap\s+nhat|viet|dien|tao|dat|chuyen|dich|dua|an|hien|giu|lam\s+moi|toi\s+uu)\b/i.test(norm)
     && !questionTail && !questionLead;
   if (explicitEdit) return false;
 
@@ -4799,23 +4799,86 @@ function runDeterministicFallback(userMsg, cvData = {}) {
     /^(?:cảm ơn|thanks|thank you|ok|oke|tuyệt|hay quá)\b/i.test(raw.trim());
 
   const buildConversationalReply = () => {
-    if (/^(?:cảm ơn|thanks|thank you|ok|oke|tuyệt|hay quá)\b/i.test(raw.trim())) {
-      return 'Không có gì nhé! Nếu cần chỉnh thêm mục nào, đổi màu sắc hoặc chuẩn hóa câu chữ CV, bạn cứ nhắn tự nhiên cho mình nha.';
+    const t = raw.trim();
+    if (/^(?:cảm ơn|thanks|thank you|ok|oke|tuyệt|hay quá|dạ|vâng)\b/i.test(t)) {
+      return 'Rất vui được hỗ trợ bạn! Nếu bạn muốn chỉnh thêm phần nào trong CV, cứ nói tự nhiên nhé.';
     }
-    if (/(?:chưa có kinh nghiệm|năm\s*[1234]|sinh viên mới|chưa đi làm)/i.test(raw.trim()) && /\b(?:ghi|viết|làm|sao|thế nào|nên)\b/i.test(raw.trim())) {
-      return 'Nếu chưa có kinh nghiệm công ty, ở phần Mục tiêu bạn nên nhấn mạnh kiến thức chuyên ngành, khả năng tự học và mong muốn đóng góp vào vị trí Thực tập/Fresher; đồng thời đưa đồ án môn học hoặc dự án cá nhân vào mục Dự án. Bạn cứ nhắn mình vị trí bạn nhắm tới để mình viết giúp nhé!';
+    if (/(?:chưa có kinh nghiệm|năm\s*[1234]|sinh viên mới|chưa đi làm)/i.test(t) && /\b(?:ghi|viết|làm|sao|thế nào|nên)\b/i.test(t)) {
+      return 'Nếu chưa có kinh nghiệm đi làm, bạn có thể nhấn mạnh học vấn, đồ án môn học, dự án cá nhân, hoạt động hoặc kỹ năng bạn đã thực hành. Bạn muốn mình gợi ý viết phần Mục tiêu hoặc thêm dự án mẫu phù hợp với ngành bạn đang học không?';
     }
-    if (/(?:đánh giá|nhận xét|thiếu gì|ổn chưa|review)/i.test(raw.trim())) {
+    if (/(?:đánh giá|nhận xét|thiếu gì|ổn chưa|review)/i.test(t)) {
       const missing = [];
       if (!cvData?.objective) missing.push('Mục tiêu nghề nghiệp');
       if (!Array.isArray(cvData?.experience) || cvData.experience.length === 0) missing.push('Kinh nghiệm làm việc');
       if (!Array.isArray(cvData?.education) || cvData.education.length === 0) missing.push('Học vấn / Ngành học');
       if (!Array.isArray(cvData?.skills) || cvData.skills.length === 0) missing.push('Kỹ năng chuyên môn');
       return missing.length === 0
-        ? `CV của ${cvData?.profile?.fullName || 'bạn'} đã có đầy đủ các mục chính (${cvData.experience.length} kinh nghiệm, ${cvData.education.length} học vấn, ${cvData.skills.length} kỹ năng). Bạn có muốn mình trau chuốt lại câu chữ ở tab Văn phong hoặc chấm điểm ATS theo JD không?`
-        : `Qua kiểm tra nhanh CV hiện tại, bạn nên bổ sung thêm: ${missing.join(', ')}. Bạn cứ nhắn tự nhiên (VD: "Ngành ATTT", "Từng làm việc ở FPT", "Thêm kỹ năng Python") để mình điền thẳng vào CV giúp nhé!`;
+        ? `CV của ${cvData?.profile?.fullName || 'bạn'} nhìn chung đã có đủ các mục chính. Nếu bạn muốn, mình có thể giúp viết lại cho gọn hơn, tối ưu theo JD, hoặc chỉnh bố cục/màu sắc. Bạn muốn ưu tiên phần nào?`
+        : `Mình thấy CV hiện tại đang thiếu: ${missing.join(', ')}. Bạn có thể nói tự nhiên như "Mình học CNTT ở ĐH FPT Cần Thơ", "Thêm kỹ năng Python", hoặc "Mình từng thực tập ở..." — nếu bạn muốn mình điền luôn vào CV thì cứ nói rõ nhé.`;
     }
-    return 'Mình hiểu câu hỏi của bạn. Mình sẽ chỉ thay đổi CV khi bạn xác nhận muốn áp dụng — nếu chỉ là hỏi đáp hoặc tư vấn thì mình giữ nguyên CV. Bạn muốn mình sửa cụ thể phần nào không?';
+    if (/\b(?:sửa được cv|chỉnh được cv|làm được gì|giúp được gì|bạn có thể làm gì|bạn làm được gì)\b/i.test(t)) {
+      return 'Mình có thể giúp bạn chỉnh trực tiếp trên CV: thêm/sửa thông tin cá nhân, học vấn, kinh nghiệm, kỹ năng, dự án, chứng chỉ, đổi màu, font, bố cục... Bạn cứ nói tự nhiên, ví dụ "Mình học Đại học FPT Cần Thơ" hoặc "Thêm kỹ năng Photoshop", mình sẽ cập nhật vào CV cho bạn.';
+    }
+    return 'Mình đang nghe bạn đây. Nếu bạn muốn mình chỉnh CV, cứ nói rõ phần cần đổi (ví dụ: trường học, kỹ năng, kinh nghiệm, màu sắc...). Còn nếu bạn chỉ muốn hỏi/tư vấn thì mình sẽ giữ nguyên CV và trả lời bạn.';
+  };
+
+  const inferNaturalCvFacts = (text, currentCv) => {
+    const t = String(text || '').trim();
+    const n = normalizeCheck(t);
+    const facts = { profile: {}, education: null, skills: [], experience: null };
+    let changed = false;
+
+    // Tên: "tôi tên là...", "mình là..."
+    const nameM = t.match(/\b(?:tôi tên là|mình tên là|em tên là|tên tôi là|họ và tên(?: của tôi)? là|tên là)\s+([A-ZÀ-Ỹ][^\n,;!?]{1,60})/i);
+    if (nameM) { facts.profile.fullName = sanitizeText(nameM[1], MAX_FULLNAME_LEN); changed = true; }
+
+    // Chức danh/vị trí mong muốn
+    const titleM = t.match(/\b(?:ứng tuyển|muốn làm|mong muốn làm|vị trí|chức danh)\s+(?:vị trí\s+)?(?::|là)?\s*([^\n,;!?]{2,80})/i);
+    if (titleM) { facts.profile.jobTitle = sanitizeText(titleM[1], 80); changed = true; }
+
+    // Học vấn tự nhiên: "tôi học đại học FPT Cần Thơ", "mình đang học tại...", "sinh viên trường..."
+    const eduM = t.match(/\b(?:tôi|mình|em)?\s*(?:đang\s+)?(?:học|theo\s+học|là\s+sinh\s+viên|sinh\s+viên)\s+(?:tại|ở|trường\s+)?([^\n;!?]{4,140})/i)
+      || t.match(/\b(?:trường(?:\s+tôi\s+đang\s+học)?|đại\s+học|cao\s+đẳng|học\s+viện)\s*[:\-]?\s*([^\n;!?]{4,140})/i);
+    if (eduM) {
+      let school = sanitizeText(eduM[1], 120).replace(/^(?:là\s+)/i, '').trim();
+      const majorSplit = school.split(/\s*[,\-–]\s*(?:ngành|chuyên ngành)\s*/i);
+      let major = '';
+      if (majorSplit.length > 1) { school = majorSplit[0].trim(); major = majorSplit.slice(1).join(' ').trim(); }
+      const majorM2 = t.match(/\b(?:ngành|chuyên ngành)\s*[:\-]?\s*([^\n,;!?]{2,100})/i);
+      if (!major && majorM2) major = sanitizeText(majorM2[1], 100);
+      const looksLikeSchool = /(?:đại\s+học|cao\s+đẳng|học\s+viện|trường|university|college|institute|ĐH|DH|FPT|UIT|HCMUS|HUST|NEU|BKHN|CTU)/i.test(school) || major;
+      const badSchool = /^(?:năm\s*[1-5]|kỳ\s*\d+|lớp\b|môn\b|ngành\b)/i.test(school);
+      if (looksLikeSchool && !badSchool) {
+        const eduArr = Array.isArray(currentCv?.education) ? JSON.parse(JSON.stringify(currentCv.education)) : [];
+        const base = eduArr[0] || { id: 'edu_ai_1', school: '', degree: '', fieldOfStudy: '', startDate: '', endDate: '', gpa: '', description: '' };
+        if (school) base.school = school;
+        if (major) { base.fieldOfStudy = major; if (!base.degree || /cử nhân|kỹ sư|bachelor/i.test(base.degree) || base.degree.length < 4) base.degree = /kỹ sư/i.test(major) ? major : `Cử nhân ${major}`; }
+        if (eduArr.length === 0) eduArr.push(base); else eduArr[0] = base;
+        facts.education = eduArr;
+        changed = true;
+      }
+    }
+
+    // Kỹ năng tự nhiên: "biết Python, Docker", "có kỹ năng là..."
+    const skillM = !/(?:xóa|xoá|bỏ|gỡ|đổi|sửa|cập\s+nhật|thứ\s+\d+|#\d+)/i.test(t)
+      && t.match(/\b(?:biết|thành\s+thạo|sử\s+dụng\s+được|quen\s+với|có\s+kỹ\s+năng\s*(?:là|gồm|:)?|kỹ\s+năng\s*(?:là|gồm|:))\s+([^\n!?]{2,180})/i);
+    if (skillM && !questionOnly) {
+      const parsed = parseSkillTokens(skillM[1]).filter(s => s.name && !s.invalidLevel && !s.invalidLength && s.name.length <= 60);
+      if (parsed.length) {
+        const existing = Array.isArray(currentCv?.skills) ? currentCv.skills : [];
+        const names = new Set(existing.map(s => normalizeCheck(s.name || '')));
+        const merged = [...existing.map(s => ({ ...s }))];
+        parsed.forEach((s, i) => { if (!names.has(normalizeCheck(s.name))) merged.push({ id: `sk_ai_${Date.now()}_${i}`, name: s.name, level: s.level || 4 }); });
+        if (merged.length > existing.length) { facts.skills = merged; changed = true; }
+      }
+    }
+
+    if (!changed) return null;
+    const updates = {};
+    if (Object.keys(facts.profile).length) updates.profile = facts.profile;
+    if (facts.education) updates.education = facts.education;
+    if (facts.skills.length) updates.skills = facts.skills;
+    return updates;
   };
 
   const rawLines = raw.split(/\n+/).map(s => s.trim()).filter(Boolean);
@@ -4837,6 +4900,14 @@ function runDeterministicFallback(userMsg, cvData = {}) {
   if (matchedCount === 0 && !questionOnly) {
     for (const clause of clauses) {
       if (applySingleClause(clause, state)) matchedCount++;
+    }
+  }
+  if (Object.keys(state.updates).length === 0 && !questionOnly) {
+    const inferred = inferNaturalCvFacts(raw, cvData);
+    if (inferred) {
+      state.updates = { ...state.updates, ...inferred };
+      matchedCount = Math.max(matchedCount, 1);
+      if (!state.notices.includes('Đã cập nhật thông tin theo cách bạn mô tả tự nhiên.')) state.notices.unshift('Đã cập nhật thông tin theo cách bạn mô tả tự nhiên.');
     }
   }
 
@@ -4867,7 +4938,7 @@ function runDeterministicFallback(userMsg, cvData = {}) {
   } else if (questionOnly) {
     reply = buildConversationalReply();
   } else {
-    reply = 'Tôi chưa nhận diện được trường CV cụ thể cần sửa trong câu này. Bạn có thể nói rõ hơn như: "Xóa tất cả skill chỉ giữ lại UX", "Xóa 3 kỹ năng cuối", "Đổi vị trí công việc thứ 2 thành...", "Đổi level UX thành 3", "Đưa học vấn lên đầu", hoặc "Đổi 2022 thành 2027 trong kinh nghiệm 1" nhé!';
+    reply = 'Mình chưa chắc bạn muốn mình cập nhật phần nào trong CV từ câu này. Bạn có thể nói cụ thể hơn, ví dụ: "Mình học Đại học FPT Cần Thơ", "Thêm kỹ năng Python", "Đổi chức danh thành Backend Developer", hoặc "Đưa học vấn lên đầu" nhé.';
   }
 
   return {
@@ -4888,7 +4959,7 @@ function runDeterministicFallback(userMsg, cvData = {}) {
 
 function buildEditorAgentPrompt(userMsg, cvData, history) {
   const safeHistory = Array.isArray(history)
-    ? history.slice(-6).map(h => ({
+    ? history.slice(-12).map(h => ({
         role: h.role === 'assistant' ? 'assistant' : 'user',
         text: sanitizeText(h.text ?? h.message ?? '', 1500)
       }))
