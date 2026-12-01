@@ -738,6 +738,104 @@ function detectRequestedTemplate(cmd) {
   return null;
 }
 
+function cleanMultilineText(val, maxLen = 2000) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .split(/\r?\n/)
+    .map(l => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
+    .slice(0, maxLen);
+}
+
+function tryBuildStructuredPortfolioPatch(rawCmd, currentPortfolio = {}) {
+  const isCreateIntent = /\b(?:tạo|lập|thiết kế|xây dựng|tự tạo|khởi tạo|create|build|generate)\s+(?:giúp\s+(?:tôi|mình|em)\s+|cho\s+(?:tôi|mình|em)\s+)?(?:1\s+|một\s+)?(?:trang\s+)?portfolio\b/i.test(rawCmd);
+  const hasStructuredKeys = (rawCmd.match(/(?:họ\s*(?:và\s*)?tên|tên|vị\s+trí|chức\s+danh|chuyên\s+ngành|ngành\s+học|trường|kỹ\s+năng|skills?|email|sđt|điện\s+thoại|địa\s+điểm|thành\s+phố|giới\s+thiệu|bio)\s*(?::|\b(?:là|thành)\b)/gi) || []).length >= 2;
+  if (!isCreateIntent && !hasStructuredKeys && !/\bchuyên\s+ngành\b/i.test(rawCmd)) {
+    return null;
+  }
+
+  const prof = currentPortfolio?.profile || {};
+  const existingEdus = Array.isArray(currentPortfolio?.educations) ? currentPortfolio.educations : [];
+  const existingSkills = Array.isArray(prof.skills) ? prof.skills : [];
+
+  const patch = {};
+  const sections = [];
+  const profPatch = {};
+
+  const nameM = rawCmd.match(/(?:họ\s*(?:và\s*)?tên|tên\s+hiển\s+thị|full\s*name)\s*(?::|là|thành)\s*([^\n,;!?]{2,80})/i)
+    || rawCmd.match(/(?:tạo|lập|thiết\s+kế)\s+portfolio\s+(?:cho|của)\s+(?!tôi\b|mình\b|em\b)([A-ZÀ-Ỹ][A-Za-zÀ-ỹ\s]{2,50})(?=$|[\n,;!?]|\s+(?:chuyên|ngành|vị|chức|kỹ|trường|học|tốt|email|sđt|địa|ở|tại))/i);
+  if (nameM && nameM[1]) profPatch.name = cleanText(nameM[1], 80);
+
+  const roleM = rawCmd.match(/(?:chức\s+danh|vị\s+trí(?:\s+ứng\s+tuyển|\s+công\s+việc)?|nghề\s+nghiệp|role|title)\s*(?::|là|thành)?\s*([^\n,;!?]{2,100})/i);
+  const majorM = rawCmd.match(/(?:chuyên\s+ngành|ngành\s+học|major)\s*(?::|là)?\s*([^\n,;!?]{2,100})/i);
+  const schoolM = rawCmd.match(/(?:trường(?:\s+(?:đại\s+học|cao\s+đẳng))?|học\s+(?:tại|ở)|tốt\s+nghiệp\s+(?:trường|tại|ở))\s*(?::|là)?\s*([^\n,;!?]{2,120})/i);
+  const locM = rawCmd.match(/(?:địa\s+điểm|thành\s+phố|nơi\s+ở|location)\s*(?::|là|tại|ở)?\s*([^\n,;!?]{2,100})/i);
+  const emailM = rawCmd.match(/\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/);
+  const phoneM = rawCmd.match(/\b((?:\+?84|0)(?:[\s.-]?\d){8,10})\b/);
+  const skillsM = rawCmd.match(/(?:kỹ\s+năng|skills?|biết|thành\s+thạo|công\s+nghệ)\s*(?::|gồm|là|về)?\s*([^\n;!?]{2,250})/i);
+  const bioM = rawCmd.match(/(?:giới\s+thiệu(?:\s+bản\s+thân)?|bio|mục\s+tiêu)\s*(?::|là)\s*([^\n]{5,500})/i);
+
+  if (roleM && roleM[1]) {
+    profPatch.role = cleanText(roleM[1], 100);
+  } else if (majorM && majorM[1] && (isCreateIntent || !prof.role || prof.role === 'Ứng viên / Chuyên viên')) {
+    profPatch.role = cleanText(`Chuyên viên ${cleanText(majorM[1], 75)}`, 100);
+  }
+  if (locM && locM[1]) profPatch.location = cleanText(locM[1], 120);
+  if (emailM) profPatch.email = emailM[1].trim();
+  if (phoneM) profPatch.phone = phoneM[1].replace(/[\s.-]+/g, '');
+  if (bioM && bioM[1]) profPatch.bio = cleanText(bioM[1], 500);
+
+  if (skillsM && skillsM[1]) {
+    const parsedSkills = skillsM[1]
+      .split(/[,;/|]+/)
+      .map(s => cleanText(s.replace(/^(?:và|and)\s+/i, ''), 60))
+      .filter(Boolean);
+    if (parsedSkills.length > 0) {
+      patch.skills = Array.from(new Set([...(isCreateIntent ? [] : existingSkills), ...parsedSkills])).slice(0, 24);
+      sections.push('skills');
+    }
+  }
+
+  if (majorM || schoolM) {
+    const majorVal = majorM ? cleanText(majorM[1], 100) : '';
+    const schoolVal = schoolM ? cleanText(schoolM[1], 120) : (existingEdus[0]?.school || 'Trường Đại học / Học viện');
+    const degreeText = majorVal ? `Cử nhân ${majorVal.replace(/^cử\s+nhân\s+/i, '')}` : (existingEdus[0]?.degree || 'Cử nhân');
+    patch.educations = existingEdus.length > 0
+      ? [{ ...existingEdus[0], school: schoolVal, degree: degreeText }, ...existingEdus.slice(1)]
+      : [{ school: schoolVal, degree: degreeText, period: 'Hiện tại' }];
+    sections.push('educations');
+  }
+
+  if (!profPatch.bio && (isCreateIntent || Object.keys(profPatch).length > 0)) {
+    const finalName = profPatch.name || prof.name || 'Tôi';
+    const finalRole = profPatch.role || prof.role || 'Chuyên viên Công nghệ';
+    const finalSkills = (patch.skills || existingSkills).slice(0, 5);
+    const majorNote = majorM ? ` với nền tảng chuyên ngành ${cleanText(majorM[1], 70)}` : '';
+    const skillNote = finalSkills.length > 0 ? ` Thế mạnh chuyên môn: ${finalSkills.join(', ')}.` : '';
+    if (isCreateIntent || !prof.bio) {
+      profPatch.bio = cleanText(`${finalName} — ${finalRole}${majorNote}.${skillNote}`, 500);
+    }
+  }
+
+  if (Object.keys(profPatch).length > 0) {
+    patch.profile = profPatch;
+    sections.unshift('profile');
+  }
+
+  if (sections.length === 0) return null;
+  return {
+    reply: isCreateIntent
+      ? 'Đã khởi tạo và cập nhật nội dung Portfolio trực tiếp từ thông tin bạn cung cấp!'
+      : 'Đã cập nhật thông tin hồ sơ Portfolio theo yêu cầu của bạn.',
+    patch,
+    appliedSections: Array.from(new Set(sections)),
+    usedAi: false
+  };
+}
+
 function buildDeterministicCommandResponse(cmd, currentPortfolio = {}) {
   const prof = currentPortfolio?.profile || {};
   const exps = Array.isArray(currentPortfolio?.experiences) ? currentPortfolio.experiences : [];
@@ -748,12 +846,16 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}) {
   if (/^(?:xin chào|chào bạn|chào bot|chào|hello|hi|hey)\b[!.?\s]*$/i.test(cmd) ||
       /(?:bạn làm được gì|hướng dẫn|giúp được gì|có thể làm gì)/i.test(cmd)) {
     return {
-      reply: 'Chào bạn! Tôi là AI Agent Portfolio. Bạn có thể bảo tôi:\n• Dán link repo GitHub để tự tạo dự án chi tiết\n• Đồng bộ thông tin/kinh nghiệm/kỹ năng từ CV (hoặc tải file PDF/DOCX)\n• Sửa chức danh, Bio, kỹ năng, hoặc đổi mẫu giao diện (Read.cv, Bento.me, Notion, Spotlight...)',
+      reply: 'Chào bạn! Tôi là AI Agent Portfolio. Bạn có thể bảo tôi:\n• Tạo Portfolio từ thông tin bạn nhập (tên, ngành học, kỹ năng, kinh nghiệm)\n• Dán link repo GitHub để tự tạo dự án chi tiết\n• Đồng bộ từ CV (hoặc tải file PDF/DOCX)\n• Sửa chức danh, Bio, kỹ năng, hoặc đổi mẫu giao diện',
       patch: {},
       appliedSections: [],
       usedAi: false
     };
   }
+
+  // Structured creation / multi-field update ("Tạo portfolio...", "Họ tên: ...\nChuyên ngành ...")
+  const structuredRes = tryBuildStructuredPortfolioPatch(cmd, currentPortfolio);
+  if (structuredRes) return structuredRes;
 
   // Deterministic skill add: "thêm kỹ năng React, Node.js, Docker"
   const addSkillMatch = cmd.match(/(?:thêm|bổ sung|cập nhật)\s+(?:các\s+)?(?:kỹ năng|skills?)\s*(?::|gồm|là|thành)?\s*(.+)$/i);
@@ -837,7 +939,7 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}) {
 }
 
 async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cvData = null }) {
-  const cmd = cleanText(instruction, 1000);
+  const cmd = cleanMultilineText(instruction, 1500);
   if (!cmd) {
     const err = new Error('Vui lòng nhập yêu cầu cho Portfolio AI Agent.');
     err.status = 400;
