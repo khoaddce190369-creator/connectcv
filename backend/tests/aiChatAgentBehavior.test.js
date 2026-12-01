@@ -601,3 +601,22 @@ test('Contract UI: bundle CV và Portfolio đọc đúng shape reply/updates/pat
     assert.match(portfolioHtml, new RegExp(key), `UI không xử lý patch.${key}`);
   }
 });
+
+test('CV Agent: LLM-first cho nội dung tự nhiên, fast-path cho lệnh cấu trúc đơn giản', async () => {
+  const { cvAgent, calls } = loadAgents({
+    llm: (p) => {
+      const msg = extractCvMessage(p);
+      if (/học đại học fpt/i.test(msg)) return { reply: 'Mình đã cập nhật học vấn FPT Cần Thơ cho bạn.', updates: { education: [{ id: 'edu1', school: 'Đại học FPT Cần Thơ', degree: 'Cử nhân', fieldOfStudy: 'Công nghệ thông tin' }] } };
+      return { reply: 'Mình đã xử lý.', updates: {} };
+    }
+  });
+
+  const natural = await cvAgent.processCvEditorAgent({ message: 'tôi học đại học fpt cần thơ', cvData: baseCv() });
+  assert.equal(natural.body.mode, 'gemini-agent');
+  assert.equal(calls.length, 1);
+
+  const structural = await cvAgent.processCvEditorAgent({ message: 'đổi màu tên sang xanh dương', cvData: baseCv() });
+  assert.equal(structural.body.mode, 'deterministic-agent');
+  assert.equal(structural.body.updates.theme.nameColor, '#0284c7');
+  assert.equal(calls.length, 1, 'Lệnh cấu trúc đơn giản không nên tốn thêm lượt LLM');
+});

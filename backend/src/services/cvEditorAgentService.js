@@ -5107,8 +5107,12 @@ async function processCvEditorAgent(body, options = {}) {
   if (offTopicRefusal) return { status: 200, usedLlm: false, body: offTopicRefusal };
 
   const detResult = runDeterministicFallback(userMsg, cvData);
+  const detKeys = Object.keys(detResult.updates || {});
+  const isSimpleStructural = detKeys.length > 0 && detKeys.every(k => ['theme', 'sectionsVisibility', 'sectionOrder'].includes(k));
 
-  if (detResult.matchedAllClauses && !detResult.needsLlmCopywriting) {
+  // LLM-first cho hiểu ý tự nhiên/tailoring/nội dung; deterministic fast-path chỉ cho
+  // chỉnh sửa cấu trúc rõ ràng (màu/font/bố cục/ẩn hiện) để tiết kiệm quota.
+  if (detResult.matchedAllClauses && !detResult.needsLlmCopywriting && isSimpleStructural) {
     return {
       status: 200,
       usedLlm: false,
@@ -5240,12 +5244,15 @@ async function processCvEditorAgent(body, options = {}) {
     }
   }
 
+  const fallbackMode = (Object.keys(detResult.updates || {}).length > 0 || (detResult.operations || []).length > 0)
+    ? 'deterministic-agent'
+    : (detResult.mode || 'fallback-local');
   return {
     status: 200,
     usedLlm: false,
     body: {
       success: true,
-      mode: detResult.mode,
+      mode: fallbackMode,
       reply: detResult.reply,
       operations: detResult.operations,
       diff: detResult.diff,
