@@ -4834,7 +4834,13 @@ function runDeterministicFallback(userMsg, cvData = {}) {
 
     // Chức danh/vị trí mong muốn
     const titleM = t.match(/\b(?:ứng tuyển|muốn làm|mong muốn làm|vị trí|chức danh)\s+(?:vị trí\s+)?(?::|là)?\s*([^\n,;!?]{2,80})/i);
-    if (titleM) { facts.profile.jobTitle = sanitizeText(titleM[1], 80); changed = true; }
+    if (titleM) {
+      let title = sanitizeText(titleM[1], 80).trim();
+      // Cắt bỏ phần lệnh tinh chỉnh đi kèm ("... hãy tinh chỉnh mọi thứ cho phù hợp")
+      title = title.split(/\s+(?:hãy|hay|giúp|và|để|nhằm|sao cho|cho phù hợp|phù hợp với|tinh chỉnh|tối ưu|optimize|tailor|viết lại|chỉnh sửa|cải thiện)\b/i)[0].trim();
+      title = title.replace(/[.,;:!?-]+$/, '').trim();
+      if (title.length >= 2 && title.length <= 60) { facts.profile.jobTitle = title; changed = true; }
+    }
 
     // Học vấn tự nhiên: "tôi học đại học FPT Cần Thơ", "mình đang học tại...", "sinh viên trường..."
     const eduM = t.match(/\b(?:tôi|mình|em)?\s*(?:đang\s+)?(?:học|theo\s+học|là\s+sinh\s+viên|sinh\s+viên)\s+(?:tại|ở|trường\s+)?([^\n;!?]{4,140})/i)
@@ -4878,7 +4884,8 @@ function runDeterministicFallback(userMsg, cvData = {}) {
     if (Object.keys(facts.profile).length) updates.profile = facts.profile;
     if (facts.education) updates.education = facts.education;
     if (facts.skills.length) updates.skills = facts.skills;
-    return updates;
+    const tailoringIntent = /\b(?:tinh\s+chỉnh|tối\s+ưu|optimi[sz]e|tailor|phù\s+hợp\s+với\s+vị\s+trí|match\s+với|viết\s+lại|làm\s+nổi\s+bật|chỉnh\s+sửa\s+toàn\s+bộ|mọi\s+thứ)\b/i.test(t);
+    return { updates, needsLlmCopywriting: tailoringIntent };
   };
 
   const rawLines = raw.split(/\n+/).map(s => s.trim()).filter(Boolean);
@@ -4902,12 +4909,15 @@ function runDeterministicFallback(userMsg, cvData = {}) {
       if (applySingleClause(clause, state)) matchedCount++;
     }
   }
+  let inferredNeedsLlm = false;
   if (Object.keys(state.updates).length === 0 && !questionOnly) {
     const inferred = inferNaturalCvFacts(raw, cvData);
     if (inferred) {
-      state.updates = { ...state.updates, ...inferred };
+      const inferredUpdates = inferred.updates || inferred;
+      inferredNeedsLlm = Boolean(inferred.needsLlmCopywriting);
+      state.updates = { ...state.updates, ...inferredUpdates };
       matchedCount = Math.max(matchedCount, 1);
-      if (!state.notices.includes('Đã cập nhật thông tin theo cách bạn mô tả tự nhiên.')) state.notices.unshift('Đã cập nhật thông tin theo cách bạn mô tả tự nhiên.');
+      if (!inferredNeedsLlm && !state.notices.includes('Đã cập nhật thông tin theo cách bạn mô tả tự nhiên.')) state.notices.unshift('Đã cập nhật thông tin theo cách bạn mô tả tự nhiên.');
     }
   }
 
@@ -4918,7 +4928,8 @@ function runDeterministicFallback(userMsg, cvData = {}) {
   const hasUpdates = Object.keys(sanitizedUpdates).length > 0;
 
   const needsLlmCopywriting =
-    /\b(?:thu\s+hut\s+hon|an\s+tuong\s+hon|chuyen\s+nghiep\s+hon|tom\s+gon|rut\s+gon|vua\s+dep\s+1\s+trang|(?:dich\s+(?:sang|ra)|viet\s+bang|chuyen\s+ngon\s+ngu\s+sang)\s+(?:tieng\s+anh|english|tieng\s+viet)|nhan\s+xet|danh\s+gia|gop\s+y|tu\s+van|viet\s+mo\s+ta|chuan\s+star)\b/i.test(norm) ||
+    inferredNeedsLlm ||
+    /\b(?:thu\s+hut\s+hon|an\s+tuong\s+hon|chuyen\s+nghiep\s+hon|tom\s+gon|rut\s+gon|vua\s+dep\s+1\s+trang|(?:dich\s+(?:sang|ra)|viet\s+bang|chuyen\s+ngon\s+ngu\s+sang)\s+(?:tieng\s+anh|english|tieng\s+viet)|nhan\s+xet|danh\s+gia|gop\s+y|tu\s+van|viet\s+mo\s+ta|chuan\s+star|tinh\s+chinh|toi\s+uu|phu\s+hop\s+voi|match\s+voi|tailor|optimi[sz]e|lam\s+noi\s+bat)\b/i.test(norm) ||
     matchedCount < clauses.length;
 
   let reply = '';
@@ -4930,6 +4941,9 @@ function runDeterministicFallback(userMsg, cvData = {}) {
     reply = `Tôi đã cập nhật vào CV cho bạn: ${summaryItems.join('; ')}${diff.length > 6 ? ` và ${diff.length - 6} thay đổi khác` : ''}.`;
     if (state.alreadySetNotes.length > 0) reply += ` (Lưu ý: ${dedupeStrings(state.alreadySetNotes).join('; ')}.)`;
     if (allNotices.length > 0) reply += ' ' + allNotices.join(' ');
+    if (inferredNeedsLlm && !questionOnly) {
+      reply += ' Để mình tinh chỉnh kỹ hơn mục tiêu, kinh nghiệm và kỹ năng cho đúng vị trí này, bạn thử lại sau một lúc (hoặc nói rõ: "viết lại mục tiêu cho vị trí SOC L1") nhé.';
+    }
   } else if (allNotices.length > 0) {
     reply = allNotices.join(' ');
   } else if (state.alreadySetNotes.length > 0 || matchedCount > 0) {
