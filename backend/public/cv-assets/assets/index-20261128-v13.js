@@ -1525,7 +1525,7 @@ rQ=()=>{
     [y,b]=Lt.useState(!1),
     m=Lt.useRef(null);
 
-  Lt.useEffect(()=>{var re;(re=m.current)==null||re.scrollIntoView({behavior:"smooth"})},[f,y]);
+  Lt.useEffect(()=>{var re=m.current;if(re){var p=re.parentElement;p&&(p.scrollTop=p.scrollHeight)}},[f,y]);
   Lt.useEffect(()=>{try{localStorage.setItem(UNDO_KEY,JSON.stringify(undoStack.slice(0,MAX_UNDO)))}catch{}},[undoStack]);
   Lt.useEffect(()=>{try{localStorage.setItem(CHAT_KEY,JSON.stringify(f.slice(-24)))}catch{}},[f]);
   Lt.useEffect(()=>{try{localStorage.setItem(MODE_KEY,previewMode?"preview":"auto")}catch{}},[previewMode]);
