@@ -6,6 +6,7 @@
 //  - Không bịa dữ liệu, không sửa nhầm khi người dùng chỉ hỏi
 // Gemini được mock để chạy offline và kiểm soát chính xác đầu ra.
 
+const fs = require('fs');
 const path = require('path');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -972,4 +973,41 @@ test('CV & Portfolio AI Agent: phân tích link GitHub, GitLab và live demo HTM
   } finally {
     global.fetch = origFetch;
   }
+});
+
+test('Portfolio Design Templates: dribbble, editorial, contra được hỗ trợ đồng bộ backend + UI + AI Agent', async () => {
+  const { portfolioAgent, calls } = loadAgents({
+    llm: () => {
+      throw new Error('Không được gọi LLM khi user yêu cầu đổi template rõ ràng');
+    }
+  });
+
+  const cases = [
+    { instruction: 'Đổi mẫu sang Dribbble', expected: 'dribbble' },
+    { instruction: 'Chuyển giao diện sang Swiss Editorial', expected: 'editorial' },
+    { instruction: 'Dùng mẫu Contra Studio cho mình nhé', expected: 'contra' }
+  ];
+
+  for (const item of cases) {
+    const res = await portfolioAgent.runPortfolioAgentCommand({
+      instruction: item.instruction,
+      currentPortfolio: basePortfolio()
+    });
+    assert.equal(res.usedAi, false);
+    assert.equal(res.patch.template, item.expected);
+  }
+  assert.equal(calls.length, 0);
+
+  const routesCode = fs.readFileSync(path.join(backendDir, 'src/routes/portfolios.js'), 'utf8');
+  const portfolioHtml = fs.readFileSync(path.join(backendDir, '../connectcv/portfolio-public.html'), 'utf8');
+  const indexHtml = fs.readFileSync(path.join(backendDir, '../connectcv/index.html'), 'utf8');
+
+  for (const tpl of ['bento', 'magic', 'timeline', 'sidebar', 'spotlight', 'strata', 'showcase', 'notion', 'dribbble', 'editorial', 'contra']) {
+    assert.match(routesCode, new RegExp(`'${tpl}'`), `Backend VALID_TEMPLATES thiếu ${tpl}`);
+    assert.match(portfolioHtml, new RegExp(`btnTpl-${tpl}`), `portfolio-public.html thiếu nút ${tpl}`);
+    assert.match(indexHtml, new RegExp(`applyPortfolioTemplate\\('${tpl}'\\)`), `index.html thiếu modal card ${tpl}`);
+  }
+  assert.match(portfolioHtml, /function renderDribbbleTemplate\(\)/);
+  assert.match(portfolioHtml, /function renderEditorialTemplate\(\)/);
+  assert.match(portfolioHtml, /function renderContraTemplate\(\)/);
 });

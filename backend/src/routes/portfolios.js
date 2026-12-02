@@ -17,7 +17,10 @@ const VALID_TEMPLATES = new Set([
   'spotlight',
   'strata',
   'showcase',
-  'notion'
+  'notion',
+  'dribbble',
+  'editorial',
+  'contra'
 ]);
 
 function normalizeTemplate(tpl) {

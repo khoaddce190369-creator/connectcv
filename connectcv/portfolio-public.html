@@ -91,24 +91,24 @@
     }
   </style>
 </head>
-<body class="bg-[#fafafa] dark:bg-[#0a0a0a] text-neutral-900 dark:text-neutral-100 min-h-screen flex flex-col font-sans selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black transition-colors duration-300 pb-28">
+<body class="bg-[#fafafa] dark:bg-[#0a0a0a] text-neutral-900 dark:text-neutral-100 min-h-screen flex flex-col font-sans selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black transition-colors duration-300 pb-28 overflow-x-hidden">
 
   <!-- ==================== TOP STANDALONE LANDING NAVBAR ==================== -->
   <header class="w-full sticky top-0 z-40 bg-white/80 dark:bg-neutral-950/80 backdrop-blur-md border-b border-neutral-200/70 dark:border-neutral-800/80 transition-colors">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-4">
       
       <!-- Left: Logo & Subdomain -->
-      <div class="flex items-center gap-3 shrink-0">
-        <a href="/" class="group flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100 transition-colors" title="Về trang chủ ConnectCV">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
+        <a href="/" class="group flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100 transition-colors shrink-0" title="Về trang chủ ConnectCV">
           <img src="/assets/logo.png" alt="ConnectCV" class="h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105" />
           <span class="hidden sm:inline font-heading font-extrabold text-sm tracking-tight text-neutral-900 dark:text-white">
             CONNECT<span class="text-blue-600 dark:text-blue-400">CV</span>
           </span>
         </a>
-        <span class="text-neutral-300 dark:text-neutral-700 hidden sm:inline">/</span>
-        <button onclick="copySubdomainUrl()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800/90 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white text-xs font-mono transition-colors cursor-pointer" title="Bấm để sao chép link công khai">
-          <span id="navSubdomainLabel">p/tuan-nguyen</span>
-          <svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg>
+        <span class="text-neutral-300 dark:text-neutral-700 hidden sm:inline shrink-0">/</span>
+        <button onclick="copySubdomainUrl()" class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800/90 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white text-xs font-mono transition-colors cursor-pointer min-w-0 max-w-[140px] sm:max-w-[200px]" title="Bấm để sao chép link công khai">
+          <span id="navSubdomainLabel" class="truncate">p/tuan-nguyen</span>
+          <svg class="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg>
         </button>
       </div>
 
@@ -122,10 +122,13 @@
         <button onclick="setTemplate('strata')" id="btnTpl-strata" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Strata</button>
         <button onclick="setTemplate('showcase')" id="btnTpl-showcase" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Behance Case</button>
         <button onclick="setTemplate('notion')" id="btnTpl-notion" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Notion Docs</button>
+        <button onclick="setTemplate('dribbble')" id="btnTpl-dribbble" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Dribbble</button>
+        <button onclick="setTemplate('editorial')" id="btnTpl-editorial" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Swiss Editorial</button>
+        <button onclick="setTemplate('contra')" id="btnTpl-contra" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Contra Studio</button>
       </div>
 
       <!-- Right: Preview Public, Chỉnh sửa, Theme -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Nút Xem góc độ Public (Chỉ hiện với Chủ sở hữu) -->
         <button id="btnTogglePublicPreview" onclick="togglePublicPreview(true)" class="hidden px-3 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 text-xs font-semibold items-center gap-1.5 transition-colors cursor-pointer" title="Xem trang dưới góc độ khách truy cập">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -157,6 +160,9 @@
       <button onclick="setTemplate('strata')" id="btnTplMobile-strata" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Strata</button>
       <button onclick="setTemplate('showcase')" id="btnTplMobile-showcase" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Behance Case</button>
       <button onclick="setTemplate('notion')" id="btnTplMobile-notion" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Notion Docs</button>
+      <button onclick="setTemplate('dribbble')" id="btnTplMobile-dribbble" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Dribbble</button>
+      <button onclick="setTemplate('editorial')" id="btnTplMobile-editorial" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Swiss Editorial</button>
+      <button onclick="setTemplate('contra')" id="btnTplMobile-contra" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Contra Studio</button>
     </div>
 
     <!-- Banner thông báo đang ở chế độ Preview Public (Chỉ hiện với Chủ sở hữu) -->
@@ -865,7 +871,10 @@
       spotlight: 'Tailwind UI Spotlight',
       strata: 'HTML5 UP Strata',
       showcase: 'Behance Case Study',
-      notion: 'Notion Portfolio Docs'
+      notion: 'Notion Portfolio Docs',
+      dribbble: 'Dribbble Shot Gallery',
+      editorial: 'Swiss Editorial / Awwwards',
+      contra: 'Contra Freelance Studio'
     };
     const ALL_TEMPLATES = Object.keys(TEMPLATE_NAMES);
 
@@ -1315,6 +1324,12 @@
         container.innerHTML = renderShowcaseTemplate();
       } else if (currentTemplate === 'notion') {
         container.innerHTML = renderNotionTemplate();
+      } else if (currentTemplate === 'dribbble') {
+        container.innerHTML = renderDribbbleTemplate();
+      } else if (currentTemplate === 'editorial') {
+        container.innerHTML = renderEditorialTemplate();
+      } else if (currentTemplate === 'contra') {
+        container.innerHTML = renderContraTemplate();
       } else {
         container.innerHTML = renderBentoTemplate();
       }
@@ -1448,7 +1463,7 @@
 
             <!-- Other Projects -->
             ${otherProjects.length > 0 ? `
-              <div class="col-span-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div class="col-span-1 md:col-span-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 ${otherProjects.map(p => `
                   <div class="card-clean rounded-3xl p-4 bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs flex flex-col justify-between space-y-3 group">
                     <div class="aspect-video w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800">
@@ -1471,7 +1486,7 @@
             ` : ''}
 
             <!-- Work Experience (6 Cols) -->
-            <div class="col-span-12 lg:col-span-6 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-4" id="experience">
+            <div class="col-span-1 md:col-span-12 lg:col-span-6 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-4" id="experience">
               <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 font-mono">Kinh nghiệm làm việc</span>
               <div class="space-y-4 pt-1">
                 ${experiences.length ? experiences.map(exp => `
@@ -1488,7 +1503,7 @@
             </div>
 
             <!-- Education & GitHub (6 Cols) -->
-            <div class="col-span-12 lg:col-span-6 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-5">
+            <div class="col-span-1 md:col-span-12 lg:col-span-6 p-6 sm:p-7 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-5">
               <div>
                 <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 font-mono">Học vấn &amp; Bằng cấp</span>
                 <div class="space-y-3 mt-3">
@@ -1518,7 +1533,7 @@
             </div>
 
             <!-- Clean Contact Banner -->
-            <div class="col-span-12 p-7 sm:p-9 rounded-3xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex flex-col md:flex-row items-start md:items-center justify-between gap-6" id="contact">
+            <div class="col-span-1 md:col-span-12 p-7 sm:p-9 rounded-3xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex flex-col md:flex-row items-start md:items-center justify-between gap-6" id="contact">
               <div class="space-y-1.5">
                 <h3 class="font-heading font-extrabold text-xl sm:text-2xl tracking-tight">Kết nối trao đổi cơ hội hợp tác</h3>
                 <p class="text-xs sm:text-sm text-neutral-300 dark:text-neutral-600 max-w-xl">
@@ -1551,7 +1566,7 @@
       return `
         <article class="max-w-2xl mx-auto px-6 py-12 sm:py-16 space-y-14 animate-fade-up" id="about">
           <!-- Vercel Minimal Header Nav -->
-          <nav class="flex items-center justify-between gap-4 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          <nav class="flex flex-wrap items-center justify-between gap-3 text-xs font-medium text-neutral-500 dark:text-neutral-400">
             <div class="flex items-center gap-5">
               <a href="#about" class="text-neutral-900 dark:text-white font-semibold">Giới thiệu</a>
               <a href="#experience" class="hover:text-neutral-900 dark:hover:text-white transition-colors">Kinh nghiệm</a>
@@ -1705,7 +1720,7 @@
               ${projects.length ? projects.map(p => `
                 <div class="grid grid-cols-1 sm:grid-cols-[135px_1fr] gap-3 sm:gap-6 items-start">
                   <div class="aspect-video sm:aspect-[4/3] w-full rounded-lg overflow-hidden border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100">
-                    <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full h-full object-cover" />
+                    <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" alt="${escHtml(p.title)}" class="w-full h-full object-cover" />
                   </div>
                   <div class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
@@ -1863,7 +1878,7 @@
                 <div class="space-y-5">
                   ${projects.length ? projects.map(p => `
                     <div class="p-5 rounded-xl bg-white dark:bg-[#112240] border border-slate-200/80 dark:border-[#233554] hover:border-blue-400 dark:hover:border-[#64ffda]/50 transition-all flex flex-col sm:flex-row gap-5">
-                      <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full sm:w-44 aspect-video object-cover rounded-lg border border-slate-200/70 dark:border-[#233554] shrink-0 bg-slate-100" />
+                      <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" alt="${escHtml(p.title)}" class="w-full sm:w-44 aspect-video object-cover rounded-lg border border-slate-200/70 dark:border-[#233554] shrink-0 bg-slate-100" />
                       <div class="flex-1 flex flex-col justify-between space-y-2.5">
                         <div class="space-y-1.5">
                           <h3 class="font-heading font-bold text-base text-slate-900 dark:text-[#ccd6f6]">${escHtml(p.title)}</h3>
@@ -1946,7 +1961,7 @@
 
       return `
         <div class="w-full bg-zinc-50 dark:bg-black min-h-[calc(100vh-56px)] px-0 sm:px-6 lg:px-8 animate-fade-up" id="about">
-          <div class="max-w-5xl mx-auto bg-white dark:bg-zinc-900 ring-1 ring-zinc-200/80 dark:ring-zinc-300/20 px-6 sm:px-12 py-10 sm:py-14 space-y-14">
+          <div class="max-w-5xl mx-auto overflow-hidden bg-white dark:bg-zinc-900 ring-1 ring-zinc-200/80 dark:ring-zinc-300/20 px-6 sm:px-12 py-10 sm:py-14 space-y-14">
 
             <!-- Spotlight Pill Nav -->
             <div class="flex flex-wrap items-center justify-between gap-4">
@@ -1975,7 +1990,7 @@
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-2">
                 ${projects.slice(0, 4).map((p, idx) => `
                   <a href="${escHtml(p.demoUrl || '#projects')}" target="${p.demoUrl ? '_blank' : '_self'}" rel="noopener noreferrer" class="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 ring-1 ring-zinc-900/5 dark:ring-white/10 ${idx % 2 === 0 ? 'sm:rotate-1' : 'sm:-rotate-1'} hover:rotate-0 transition-transform duration-300">
-                    <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   </a>
                 `).join('')}
               </div>
@@ -2123,7 +2138,7 @@
                 ${projects.length ? projects.map(p => `
                   <article class="space-y-2.5 group">
                     <div class="aspect-video w-full rounded-md overflow-hidden bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800">
-                      <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     </div>
                     <h3 class="font-heading font-semibold text-sm text-neutral-900 dark:text-white">${escHtml(p.title)}</h3>
                     <p class="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">${escHtml(p.description)}</p>
@@ -2206,11 +2221,12 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b border-neutral-200 dark:border-neutral-800 pb-10">
             <div class="lg:col-span-8 space-y-4">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200/70 dark:border-blue-800">
-                Case Study Portfolio${displayRole ? ` · ${escHtml(displayRole)}` : ''}
+                Case Study Portfolio${currentProfile.location ? ` · ${escHtml(currentProfile.location)}` : ''}
               </span>
               <h1 class="font-heading font-extrabold text-3xl sm:text-5xl text-neutral-900 dark:text-white tracking-tight leading-[1.12]">
                 ${escHtml(currentProfile.name)}
               </h1>
+              ${displayRole ? `<p class="text-base sm:text-lg font-semibold text-blue-600 dark:text-blue-400">${escHtml(displayRole)}</p>` : ''}
               <p class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-2xl">
                 ${escHtml(currentProfile.bio)}
               </p>
@@ -2236,7 +2252,7 @@
                 <div class="group rounded-3xl p-5 bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
                   <div class="space-y-4">
                     <div class="aspect-video w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800 relative">
-                      <img src="${escHtml(p.image)}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase bg-neutral-900/75 text-white backdrop-blur-xs">Case 0${idx + 1}</span>
                     </div>
                     <div class="space-y-2">
@@ -2374,7 +2390,7 @@
               <div class="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
                 <table class="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr class="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-850 text-neutral-500">
+                    <tr class="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/70 text-neutral-500 dark:text-neutral-300">
                       <th class="py-2.5 px-3 font-semibold">Tên dự án</th>
                       <th class="py-2.5 px-3 font-semibold hidden sm:table-cell">Mô tả</th>
                       <th class="py-2.5 px-3 font-semibold">Công nghệ</th>
@@ -2445,6 +2461,427 @@
       `;
     }
 
+    // =========================================================================
+    // TEMPLATE 9: DRIBBBLE / FRAMER SHOT GALLERY (DESIGNERS & CREATIVES)
+    // =========================================================================
+    function renderDribbbleTemplate() {
+      const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
+      const socialBadges = renderSocialBadgesHtml();
+
+      return `
+        <div class="w-full bg-white dark:bg-[#0d0c22] text-neutral-900 dark:text-neutral-100 min-h-[calc(100vh-56px)] animate-fade-up" id="about">
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-14">
+
+            <!-- Centered Designer Hero (Dribbble Profile Style) -->
+            <header class="max-w-3xl mx-auto text-center space-y-5">
+              <div class="inline-flex flex-col items-center gap-3">
+                <div class="relative">
+                  <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-24 h-24 rounded-full object-cover ring-4 ring-pink-100 dark:ring-pink-500/20 shadow-md" />
+                  <span class="absolute -bottom-1 right-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ea4c89] text-white shadow-xs">Designer</span>
+                </div>
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/70 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  <span>Sẵn sàng nhận dự án &amp; cơ hội mới${currentProfile.location ? ` · ${escHtml(currentProfile.location)}` : ''}</span>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <h1 class="font-heading font-extrabold text-3xl sm:text-5xl tracking-tight text-[#0d0c22] dark:text-white leading-tight">
+                  ${escHtml(currentProfile.name)}
+                </h1>
+                ${displayRole ? `<p class="text-base sm:text-lg font-semibold text-[#ea4c89] dark:text-pink-400">${escHtml(displayRole)}</p>` : ''}
+                <p class="text-sm sm:text-[15px] text-neutral-600 dark:text-neutral-300 leading-relaxed max-w-2xl mx-auto">
+                  ${escHtml(currentProfile.bio)}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-5 py-2.5 rounded-full bg-[#0d0c22] dark:bg-white text-white dark:text-[#0d0c22] text-xs font-bold hover:opacity-90 transition-opacity shadow-xs">Liên hệ hợp tác</a>` : ''}
+                ${socialBadges}
+              </div>
+
+              ${skills.length ? `
+                <div class="flex flex-wrap items-center justify-center gap-1.5 pt-2" id="skills">
+                  ${skills.map(sk => `<span class="px-3 py-1 rounded-full text-xs font-medium bg-neutral-100 dark:bg-white/10 text-neutral-700 dark:text-neutral-200 border border-neutral-200/70 dark:border-white/10">${escHtml(sk)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </header>
+
+            <!-- Dribbble 3-Column Visual Shot Grid -->
+            <section class="space-y-6" id="projects">
+              <div class="flex items-center justify-between border-b border-neutral-200/80 dark:border-white/10 pb-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#ea4c89]"></span>
+                  <h2 class="font-heading font-extrabold text-lg sm:text-xl text-[#0d0c22] dark:text-white">Visual Shots &amp; Sản phẩm thiết kế</h2>
+                </div>
+                <span class="text-xs font-mono text-neutral-400">${projects.length} shots</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                ${projects.length ? projects.map(p => `
+                  <article class="group flex flex-col space-y-3">
+                    <div class="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 shadow-xs group-hover:shadow-lg transition-all duration-300">
+                      <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      <div class="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/75 via-black/35 to-transparent flex items-end justify-between gap-2 opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <span class="text-xs font-bold text-white truncate">${escHtml(p.title)}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-full bg-white text-[#0d0c22] text-[10px] font-bold hover:bg-pink-50">Live &#8599;</a>` : ''}
+                          ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-xs text-white text-[10px] font-semibold hover:bg-white/30">Code</a>` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="px-0.5 space-y-1.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <h3 class="font-heading font-bold text-sm text-[#0d0c22] dark:text-white truncate">${escHtml(p.title)}</h3>
+                        <div class="flex items-center gap-1 shrink-0">
+                          ${(p.tags || []).slice(0, 2).map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-pink-50 dark:bg-pink-500/15 text-[#c22d68] dark:text-pink-300">${escHtml(t)}</span>`).join('')}
+                        </div>
+                      </div>
+                      <p class="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-2 leading-relaxed">${escHtml(p.description)}</p>
+                    </div>
+                  </article>
+                `).join('') : '<p class="col-span-full py-8 text-center text-sm text-neutral-400">Chưa có sản phẩm thiết kế nào được thêm.</p>'}
+              </div>
+            </section>
+
+            <!-- Experience & Education Strip -->
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2" id="experience">
+              <div class="p-6 rounded-2xl bg-neutral-50 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 space-y-4">
+                <h2 class="font-heading font-bold text-base text-[#0d0c22] dark:text-white">Kinh nghiệm thiết kế</h2>
+                <div class="space-y-4">
+                  ${experiences.length ? experiences.map(e => `
+                    <div class="space-y-1 border-l-2 border-[#ea4c89]/50 pl-3.5">
+                      <div class="flex items-baseline justify-between gap-2">
+                        <h3 class="font-bold text-xs text-[#0d0c22] dark:text-white">${escHtml(e.title)}</h3>
+                        <span class="text-[11px] font-mono text-neutral-400 shrink-0">${escHtml(e.period)}</span>
+                      </div>
+                      <p class="text-xs font-semibold text-[#ea4c89] dark:text-pink-400">${escHtml(e.company)}</p>
+                      <p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">${escHtml(e.description || '')}</p>
+                    </div>
+                  `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật kinh nghiệm.</p>'}
+                </div>
+              </div>
+
+              <div class="p-6 rounded-2xl bg-neutral-50 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 flex flex-col justify-between space-y-5" id="contact">
+                <div class="space-y-4">
+                  <h2 class="font-heading font-bold text-base text-[#0d0c22] dark:text-white">Học vấn &amp; Đào tạo</h2>
+                  <div class="space-y-3">
+                    ${educations.length ? educations.map(ed => `
+                      <div>
+                        <div class="flex items-baseline justify-between gap-2">
+                          <h3 class="font-bold text-xs text-[#0d0c22] dark:text-white">${escHtml(ed.school)}</h3>
+                          <span class="text-[11px] font-mono text-neutral-400 shrink-0">${escHtml(ed.period)}</span>
+                        </div>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400">${escHtml(ed.degree)}</p>
+                      </div>
+                    `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật học vấn.</p>'}
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-white dark:bg-[#0d0c22] border border-neutral-200/80 dark:border-white/10 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-[#0d0c22] dark:text-white">Cần trao đổi về dự án Design?</p>
+                    <p class="text-[11px] text-neutral-500 truncate">${escHtml(s.email || currentProfile.location || 'Liên hệ qua ConnectCV')}</p>
+                  </div>
+                  ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-4 py-2 rounded-full bg-[#ea4c89] hover:bg-[#d63b78] text-white text-xs font-bold shrink-0 transition-colors">Gửi Email</a>` : ''}
+                </div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 10: SWISS EDITORIAL / AWWWARDS (BRAND & PRODUCT DESIGNERS)
+    // =========================================================================
+    function renderEditorialTemplate() {
+      const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
+
+      return `
+        <div class="w-full bg-[#fafaf9] dark:bg-[#0c0a09] text-stone-900 dark:text-stone-100 min-h-[calc(100vh-56px)] animate-fade-up" id="about">
+          <div class="max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-16 space-y-16">
+
+            <!-- Swiss Editorial Typographic Header -->
+            <header class="space-y-8 border-b-2 border-stone-900 dark:border-stone-200 pb-10">
+              <div class="flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono uppercase tracking-widest text-stone-500 dark:text-stone-400">
+                <span>PORTFOLIO EDITION / ${new Date().getFullYear()}</span>
+                <span>${escHtml(currentProfile.location || 'VIỆT NAM')}</span>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+                <div class="lg:col-span-8 space-y-3">
+                  ${displayRole ? `<p class="text-xs sm:text-sm font-mono uppercase tracking-[0.2em] text-stone-600 dark:text-stone-400">${escHtml(displayRole)}</p>` : ''}
+                  <h1 class="font-heading font-extrabold text-4xl sm:text-6xl tracking-tight leading-[1.03] text-stone-950 dark:text-white">
+                    ${escHtml(currentProfile.name)}
+                  </h1>
+                </div>
+                <div class="lg:col-span-4 flex items-center gap-4 lg:justify-end">
+                  <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-20 h-20 rounded-none object-cover border border-stone-900 dark:border-stone-200 grayscale hover:grayscale-0 transition-all duration-300 shrink-0" />
+                  <div class="text-xs space-y-1.5">
+                    ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="block font-semibold underline underline-offset-4 hover:text-blue-600">${escHtml(s.email)}</a>` : ''}
+                    <div class="flex flex-wrap gap-2 text-[11px] font-mono text-stone-500">
+                      ${s.linkedin ? `<a href="${escHtml(s.linkedin)}" target="_blank" rel="noopener noreferrer" class="hover:text-stone-900 dark:hover:text-white">IN</a>` : ''}
+                      ${s.github ? `<a href="${escHtml(s.github)}" target="_blank" rel="noopener noreferrer" class="hover:text-stone-900 dark:hover:text-white">GH</a>` : ''}
+                      ${s.blog ? `<a href="${escHtml(s.blog)}" target="_blank" rel="noopener noreferrer" class="hover:text-stone-900 dark:hover:text-white">WEB</a>` : ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-4 border-t border-stone-300 dark:border-stone-800">
+                <div class="md:col-span-7">
+                  <p class="text-sm sm:text-base text-stone-700 dark:text-stone-300 leading-relaxed">${escHtml(currentProfile.bio)}</p>
+                </div>
+                <div class="md:col-span-5 flex flex-wrap gap-1.5 items-start md:justify-end" id="skills">
+                  ${skills.map(sk => `<span class="px-2.5 py-1 text-[11px] font-mono border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300">${escHtml(sk)}</span>`).join('')}
+                </div>
+              </div>
+            </header>
+
+            <!-- Numbered Selected Works (01, 02, 03) -->
+            <section class="space-y-8" id="projects">
+              <div class="flex items-baseline justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+                <h2 class="font-mono text-xs uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">Selected Case Studies</h2>
+                <span class="font-mono text-xs text-stone-400">(${projects.length})</span>
+              </div>
+
+              <div class="divide-y divide-stone-300 dark:divide-stone-800">
+                ${projects.length ? projects.map((p, idx) => `
+                  <article class="py-10 first:pt-2 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center group">
+                    <div class="lg:col-span-1 text-xs font-mono text-stone-400">0${idx + 1}</div>
+                    <div class="lg:col-span-6 overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900 aspect-[16/10]">
+                      <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500" />
+                    </div>
+                    <div class="lg:col-span-5 space-y-4">
+                      <div class="space-y-1.5">
+                        <div class="flex flex-wrap gap-2 text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                          ${(p.tags || []).slice(0, 4).map(t => `<span>${escHtml(t)}</span>`).join('<span>/</span>')}
+                        </div>
+                        <h3 class="font-heading font-extrabold text-xl sm:text-2xl text-stone-950 dark:text-white tracking-tight">${escHtml(p.title)}</h3>
+                      </div>
+                      <p class="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">${escHtml(p.description)}</p>
+                      <div class="flex items-center gap-4 pt-1 text-xs font-mono uppercase tracking-wider">
+                        ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="font-bold text-stone-950 dark:text-white underline underline-offset-4 hover:text-blue-600">Case Study &#8599;</a>` : ''}
+                        ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-stone-500 hover:text-stone-900 dark:hover:text-white">Source &#8599;</a>` : ''}
+                      </div>
+                    </div>
+                  </article>
+                `).join('') : '<p class="py-8 text-sm text-stone-400">Chưa có case study nào.</p>'}
+              </div>
+            </section>
+
+            <!-- Editorial Experience & Education Grid -->
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-10 pt-6 border-t-2 border-stone-900 dark:border-stone-200" id="experience">
+              <div class="space-y-5">
+                <h2 class="font-mono text-xs uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">02 / Kinh nghiệm</h2>
+                <div class="divide-y divide-stone-200 dark:divide-stone-800">
+                  ${experiences.length ? experiences.map(e => `
+                    <div class="py-4 first:pt-0 space-y-1">
+                      <div class="flex items-baseline justify-between gap-2">
+                        <h3 class="font-heading font-bold text-sm text-stone-950 dark:text-white">${escHtml(e.title)}</h3>
+                        <span class="text-[11px] font-mono text-stone-400 shrink-0">${escHtml(e.period)}</span>
+                      </div>
+                      <p class="text-xs font-semibold text-stone-600 dark:text-stone-300">${escHtml(e.company)}</p>
+                      <p class="text-xs text-stone-500 leading-relaxed">${escHtml(e.description || '')}</p>
+                    </div>
+                  `).join('') : '<p class="text-xs text-stone-400">Chưa cập nhật kinh nghiệm.</p>'}
+                </div>
+              </div>
+
+              <div class="space-y-6" id="contact">
+                <div class="space-y-4">
+                  <h2 class="font-mono text-xs uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">03 / Học vấn &amp; Liên hệ</h2>
+                  <div class="space-y-3">
+                    ${educations.length ? educations.map(ed => `
+                      <div class="border-b border-stone-200 dark:border-stone-800 pb-3">
+                        <div class="flex items-baseline justify-between gap-2">
+                          <h3 class="font-heading font-bold text-sm text-stone-950 dark:text-white">${escHtml(ed.school)}</h3>
+                          <span class="text-[11px] font-mono text-stone-400 shrink-0">${escHtml(ed.period)}</span>
+                        </div>
+                        <p class="text-xs text-stone-500">${escHtml(ed.degree)}</p>
+                      </div>
+                    `).join('') : '<p class="text-xs text-stone-400">Chưa cập nhật học vấn.</p>'}
+                  </div>
+                </div>
+                ${s.email ? `
+                  <a href="mailto:${escHtml(s.email)}" class="inline-flex items-center justify-between w-full p-5 bg-stone-950 dark:bg-white text-white dark:text-stone-950 font-heading font-bold text-sm hover:opacity-90 transition-opacity">
+                    <span>Trao đổi dự án / Tuyển dụng</span>
+                    <span>&#8599;</span>
+                  </a>
+                ` : ''}
+              </div>
+            </section>
+
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 11: CONTRA / WEBFLOW FREELANCE STUDIO (PRODUCT DESIGNERS)
+    // =========================================================================
+    function renderContraTemplate() {
+      const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+      const skills = currentProfile.skills || [];
+      const socialBadges = renderSocialBadgesHtml();
+      const leadProject = projects[0] || null;
+      const galleryProjects = projects.slice(1);
+
+      return `
+        <div class="w-full bg-[#f5f7fb] dark:bg-[#0b0f19] min-h-[calc(100vh-56px)] animate-fade-up" id="about">
+          <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-8">
+
+            <!-- Contra Studio Atmospheric Hero -->
+            <section class="relative overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-10 shadow-xs">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
+                <div class="space-y-4 max-w-2xl">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      <span>Available for Design &amp; Product</span>
+                    </span>
+                    ${currentProfile.location ? `<span class="text-xs font-medium text-slate-500 dark:text-slate-400">${escHtml(currentProfile.location)}</span>` : ''}
+                  </div>
+                  <h1 class="font-heading font-extrabold text-3xl sm:text-5xl text-slate-900 dark:text-white tracking-tight leading-[1.1]">
+                    ${escHtml(currentProfile.name)}
+                  </h1>
+                  ${displayRole ? `<p class="text-base sm:text-lg font-semibold text-indigo-600 dark:text-indigo-400">${escHtml(displayRole)}</p>` : ''}
+                  <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escHtml(currentProfile.bio)}</p>
+                  <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                    ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="btn-tactile-blue px-5 py-2.5 rounded-full text-xs font-bold">Mời hợp tác ngay &rarr;</a>` : ''}
+                    ${socialBadges}
+                  </div>
+                </div>
+                <div class="flex flex-col items-start md:items-end gap-3 shrink-0">
+                  <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover ring-4 ring-indigo-50 dark:ring-slate-800 shadow-md" />
+                </div>
+              </div>
+
+              <!-- Design Capabilities Strip -->
+              ${skills.length ? `
+                <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2" id="skills">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Chuyên môn:</span>
+                  ${skills.map(sk => `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${escHtml(sk)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </section>
+
+            <!-- Featured Case Study Banner + Grid -->
+            <section class="space-y-5" id="projects">
+              <div class="flex items-center justify-between px-1">
+                <h2 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white">Case Studies Nổi Bật</h2>
+                <span class="text-xs font-mono text-slate-400">${projects.length} dự án</span>
+              </div>
+
+              ${leadProject ? `
+                <article class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs grid grid-cols-1 md:grid-cols-12 group">
+                  <div class="md:col-span-7 aspect-video md:aspect-auto bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <img src="${escHtml(leadProject.image || '/assets/default-project-cover.svg')}" alt="${escHtml(leadProject.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  </div>
+                  <div class="md:col-span-5 p-6 sm:p-8 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                      <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">Featured Work</span>
+                      <h3 class="font-heading font-extrabold text-xl text-slate-900 dark:text-white">${escHtml(leadProject.title)}</h3>
+                      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">${escHtml(leadProject.description)}</p>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${(leadProject.tags || []).slice(0, 4).map(t => `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escHtml(t)}</span>`).join('')}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-3 pt-2 text-xs font-bold">
+                      ${leadProject.demoUrl ? `<a href="${escHtml(leadProject.demoUrl)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">Xem sản phẩm &#8599;</a>` : ''}
+                      ${leadProject.githubUrl ? `<a href="${escHtml(leadProject.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-slate-500 hover:text-slate-900 dark:hover:text-white">Source</a>` : ''}
+                    </div>
+                  </div>
+                </article>
+              ` : '<div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-center text-xs text-slate-400">Chưa có dự án nào.</div>'}
+
+              ${galleryProjects.length ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  ${galleryProjects.map(p => `
+                    <article class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col justify-between space-y-3 group shadow-xs">
+                      <div class="aspect-video w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      </div>
+                      <div class="space-y-1.5 flex-1">
+                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">${escHtml(p.title)}</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${escHtml(p.description)}</p>
+                      </div>
+                      <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                        <div class="flex flex-wrap gap-1">${(p.tags || []).slice(0, 3).map(t => `<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-600 dark:text-slate-300">${escHtml(t)}</span>`).join('')}</div>
+                        <div class="flex items-center gap-2 shrink-0 font-semibold">
+                          ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">Live &#8599;</a>` : ''}
+                          ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-slate-500 hover:underline">Code</a>` : ''}
+                        </div>
+                      </div>
+                    </article>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </section>
+
+            <!-- Experience & Education -->
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-6" id="experience">
+              <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+                <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white">Kinh nghiệm làm việc</h2>
+                <div class="space-y-4">
+                  ${experiences.length ? experiences.map(e => `
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <h3 class="font-bold text-xs text-slate-900 dark:text-white">${escHtml(e.title)}</h3>
+                        <span class="text-[10px] font-mono text-slate-400 shrink-0">${escHtml(e.period)}</span>
+                      </div>
+                      <p class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">${escHtml(e.company)}</p>
+                      <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${escHtml(e.description || '')}</p>
+                    </div>
+                  `).join('') : '<p class="text-xs text-slate-400">Chưa cập nhật kinh nghiệm.</p>'}
+                </div>
+              </div>
+
+              <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-5" id="contact">
+                <div class="space-y-4">
+                  <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white">Học vấn &amp; Nền tảng</h2>
+                  <div class="space-y-3">
+                    ${educations.length ? educations.map(ed => `
+                      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-0.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <h3 class="font-bold text-xs text-slate-900 dark:text-white">${escHtml(ed.school)}</h3>
+                          <span class="text-[10px] font-mono text-slate-400 shrink-0">${escHtml(ed.period)}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">${escHtml(ed.degree)}</p>
+                      </div>
+                    `).join('') : '<p class="text-xs text-slate-400">Chưa cập nhật học vấn.</p>'}
+                  </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold">Kết nối phỏng vấn / Freelance</p>
+                    <p class="text-[11px] text-slate-300 dark:text-slate-600 truncate">${escHtml(s.email || s.phone || 'Sẵn sàng trao đổi ngay')}</p>
+                  </div>
+                  ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">Gửi Email</a>` : ''}
+                </div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      `;
+    }
+
     // --- GITHUB REPOSITORIES FETCH & RENDER ---
     async function fetchGithubRepos(usernameOverride) {
       const container = document.getElementById('githubReposGrid');
@@ -2488,7 +2925,7 @@
       container.innerHTML = repos.map(repo => {
         const langColor = LANG_COLORS[repo.language] || '#6366f1';
         return `
-          <a href="${repo.html_url}" target="_blank" rel="noopener noreferrer" class="card-clean rounded-2xl p-3 border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-850 hover:border-neutral-400 dark:hover:border-neutral-600 transition-all flex items-center justify-between gap-3 group">
+          <a href="${repo.html_url}" target="_blank" rel="noopener noreferrer" class="card-clean rounded-2xl p-3 border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/70 hover:border-neutral-400 dark:hover:border-neutral-600 transition-all flex items-center justify-between gap-3 group">
             <div class="space-y-0.5 min-w-0">
               <div class="flex items-center gap-2">
                 <span class="font-mono text-xs font-semibold text-neutral-900 dark:text-white group-hover:underline truncate">${repo.name}</span>
@@ -2997,7 +3434,7 @@
         setPortfolioAgentStatus(replyText, Boolean(data.needsCvFile));
         if (!data.needsCvFile) {
           cmdInput.value = '';
-          showToast('AI Agent đã cập nhật Portfolio!');
+          if (Object.keys(patch).length > 0) showToast('AI Agent đã cập nhật Portfolio!');
         }
       } catch (err) {
         setPortfolioAgentStatus(err.message || 'Lỗi kết nối Portfolio AI Agent.', true);
