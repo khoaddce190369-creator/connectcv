@@ -976,6 +976,7 @@ test('CV & Portfolio AI Agent: phân tích link GitHub, GitLab và live demo HTM
 });
 
 test('Portfolio Design Templates: dribbble, editorial, contra được hỗ trợ đồng bộ backend + UI + AI Agent', async () => {
+  const fs = require('fs');
   const { portfolioAgent, calls } = loadAgents({
     llm: () => {
       throw new Error('Không được gọi LLM khi user yêu cầu đổi template rõ ràng');

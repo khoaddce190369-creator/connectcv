@@ -647,8 +647,9 @@ function stripPoliteTail(str) {
 
 function tryBuildStructuredPortfolioPatch(rawCmd, currentPortfolio = {}) {
   // Safety-net cho shorthand có thật ("Ngành ATTT"), KHÔNG được biến câu hỏi
-  // ("nên thêm kỹ năng gì?") thành một lần sửa Portfolio.
+  // ("nên thêm kỹ năng gì?") thành một lần sửa Portfolio, và không cắt ngang lệnh tailor toàn bộ portfolio.
   if (isQuestionOrAdviceOnly(rawCmd)) return null;
+  if (/(?:tối\s+ưu(?:\s+lại)?|chỉnh(?:\s+lại)?|định\s+hướng|tailor)(?:\s+(?:giúp|cho)\s+(?:tôi|mình|em))?\s+(?:lại\s+)?(?:toàn\s+bộ\s+)?(?:trang\s+)?(?:portfolio|hồ\s+sơ)/i.test(rawCmd)) return null;
 
   const isCreateExplicit = /\b(?:tạo|lập|thiết kế|xây dựng|tự tạo|khởi tạo|create|build|generate)\s+(?:giúp\s+(?:tôi|mình|em)\s+|cho\s+(?:tôi|mình|em)\s+)?(?:1\s+|một\s+)?(?:trang\s+)?portfolio\b/i.test(rawCmd)
     && !/(?:chứ\??$|được không\??$|không\??$|như thế nào|thế nào)/i.test(rawCmd);
@@ -934,8 +935,10 @@ function extractPortfolioContext(cleanHistory = [], currentPortfolio = {}) {
       } else {
         ctx.pendingOffer = null;
       }
-      const skConf = t.match(/(?:thêm|bổ\s+sung)\s+(?:cả\s+)?(?:kỹ\s+năng\s+)?["']?([A-Za-z0-9+#./-]{2,35})["']?(?:\s+vào|\s+nữa|[.,;!]|$)/i);
-      if (skConf && skConf[1] && !/^(?:vào|cho|của|danh)$/i.test(skConf[1])) { ctx.lastSection = 'skills'; ctx.lastSkill = skConf[1]; }
+      const skConf = t.match(/Kỹ\s+năng:\s*([A-Za-z0-9+#./\s-]{2,35}?)(?:[,;.!)]|$)/i)
+        || t.match(/(?:thêm|bổ\s+sung)\s+(?:cả\s+)?kỹ\s+năng\s+["']?([A-Za-z0-9+#./-]{1,35})["']?(?=$|[\s,.!;)'"])/i)
+        || t.match(/(?:thêm|bổ\s+sung)\s+(?:cả\s+)?["']?([A-Za-z0-9+#./-]{1,35})["']?\s+vào\s+danh\s+sách\s+kỹ\s+năng/i);
+      if (skConf && skConf[1] && !/^(?:vào|cho|của|danh)$/i.test(skConf[1].trim())) { ctx.lastSection = 'skills'; ctx.lastSkill = skConf[1].trim(); }
     }
   }
   return ctx;

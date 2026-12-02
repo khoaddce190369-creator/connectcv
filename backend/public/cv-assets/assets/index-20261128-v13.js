@@ -1635,7 +1635,7 @@ rQ=()=>{
 
   Lt.useEffect(()=>{var re=m.current;if(re){var p=re.parentElement;p&&(p.scrollTop=p.scrollHeight)}},[f,y]);
   Lt.useEffect(()=>{try{localStorage.setItem(UNDO_KEY,JSON.stringify(undoStack.slice(0,MAX_UNDO)))}catch{}},[undoStack]);
-  Lt.useEffect(()=>{try{localStorage.setItem(CHAT_KEY,JSON.stringify(f.slice(-24)))}catch{}},[f]);
+  Lt.useEffect(()=>{try{localStorage.setItem(CHAT_KEY,JSON.stringify(f.slice(-30)))}catch{}},[f]);
   Lt.useEffect(()=>{try{localStorage.setItem(MODE_KEY,previewMode?"preview":"auto")}catch{}},[previewMode]);
 
   const pushUndoSnapshot=(snap,label="Chỉnh sửa AI")=>{
@@ -1685,7 +1685,8 @@ rQ=()=>{
     }
     b(!0);
     try{
-      const resp=await fetch("/api/cv/ai-agent",{method:"POST",headers:authHeaders(),body:JSON.stringify({message:oe,cvData:e,history:J.slice(-12).map(ve=>({role:ve.role==="user"?"user":"assistant",text:String(ve.text||"").slice(0,1500)}))})});
+      const priorHistory=f.filter(ve=>ve&&ve.id!=="welcome"&&!ve.isError).slice(-24).map(ve=>({role:ve.role==="user"?"user":"assistant",text:ve.role==="assistant"&&Array.isArray(ve.diffLines)&&ve.diffLines.length>0?`${String(ve.text||"").slice(0,1100)} [Đã cập nhật: ${ve.diffLines.slice(0,4).map(d=>d.field).join(", ")}]`:String(ve.text||"").slice(0,1500)}));
+      const resp=await fetch("/api/cv/ai-agent",{method:"POST",headers:authHeaders(),body:JSON.stringify({message:oe,cvData:e,history:priorHistory})});
       let ye=null;
       try{ye=await resp.json()}catch{}
       if(!resp.ok||!ye||!ye.success){
