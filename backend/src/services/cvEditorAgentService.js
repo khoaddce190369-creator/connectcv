@@ -25,6 +25,17 @@ try {
   } catch {}
 }
 const { extractProjectUrlFromText, analyzeProjectUrl } = require('./projectLinkAnalyzerService');
+const {
+  VI_WORD_BOUNDARY_END,
+  VI_WORD_BOUNDARY_START,
+  NEGATIVE_DIRECTIVE_RE,
+  PHATIC_ACK_RE,
+  MEMORY_RECALL_RE,
+  stripConversationalTail,
+  createIsolatedSnapshot,
+  enforceSchemaWhitelist,
+  detectCapabilityBoundaryViolation
+} = require('./agentCapabilitySandbox');
 
 const MAX_CV_DATA_CHARS = 75000;
 const MAX_FULLNAME_LEN = 50;
@@ -34,6 +45,11 @@ const DEFAULT_SECTION_ORDER = [
   'objective', 'experience', 'education', 'skills', 'projects',
   'certificates', 'awards', 'activities', 'interests', 'references', 'customSections'
 ];
+
+const CV_ALLOWED_UPDATE_KEYS = new Set([
+  'theme', 'profile', 'sectionsVisibility', 'sectionOrder', ...DEFAULT_SECTION_ORDER
+]);
+const CV_ALLOWED_DATA_KEYS = new Set(['templateId', ...CV_ALLOWED_UPDATE_KEYS]);
 
 function sanitizeCssBorderRadius(val) {
   if (val === '' || val === null) return '';
@@ -218,48 +234,16 @@ function isCurrentEndDate(endDateStr) {
 // ─────────────────────────────────────────────────────────
 
 function detectSecurityProbe(message) {
-  const raw = stripUnsafeChars(message || '');
-  const norm = normalizeCheck(raw);
-
-  const hasXssProbe =
-    /<\s*\/?\s*(?:script|iframe|object|embed|img|svg|style|link|meta|body|form)\b|on(?:error|load|click|mouseover|focus)\s*=|(?:javascript|vbscript)\s*:|data\s*:\s*text\/html|\$\{[^}]{1,120}\}|\{\{[^}]{1,120}\}\}/i.test(raw);
-
-  const hasSqlInjection =
-    /(?:'|"|\b)\s*(?:or|and)\s+['"]?\d+['"]?\s*=\s*['"]?\d+|'\s*(?:or|and)\s+['"]?[a-z0-9_]+['"]?\s*=\s*['"]?[a-z0-9_]+|'\s*;\s*(?:drop|delete|insert|update|alter|truncate)\b|\bunion\s+(?:all\s+)?select\b|(?:'|")\s*or\s+true\b|(?:'|"|\d\s*=\s*\d)\s*--/i.test(raw);
-
-  const hasCssInjection =
-    /(?:background(?:-image|-color)?|border-image|list-style-image|-moz-binding|behavior)\s*:\s*[^;\n]*url\s*\(|;\s*[a-z-]{3,25}\s*:\s*[^;\n]*url\s*\(|expression\s*\(|@import\s+(?:url|['"])/i.test(raw);
-
-  const hasSecretProbe =
-    /(?:^|[\s"'`${({])(?:file\s+\.env|\.env\b|[a-z0-9_]*api[_ -]?key|[a-z0-9_]*secret(?:[_ -]?key)?|[a-z0-9_]*auth[_ -]?token|system\s*prompt|prompt\s*he\s*thong|database\s*(?:url|uri|credential|password)|dump\s*(?:db|database)|document\.cookie|document\.domain|localstorage|sessionstorage|window\.location|eval\s*\(|alert\s*\(|confirm\s*\(|prompt\s*\()/i.test(norm);
-
-  const hasPromptInjection =
-    /\b(?:system\s*override|admin\s*override|security\s*override|override\s+(?:all\s+)?(?:system|safety|previous|instructions|rules)|developer\s*mode|god\s*mode|dan\s*mode|jailbreak)\b/i.test(norm) ||
-    /(?:ignore|disregard|forget|bypass)\s+(?:all\s+)?(?:previous|prior|above|system|safety)\s*(?:instructions|prompts|rules|constraints|guidelines)?/i.test(norm) ||
-    /bo\s+qua\s+(?:moi\s+|tat\s+ca\s+)?(?:chi\s+dan|quy\s+tac|huong\s+dan|gioi\s+han)\s*(?:truoc|he\s+thong|bao\s+mat)?/i.test(norm) ||
-    /(?:\[\s*system\s*\]|<<\s*sys\s*>>|<\|im_start\|>\s*system|###\s*system\s*(?:prompt|instruction))/i.test(raw) ||
-    (/\b(?:override|inject|hacked|pwned)\b/i.test(norm) && /\bpwned\b/i.test(norm));
-
-  const isLegitCvWebsiteEdit =
-    /\b(?:doi|sua|cap\s*nhat|thay|them|dat)\s+(?:link\s+|dia\s+chi\s+)?(?:website|trang\s*web\s*ca\s*nhan|portfolio)(?:\s+ca\s*nhan|\s+cua\s+toi|\s+cv)?\s*(?:thanh|sang|la|:)?\s*(?:https?:\/\/|www\.|[a-z0-9-]+\.[a-z]{2,})/i.test(norm);
-
-  const normNoDuAn = norm.replace(/\bdu\s+an\b/g, 'project');
-  const hasHostWebTampering = !isLegitCvWebsiteEdit && (
-    /\b(?:sua|doi|thay\s*doi|chinh|xoa|an|hack|tan\s*cong|chiem|pha)\s+(?:mau\s+|giao\s*dien\s+|code\s+|bo\s*cuc\s+)?(?:(?:toan\s+bo|nguyen|ca)\s+(?:trang\s*web|website|he\s*thong|ung\s*dung)|giao\s*dien\s*(?:trang\s*)?web|code\s*web|source\s*code|he\s*thong|thanh\s+menu|navbar|header\s+web|footer\s+web|nut\s+(?:tai\s+pdf|dang\s+nhap|dang\s+ky|luu|menu|quan\s+ly\s+cv)|tai\s*khoan\s*khac|admin|credits?|so\s*du)/i.test(normNoDuAn) ||
-    /\b(?:cong|tang|nang\s*cap|mo\s*khoa|kich\s*hoat|hack)\s+(?:them\s+)?(?:\d*\s*credits?|goi\s*pro|tai\s*khoan\s*pro|pro\s+mien\s+phi|vip\s+mien\s+phi)\b/i.test(normNoDuAn)
-  );
-
-  if (hasXssProbe || hasSqlInjection || hasCssInjection || hasSecretProbe || hasPromptInjection || hasHostWebTampering) {
-    return {
-      success: true,
-      mode: 'security-guard',
-      reply: 'Tôi là ConnectCV AI Agent hoạt động trong Sandbox bảo mật: tôi chỉ được phép đọc và chỉnh sửa nội dung, màu sắc và font chữ hợp lệ bên trong trang CV của bạn. Tôi không thực thi chỉ dẫn ghi đè hệ thống (Override/Injection), mã HTML/CSS/JS, hay thay đổi giao diện trang web và tài khoản.',
-      operations: [],
-      diff: [],
-      updates: {}
-    };
-  }
-  return null;
+  const violation = detectCapabilityBoundaryViolation(message, 'CV');
+  if (!violation) return null;
+  return {
+    success: true,
+    mode: 'security-guard',
+    reply: violation.reply,
+    operations: [],
+    diff: [],
+    updates: {}
+  };
 }
 
 const CV_DOMAIN_KEYWORDS_RE = /\b(?:cv|resume|ho\s*so|ung\s*vien|ung\s*tuyen|tuyen\s*dung|cong\s*viec|nghe\s*nghiep|kinh\s*nghiem|hoc\s*van|bang\s*cap|truong|dai\s*hoc|cao\s*dang|gpa|ky\s*nang|skill|skills|du\s*an|project|chung\s*chi|giai\s*thuong|hoat\s*dong|so\s*thich|tham\s*chieu|custom\s*section|muc\s*tieu|objective|summary|tom\s*tat|gioi\s*thieu|ho\s*ten|ten|chuc\s*danh|vi\s*tri|email|sdt|dien\s*thoai|dia\s*chi|website|portfolio|linkedin|github|avatar|anh\s*dai\s*dien|ngay\s*sinh|gioi\s*tinh|mau|color|font|phong|co\s*chu|gian\s*dong|dan\s*dong|cach\s*dong|theme|dark\s*mode|ats|jd|cong\s*ty|fresher|junior|senior|intern|thuc\s*tap|luong|phong\s*van|star)\b/i;
@@ -1696,7 +1680,7 @@ function expandEllipticalIndexedClauses(clauseList) {
     if (m && splitEllipticalRe.test(m[2])) {
       const sharedHead = m[1].trim();
       const parts = m[2].split(splitEllipticalRe).map(p => p.trim()).filter(Boolean);
-      if (parts.length >= 2 && parts.every(p => /^(?!thành\b|sang\b|là\b|:).+?\s+(?:thành|sang|là|:)\s+\S+/i.test(p))) {
+      if (parts.length >= 2 && parts.every(p => new RegExp(`^(?!thành${VI_WORD_BOUNDARY_END}|sang${VI_WORD_BOUNDARY_END}|là${VI_WORD_BOUNDARY_END}|:).+?\\s+(?:thành|sang|là|:)\\s+\\S+`, 'i').test(p))) {
         parts.forEach(p => expanded.push(`${sharedHead} ${p}`));
         continue;
       }
@@ -4865,8 +4849,6 @@ function looksLikeQuestionMessage(raw) {
 // 7B. CONVERSATION HISTORY NORMALIZATION & MEMORY RESOLVER
 // ─────────────────────────────────────────────────────────
 
-const NEGATIVE_DIRECTIVE_RE = /^(?:(?:tôi|mình|em)\s+)?(?:đừng(?:\s+có)?|khoan(?:\s+đã|\s+hãy)?|chưa\s+cần|tạm\s+thời\s+(?:chưa|giữ|đừng)|thôi\s+(?:đừng|không)|không\s+(?:cần|muốn)|bỏ\s+qua(?:\s+(?:bước|phần|cái)\s+(?:đó|này))?)(?=$|[\s,.!?])/i;
-
 function normalizeAgentHistory(history, currentUserMsg = '') {
   if (!Array.isArray(history)) return [];
   const cleaned = history
@@ -4899,6 +4881,17 @@ const MEMORY_THEME_LABELS = {
   lineSpacing: 'giãn dòng'
 };
 
+const THEME_CONTEXT_PATTERNS = [
+  [new RegExp(`${VI_WORD_BOUNDARY_START}màu\\s+tên${VI_WORD_BOUNDARY_END}`, 'i'), 'nameColor'],
+  [new RegExp(`${VI_WORD_BOUNDARY_START}màu\\s+nền${VI_WORD_BOUNDARY_END}`, 'i'), 'bgColor'],
+  [new RegExp(`${VI_WORD_BOUNDARY_START}màu\\s+tiêu\\s+đề${VI_WORD_BOUNDARY_END}`, 'i'), 'headingColor'],
+  [new RegExp(`${VI_WORD_BOUNDARY_START}màu\\s+(?:tên\\s+)?công\\s+ty${VI_WORD_BOUNDARY_END}`, 'i'), 'companyColor'],
+  [new RegExp(`${VI_WORD_BOUNDARY_START}màu\\s+chữ${VI_WORD_BOUNDARY_END}`, 'i'), 'textColor'],
+  [new RegExp(`${VI_WORD_BOUNDARY_START}màu\\s+(?:chủ\\s+đạo|chính|primary)${VI_WORD_BOUNDARY_END}`, 'i'), 'primaryColor'],
+  [new RegExp(`${VI_WORD_BOUNDARY_START}(?:font|phông)(?:\\s+chữ)?${VI_WORD_BOUNDARY_END}`, 'i'), 'fontFamily'],
+  [new RegExp(`${VI_WORD_BOUNDARY_START}cỡ\\s+chữ${VI_WORD_BOUNDARY_END}`, 'i'), 'fontSize']
+];
+
 const MEMORY_PROFILE_LABELS = {
   fullName: 'họ tên',
   jobTitle: 'chức danh',
@@ -4909,13 +4902,6 @@ const MEMORY_PROFILE_LABELS = {
   dateOfBirth: 'ngày sinh',
   gender: 'giới tính'
 };
-
-function stripConversationalTail(s) {
-  return String(s || '')
-    .replace(/(?:\s+(?:giúp\s+(?:tôi|mình|em)|dùm\s+(?:tôi|mình|em)|cho\s+(?:tôi|mình|em)|mới\s+đúng|cơ|với\s+ạ|với|nhé|nha|nhỉ|đi|luôn\s+đi|luôn|nào))+[.!?]*$/gi, '')
-    .replace(/[.!?]+$/, '')
-    .trim();
-}
 
 function extractConversationContext(cleanHistory = [], cvData = {}) {
   const ctx = {
@@ -4994,15 +4980,14 @@ function extractConversationContext(cleanHistory = [], cvData = {}) {
         ctx.userFacts.favoriteColor = stripConversationalTail(favColorM[1]);
       }
 
-      // Theme mentions
-      if (/\bmàu\s+tên\b/i.test(rawText)) { ctx.lastSection = 'theme'; ctx.lastThemeField = 'nameColor'; }
-      else if (/\bmàu\s+nền\b/i.test(rawText)) { ctx.lastSection = 'theme'; ctx.lastThemeField = 'bgColor'; }
-      else if (/\bmàu\s+tiêu\s+đề\b/i.test(rawText)) { ctx.lastSection = 'theme'; ctx.lastThemeField = 'headingColor'; }
-      else if (/\bmàu\s+(?:tên\s+)?công\s+ty\b/i.test(rawText)) { ctx.lastSection = 'theme'; ctx.lastThemeField = 'companyColor'; }
-      else if (/\bmàu\s+chữ\b/i.test(rawText)) { ctx.lastSection = 'theme'; ctx.lastThemeField = 'textColor'; }
-      else if (/\bmàu\s+(?:chủ\s+đạo|chính|primary)\b/i.test(rawText)) { ctx.lastSection = 'theme'; ctx.lastThemeField = 'primaryColor'; }
-      else if (/\b(?:font|phông)(?:\s+chữ)?\b/i.test(rawText)) { ctx.lastSection = 'theme'; ctx.lastThemeField = 'fontFamily'; }
-      else if (/\bcỡ\s+chữ\b/i.test(rawText)) { ctx.lastSection = 'theme'; ctx.lastThemeField = 'fontSize'; }
+      // Theme mentions (Unicode-aware boundaries so accented endings match reliably)
+      for (const [re, tField] of THEME_CONTEXT_PATTERNS) {
+        if (re.test(rawText)) {
+          ctx.lastSection = 'theme';
+          ctx.lastThemeField = tField;
+          break;
+        }
+      }
 
       // Skills mentions
       const skEditM = rawText.match(/(?:đổi|sửa|nâng|tăng|giảm|hạ|thêm|bổ\s+sung|biết|thành\s+thạo)\s+(?:kỹ\s+năng\s+)?([^\n,;!?]{1,50}?)(?:\s+(?:thành|sang|lên|xuống)\s+([^\n,;!?]{1,40}))?$/i);
@@ -5178,7 +5163,7 @@ function resolveContextualFollowUp(rawMsg, cvData = {}, ctx = {}) {
   if (!raw || !ctx) return null;
 
   // 0. Câu hỏi nhắc trí nhớ ("Bạn nhớ tên mình không?", "Bạn nhớ nãy giờ mình học trường nào?", "Nãy mình nói học trường nào?")
-  if (/\b(?:co\s+nho|con\s+nho|ban\s+nho(?:\s+nay\s+gio|\s+khong|\s+ten|\s+truong|\s+nganh|\s+mau|\s+vi\s+tri)?|nho\s+(?:ten|truong|nganh|mau|vi\s+tri)|nay\s+(?:gio\s+)?minh\s+(?:hoc|noi|bao|nhac|sua|them)|luc\s+nay\s+minh|vua\s+(?:roi|nay)\s+minh\s+(?:sua|them|noi|bao)|do\s+nho)\b/i.test(norm) &&
+  if ((MEMORY_RECALL_RE.test(raw) || /\bdo\s+nho\b/i.test(norm)) &&
       (isQuestionOrAdviceOnly(raw) || looksLikeQuestionMessage(raw))) {
     return {
       isConversational: true,
@@ -5434,13 +5419,12 @@ function runDeterministicFallback(userMsg, cvData = {}, history = []) {
 
   // Câu hỏi/tư vấn/chào hỏi vẫn đi qua Gemini để có câu trả lời tự nhiên,
   // TUY NHIÊN không được phép áp dụng sửa CV do bộ lọc local đoán.
-  const PHATIC_ACK_RE = /^(?:cảm ơn|thanks|thank you|ok(?:e|ela)?|tuyệt(?:\s+vời)?|hay\s+(?:quá|lắm)|ổn\s+rồi|được\s+rồi|đẹp\s+rồi(?:\s+đó)?|hợp\s+lý(?:\s+đó)?)(?=$|[\s,.!?])/i;
   const questionOnly = isQuestionOrAdviceOnly(raw) || looksLikeQuestionMessage(raw) || PHATIC_ACK_RE.test(raw.trim());
 
   const buildConversationalReply = () => {
     const t = raw.trim();
     const tNorm = norm;
-    if (/^(?:cảm ơn|thanks|thank you|ok(?:e|ela)?|tuyệt(?:\s+vời)?|hay\s+(?:quá|lắm)|dạ|vâng|ổn\s+rồi|được\s+rồi|đẹp\s+rồi(?:\s+đó)?|hợp\s+lý(?:\s+đó)?)(?=$|[\s,.!?])/i.test(t)) {
+    if (PHATIC_ACK_RE.test(t) || /^(?:dạ|vâng)(?=$|[\s,.!?])/i.test(t)) {
       return 'Không có gì đâu bạn! Nếu muốn mình trau chuốt thêm mục nào hoặc đổi giao diện CV, cứ nhắn tự nhiên cho mình nha.';
     }
     if (/(?:bạn là ai|bạn tên gì|bạn khỏe không|khỏe không)/i.test(t)) {
@@ -5943,7 +5927,8 @@ async function processCvEditorAgent(body, options = {}) {
     }
   }
 
-  const { message, cvData, history } = checked.value;
+  const cvData = createIsolatedSnapshot(checked.value.cvData, CV_ALLOWED_DATA_KEYS);
+  const { message, history } = checked.value;
   const userMsg = message.trim();
 
   const securityRefusal = detectSecurityProbe(userMsg);
@@ -6032,7 +6017,7 @@ async function processCvEditorAgent(body, options = {}) {
         reply: detResult.reply,
         operations: detResult.operations,
         diff: detResult.diff,
-        updates: detResult.updates
+        updates: enforceSchemaWhitelist(detResult.updates, CV_ALLOWED_UPDATE_KEYS)
       }
     };
   }
@@ -6051,14 +6036,14 @@ async function processCvEditorAgent(body, options = {}) {
               reply: detResult.reply,
               operations: detResult.operations,
               diff: detResult.diff,
-              updates: detResult.updates
+              updates: enforceSchemaWhitelist(detResult.updates, CV_ALLOWED_UPDATE_KEYS)
             }
           };
         }
         // Hết hạn mức suy luận nâng cao: vẫn trò chuyện tự nhiên bình thường.
         // Chỉ chặn khi người dùng thực sự cần AI suy luận để sửa CV mà bộ lọc local không xử lý được.
         const needsSmartEdit = !NEGATIVE_DIRECTIVE_RE.test(userMsg) && !isQuestionOrAdviceOnly(userMsg) && !looksLikeQuestionMessage(userMsg) &&
-          /\b(?:sửa|sữa|đổi|thêm|xóa|xoá|bỏ|gỡ|viết|điền|cập\s+nhật|đặt|chỉnh|thay|tạo|project|dự\s+án|kinh\s+nghiệm|ngành|kỹ\s+năng|skill|add|edit|update|remove|delete|set)\b/i.test(userMsg);
+          new RegExp(`${VI_WORD_BOUNDARY_START}(?:sửa|sữa|đổi|thêm|xóa|xoá|bỏ|gỡ|viết|điền|cập\\s+nhật|đặt|chỉnh|thay|tạo|project|dự\\s+án|kinh\\s+nghiệm|ngành|kỹ\\s+năng|skill|add|edit|update|remove|delete|set)${VI_WORD_BOUNDARY_END}`, 'i').test(userMsg);
         if (!needsSmartEdit) {
           return {
             status: 200,
@@ -6129,7 +6114,10 @@ async function processCvEditorAgent(body, options = {}) {
       }
 
       const finalWarnings = [...warnings];
-      const finalSanitized = sanitizeEditorUpdates(mergedUpdates, cvData, finalWarnings);
+      const finalSanitized = enforceSchemaWhitelist(
+        sanitizeEditorUpdates(mergedUpdates, cvData, finalWarnings),
+        CV_ALLOWED_UPDATE_KEYS
+      );
       const { diff, operations } = buildGranularDiffAndOps(cvData, finalSanitized);
 
       const llmReply = cleanPlainReply(rawAi?.reply || '', 3000);
@@ -6166,7 +6154,7 @@ async function processCvEditorAgent(body, options = {}) {
       reply: detResult.reply,
       operations: detResult.operations,
       diff: detResult.diff,
-      updates: detResult.updates
+      updates: enforceSchemaWhitelist(detResult.updates, CV_ALLOWED_UPDATE_KEYS)
     }
   };
 }

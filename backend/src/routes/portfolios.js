@@ -122,6 +122,7 @@ router.post('/ai-agent/from-cv', optionalAuth, async (req, res) => {
  */
 router.post('/ai-agent/command', optionalAuth, async (req, res) => {
   try {
+    res.setHeader('Cache-Control', 'no-store');
     const { instruction, currentPortfolio, cvData, history } = req.body || {};
     const result = await runPortfolioAgentCommand({
       instruction,
@@ -131,6 +132,7 @@ router.post('/ai-agent/command', optionalAuth, async (req, res) => {
     });
     return res.json({
       success: true,
+      ...(result.mode ? { mode: result.mode } : {}),
       reply: result.reply,
       patch: result.patch,
       appliedSections: result.appliedSections,
@@ -138,10 +140,10 @@ router.post('/ai-agent/command', optionalAuth, async (req, res) => {
       usedAi: result.usedAi
     });
   } catch (error) {
-    const status = error.status || 500;
+    const status = [400, 413, 429].includes(error?.status) ? error.status : 500;
     return res.status(status).json({
       success: false,
-      message: error.message || 'AI Agent không thể xử lý yêu cầu lúc này.'
+      message: status < 500 ? (error.message || 'Yêu cầu không hợp lệ.') : 'AI Agent không thể xử lý yêu cầu lúc này.'
     });
   }
 });

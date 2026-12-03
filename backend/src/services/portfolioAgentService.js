@@ -8,6 +8,30 @@ const {
   extractProjectUrlFromText,
   analyzeProjectUrl
 } = require('./projectLinkAnalyzerService');
+const {
+  VI_WORD_BOUNDARY_END,
+  VI_WORD_BOUNDARY_START,
+  NEGATIVE_DIRECTIVE_RE,
+  PHATIC_ACK_RE,
+  MEMORY_RECALL_RE,
+  sanitizePlainText,
+  sanitizeHttpUrl,
+  stripConversationalTail,
+  createIsolatedSnapshot,
+  enforceSchemaWhitelist,
+  detectCapabilityBoundaryViolation
+} = require('./agentCapabilitySandbox');
+
+const PORTFOLIO_ALLOWED_PATCH_KEYS = new Set([
+  'template', 'profile', 'skills', 'addExperience', 'experiences', 'educations', 'addProject', 'projects'
+]);
+const PORTFOLIO_ISOLATED_SNAPSHOT_KEYS = new Set([
+  'template', 'profile', 'experiences', 'educations', 'projects', 'subdomain'
+]);
+const CV_FOR_PORTFOLIO_SNAPSHOT_KEYS = new Set([
+  'templateId', 'profile', 'objective', 'summary', 'fullName', 'jobTitle', 'address', 'email', 'phone',
+  'linkedin', 'website', 'github', 'experience', 'experiences', 'education', 'educations', 'skills', 'projects'
+]);
 
 let callGeminiJSON = null;
 let keyManager = null;
@@ -23,15 +47,7 @@ try {
   } catch {}
 }
 
-function cleanText(val, maxLen = 2000) {
-  if (val === null || val === undefined) return '';
-  return String(val)
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen);
-}
+const cleanText = sanitizePlainText;
 
 function stripHtmlListToText(html) {
   if (!html) return '';
@@ -597,22 +613,32 @@ function expandMajorName(rawMajor) {
 
 // Chat/tư vấn hay lệnh chỉnh sửa? Một câu hỏi có thể chứa "xóa/thêm/đổi"
 // nhưng vẫn chỉ là hỏi ý kiến; ngược lại shorthand "Ngành ATTT" là lệnh thật.
+const PF_ADVICE_VERB_RE = new RegExp(
+  `${VI_WORD_BOUNDARY_START}(?:đánh\\s+giá|nhận\\s+xét|review|tư\\s+vấn|gợi\\s+ý|hướng\\s+dẫn|phân\\s+tích|so\\s+sánh|giải\\s+thích|cải\\s+thiện)${VI_WORD_BOUNDARY_END}`,
+  'i'
+);
+const PF_QUESTION_WORD_RE = new RegExp(
+  `${VI_WORD_BOUNDARY_START}(?:gì|nào|thế\\s+nào|làm\\s+sao|như\\s+thế\\s+nào|tại\\s+sao|vì\\s+sao|bao\\s+nhiêu|khi\\s+nào|ở\\s+đâu)${VI_WORD_BOUNDARY_END}`,
+  'i'
+);
+const PF_EXPLICIT_EDIT_RE = new RegExp(
+  `^(?:(?:hãy|xin\\s+hãy|mời|ừ\\s*,?\\s*|ok\\s*,?\\s*)\\s*)?(?:thêm|tạo|bổ\\s+sung|xóa|xoá|bỏ|gỡ|đổi|sửa|chỉnh|cập\\s+nhật|viết|đặt|chuyển|dán|lấy|đồng\\s+bộ|import)${VI_WORD_BOUNDARY_END}`,
+  'i'
+);
+
 function isQuestionOrAdviceOnly(rawCmd) {
   const s = cleanText(rawCmd, 1500).trim();
   if (!s) return false;
 
-  if (/^(?:(?:tôi|mình|em)\s+)?(?:đừng(?:\s+có)?|khoan(?:\s+đã|\s+hãy)?|chưa\s+cần|tạm\s+thời\s+(?:chưa|giữ|đừng)|thôi\s+(?:đừng|không)|không\s+(?:cần|muốn)|bỏ\s+qua(?:\s+(?:bước|phần|cái)\s+(?:đó|này))?)(?=$|[\s,.!?])/i.test(s)) {
-    return true;
-  }
+  if (NEGATIVE_DIRECTIVE_RE.test(s)) return true;
 
   const questionTail = /(?:\?|(?:^|\s)(?:à|á|hả|nhỉ|chứ|ư|không|được\s+không|ổn\s+không|đúng\s+không|phải\s+không|thế\s+nào|làm\s+sao|như\s+thế\s+nào|sao\s+ạ)\s*[.!?]*$)/i.test(s);
-  const questionLead = /^(?:(?:bạn|mình|tôi|em)\s+)?(?:có\s+)?(?:nên|có\s+nên|có\s+nhớ|còn\s+nhớ|cần|phải|được|should|can|could|would|do\s+you\s+remember)\b/i.test(s);
-  const adviceVerb = /\b(?:đánh\s+giá|nhận\s+xét|review|tư\s+vấn|gợi\s+ý|hướng\s+dẫn|phân\s+tích|so\s+sánh|giải\s+thích|cải\s+thiện)\b/i.test(s);
-  const questionWord = /\b(?:gì|nào|thế\s+nào|làm\s+sao|như\s+thế\s+nào|tại\s+sao|vì\s+sao|bao\s+nhiêu|khi\s+nào|ở\s+đâu)\b/i.test(s) ||
+  const questionLead = new RegExp(`^(?:(?:bạn|mình|tôi|em)\\s+)?(?:có\\s+)?(?:nên|có\\s+nên|có\\s+nhớ|còn\\s+nhớ|cần|phải|được|should|can|could|would|do\\s+you\\s+remember)${VI_WORD_BOUNDARY_END}`, 'i').test(s);
+  const adviceVerb = PF_ADVICE_VERB_RE.test(s);
+  const questionWord = PF_QUESTION_WORD_RE.test(s) ||
     /(?<!\d\s)(?:^|\s)sao(?:\s+(?:lại|vậy|thế|giờ|đây|cho\s+(?:đẹp|tốt|hay|ổn|hợp|chuẩn))|\s*[?!.]*$)/i.test(s);
 
-  const explicitEdit = /^(?:(?:hãy|xin\s+hãy|mời|ừ\s*,?\s*|ok\s*,?\s*)\s*)?(?:thêm|tạo|bổ\s+sung|xóa|xoá|bỏ|gỡ|đổi|sửa|chỉnh|cập\s+nhật|viết|đặt|chuyển|dán|lấy|đồng\s+bộ|import)\b/i.test(s)
-    && !questionTail && !questionLead && !adviceVerb;
+  const explicitEdit = PF_EXPLICIT_EDIT_RE.test(s) && !questionTail && !questionLead && !adviceVerb;
   if (explicitEdit) return false;
 
   return questionTail || questionLead || adviceVerb || questionWord;
@@ -638,12 +664,7 @@ function isPureConversationalQuery(rawCmd) {
   return hasQuestionIntent && !hasConcreteProfileData;
 }
 
-function stripPoliteTail(str) {
-  return String(str || '')
-    .replace(/(?:\s+(?:giúp\s+(?:tôi|mình|em)|dùm\s+(?:tôi|mình|em)|cho\s+(?:tôi|mình|em)|với\s+ạ|với|nhé|nha|đi|luôn\s+đi|nào))+[.!?]*$/gi, '')
-    .replace(/[.!?]+$/, '')
-    .trim();
-}
+const stripPoliteTail = stripConversationalTail;
 
 function tryBuildStructuredPortfolioPatch(rawCmd, currentPortfolio = {}) {
   // Safety-net cho shorthand có thật ("Ngành ATTT"), KHÔNG được biến câu hỏi
@@ -704,7 +725,7 @@ function tryBuildStructuredPortfolioPatch(rawCmd, currentPortfolio = {}) {
   const phoneM = rawCmd.match(/\b((?:\+?84|0)(?:[\s.-]?\d){8,10})\b/);
   const skillsM = rawCmd.match(/(?:kỹ\s+năng|skills?|biết|thành\s+thạo|sử\s+dụng|công\s+nghệ)\s*(?::|gồm|là|về)?\s*([^\n;!?]{2,250})/i);
   const bioM = rawCmd.match(/(?:giới\s+thiệu(?:\s+bản\s+thân)?|bio|mục\s+tiêu)\s*(?::|là)\s*([^\n]{5,500})/i);
-  const projInlineM = !/^(?:xóa|bỏ|gỡ)\b/i.test(rawCmd)
+  const projInlineM = !new RegExp(`^(?:xóa|xoá|bỏ|gỡ)${VI_WORD_BOUNDARY_END}`, 'i').test(rawCmd)
     ? rawCmd.match(/(?:^|\n|[,;])\s*(?:tôi\s+|mình\s+|em\s+)?(?:đã\s+|có\s+)?(?:làm\s+|xây\s+dựng\s+|phát\s+triển\s+)?(?:(?:1|một)\s+)?dự\s+án(?:\s+tên(?:\s+là)?)?\s*:?\s*([^\n,;!?]{2,180})/i)
     : null;
 
@@ -954,7 +975,7 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}, history =
   const ctx = extractPortfolioContext(cleanHist, currentPortfolio);
 
   // 0. Context memory & follow-up confirmation / pronoun handling offline
-  if (/^(?:đừng(?:\s+có)?|khoan(?:\s+đã)?|chưa\s+cần|thôi\s+(?:đừng|không)|không\s+(?:cần|muốn))\b/i.test(cmd)) {
+  if (NEGATIVE_DIRECTIVE_RE.test(cmd)) {
     return {
       reply: 'Được rồi, mình giữ nguyên Portfolio hiện tại và không thay đổi phần đó nhé.',
       patch: {},
@@ -963,7 +984,7 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}, history =
     };
   }
 
-  if (/\b(?:có\s+nhớ|còn\s+nhớ|nhớ\s+(?:tên|trường|ngành)|nãy\s+mình|vừa\s+nãy\s+mình)\b/i.test(cmd) && isQuestionOrAdviceOnly(cmd)) {
+  if (MEMORY_RECALL_RE.test(cmd) && isQuestionOrAdviceOnly(cmd)) {
     const bits = [];
     const nm = prof.name || ctx.lastName;
     if (nm) bits.push(`tên ${nm}`);
@@ -1188,7 +1209,7 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}, history =
   }
 
   // 7. Explicit Bio polish
-  if (/(?:tối ưu|viết(?:\s+lại)?|làm mới|cải thiện|polish|rewrite)\b.*\b(?:bio|giới thiệu|tóm tắt|summary)\b|\b(?:tối ưu bio|viết bio)\b/i.test(cmd)) {
+  if (new RegExp(`${VI_WORD_BOUNDARY_START}(?:tối\\s+ưu|viết(?:\\s+lại)?|làm\\s+mới|cải\\s+thiện|polish|rewrite)${VI_WORD_BOUNDARY_END}.*${VI_WORD_BOUNDARY_START}(?:bio|giới\\s+thiệu|tóm\\s+tắt|summary)${VI_WORD_BOUNDARY_END}|${VI_WORD_BOUNDARY_START}(?:tối\\s+ưu\\s+bio|viết\\s+bio)${VI_WORD_BOUNDARY_END}`, 'i').test(cmd)) {
     const tagSkills = projs.flatMap(p => Array.isArray(p.tags) ? p.tags : []);
     const mergedSkills = Array.from(new Set([...existingSkills, ...tagSkills].map(s => cleanText(s, 60)).filter(Boolean))).slice(0, 20);
     const roleText = prof.role || 'Chuyên viên Công nghệ & Sản phẩm';
@@ -1245,6 +1266,171 @@ function buildDeterministicCommandResponse(cmd, currentPortfolio = {}, history =
   };
 }
 
+const ALLOWED_PORTFOLIO_TEMPLATES = new Set(PORTFOLIO_TEMPLATE_ALIASES.map(t => t.id));
+
+function normalizePortfolioProjectItem(proj) {
+  if (!proj || typeof proj !== 'object') return null;
+  const title = cleanText(proj.title || proj.name || '', 120);
+  if (!title) return null;
+  const tags = Array.isArray(proj.tags)
+    ? Array.from(new Set(proj.tags.map(t => cleanText(t, 40)).filter(Boolean))).slice(0, 8)
+    : [];
+  const demoUrl = /^https?:\/\//i.test(String(proj.demoUrl || '').trim())
+    ? sanitizeHttpUrl(proj.demoUrl, 300)
+    : '';
+  const githubUrl = /^https?:\/\//i.test(String(proj.githubUrl || '').trim())
+    ? sanitizeHttpUrl(proj.githubUrl, 300)
+    : '';
+  return {
+    title,
+    description: cleanText(proj.description || '', 400),
+    tags,
+    image: sanitizeHttpUrl(proj.image || '', 400),
+    demoUrl,
+    githubUrl
+  };
+}
+
+/**
+ * Capability boundary sanitizer for EVERY Portfolio AI Agent output
+ * (deterministic, URL-analyzed, CV-imported, or Gemini-generated).
+ */
+function sanitizePortfolioPatch(rawPatchInput = {}, options = {}) {
+  const allowEmpty = options.allowEmptyArrays === true;
+  const rawPatch = enforceSchemaWhitelist(rawPatchInput, PORTFOLIO_ALLOWED_PATCH_KEYS);
+  const sanitizedPatch = {};
+  const appliedSections = [];
+
+  if (typeof rawPatch.template === 'string') {
+    const tpl = rawPatch.template.trim().toLowerCase();
+    if (ALLOWED_PORTFOLIO_TEMPLATES.has(tpl)) {
+      sanitizedPatch.template = tpl;
+      appliedSections.push('template');
+    }
+  }
+
+  if (rawPatch.profile && typeof rawPatch.profile === 'object' && !Array.isArray(rawPatch.profile)) {
+    const profOut = {};
+    if (rawPatch.profile.name !== undefined) {
+      const val = cleanText(rawPatch.profile.name, 80);
+      if (val) profOut.name = val;
+    }
+    if (rawPatch.profile.role !== undefined) {
+      const val = cleanText(rawPatch.profile.role, 100);
+      if (val) profOut.role = val;
+    }
+    if (rawPatch.profile.location !== undefined) {
+      const val = cleanText(rawPatch.profile.location, 120);
+      if (val) profOut.location = val;
+    }
+    if (rawPatch.profile.bio !== undefined) {
+      const val = cleanText(rawPatch.profile.bio, 600);
+      if (val) profOut.bio = val;
+    }
+    if (rawPatch.profile.email !== undefined) {
+      const val = cleanText(rawPatch.profile.email, 120);
+      if (val) profOut.email = val;
+    }
+    if (rawPatch.profile.phone !== undefined) {
+      const val = cleanText(rawPatch.profile.phone, 40);
+      if (val) profOut.phone = val;
+    }
+    if (Object.keys(profOut).length > 0) {
+      sanitizedPatch.profile = profOut;
+      appliedSections.push('profile');
+    }
+  }
+
+  if (Array.isArray(rawPatch.skills) && (rawPatch.skills.length > 0 || allowEmpty)) {
+    const nextSkills = Array.from(new Set(rawPatch.skills.map(s => cleanText(s, 60)).filter(Boolean))).slice(0, 24);
+    if (nextSkills.length > 0 || (allowEmpty && rawPatch.skills.length === 0)) {
+      sanitizedPatch.skills = nextSkills;
+      appliedSections.push('skills');
+    }
+  }
+
+  if (rawPatch.addExperience && typeof rawPatch.addExperience === 'object' && !Array.isArray(rawPatch.addExperience)) {
+    const ae = rawPatch.addExperience;
+    const item = {
+      title: cleanText(ae.title || '', 100),
+      company: cleanText(ae.company || '', 100),
+      period: cleanText(ae.period || 'Trước đây', 40),
+      description: cleanText(ae.description || '', 500)
+    };
+    if (item.title || item.company) {
+      sanitizedPatch.addExperience = item;
+      appliedSections.push('experiences');
+    }
+  }
+
+  if (Array.isArray(rawPatch.experiences) && (rawPatch.experiences.length > 0 || allowEmpty)) {
+    const nextExps = rawPatch.experiences
+      .filter(e => e && typeof e === 'object')
+      .map(e => ({
+        title: cleanText(e.title || '', 100),
+        company: cleanText(e.company || '', 100),
+        period: cleanText(e.period || '', 40),
+        description: cleanText(e.description || '', 500)
+      }))
+      .filter(e => e.title || e.company)
+      .slice(0, 20);
+    if (nextExps.length > 0 || (allowEmpty && rawPatch.experiences.length === 0)) {
+      sanitizedPatch.experiences = nextExps;
+      appliedSections.push('experiences');
+    }
+  }
+
+  if (Array.isArray(rawPatch.educations) && (rawPatch.educations.length > 0 || allowEmpty)) {
+    const nextEdus = rawPatch.educations
+      .filter(ed => ed && typeof ed === 'object')
+      .map(ed => ({
+        school: cleanText(ed.school || '', 120),
+        degree: cleanText(ed.degree || '', 140),
+        period: cleanText(ed.period || '', 40)
+      }))
+      .filter(ed => ed.school || ed.degree)
+      .slice(0, 12);
+    if (nextEdus.length > 0 || (allowEmpty && rawPatch.educations.length === 0)) {
+      sanitizedPatch.educations = nextEdus;
+      appliedSections.push('educations');
+    }
+  }
+
+  if (rawPatch.addProject && typeof rawPatch.addProject === 'object' && !Array.isArray(rawPatch.addProject)) {
+    const cleanProj = normalizePortfolioProjectItem(rawPatch.addProject);
+    if (cleanProj) {
+      sanitizedPatch.addProject = cleanProj;
+      if (!appliedSections.includes('projects')) appliedSections.push('projects');
+    }
+  }
+
+  if (Array.isArray(rawPatch.projects) && (rawPatch.projects.length > 0 || allowEmpty)) {
+    const nextProjs = rawPatch.projects.map(normalizePortfolioProjectItem).filter(Boolean).slice(0, 20);
+    if (nextProjs.length > 0 || (allowEmpty && rawPatch.projects.length === 0)) {
+      sanitizedPatch.projects = nextProjs;
+      if (!appliedSections.includes('projects')) appliedSections.push('projects');
+    }
+  }
+
+  return {
+    patch: enforceSchemaWhitelist(sanitizedPatch, PORTFOLIO_ALLOWED_PATCH_KEYS),
+    appliedSections: Array.from(new Set(appliedSections))
+  };
+}
+
+function finalizePortfolioCommandResult(result, usedAiOverride = null) {
+  const isAi = usedAiOverride !== null ? Boolean(usedAiOverride) : Boolean(result?.usedAi);
+  const { patch, appliedSections } = sanitizePortfolioPatch(result?.patch || {}, { allowEmptyArrays: !isAi });
+  return {
+    ...(result?.mode ? { mode: result.mode } : {}),
+    ...(result?.needsCvFile ? { needsCvFile: true } : {}),
+    reply: cleanAgentReply(result?.reply || 'Đã xử lý yêu cầu của bạn.', 1500),
+    patch,
+    appliedSections: Object.keys(patch).length > 0 ? appliedSections : [],
+    usedAi: isAi
+  };
+}
+
 async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cvData = null, history = [] }) {
   const cmd = cleanMultilineText(instruction, 4500);
   if (!cmd) {
@@ -1253,22 +1439,37 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
     throw err;
   }
 
+  // Least-privilege capability boundary: block active XSS/CSS/SQLi exploits & prompt hijacks,
+  // and isolate snapshots to only caller-owned Portfolio/CV domain fields.
+  const violation = detectCapabilityBoundaryViolation(cmd, 'Portfolio');
+  if (violation) {
+    return {
+      mode: 'security-guard',
+      reply: violation.reply,
+      patch: {},
+      appliedSections: [],
+      usedAi: false
+    };
+  }
+
+  const isolatedPortfolio = createIsolatedSnapshot(currentPortfolio, PORTFOLIO_ISOLATED_SNAPSHOT_KEYS);
+  const isolatedCvData = cvData ? createIsolatedSnapshot(cvData, CV_FOR_PORTFOLIO_SNAPSHOT_KEYS) : null;
+
   // 1. Check if command contains a project URL (GitHub, GitLab, or demo/web link) -> auto-extract project
   const projectUrl = extractProjectUrlFromText(cmd);
   if (projectUrl) {
     try {
       const analyzed = await analyzeProjectUrl(projectUrl, { userMessage: cmd });
-      return {
+      return finalizePortfolioCommandResult({
         reply: `Đã phân tích liên kết ${analyzed.meta.fullName} và thêm dự án "${analyzed.portfolioProject.title}" vào Portfolio.`,
         patch: {
           addProject: analyzed.portfolioProject
         },
-        appliedSections: ['projects'],
         usedAi: analyzed.usedAi
-      };
+      });
     } catch (linkErr) {
       return {
-        reply: `Mình chưa đọc được liên kết dự án (${linkErr?.message || 'không thể truy cập công khai'}). Nếu repo đang Private hoặc đường dẫn chưa mở, bạn nhắn tên dự án và mô tả ngắn để mình tạo mục Dự án giúp nhé!`,
+        reply: `Mình chưa đọc được liên kết dự án (${cleanText(linkErr?.message || 'không thể truy cập công khai', 120)}). Nếu repo đang Private hoặc đường dẫn chưa mở, bạn nhắn tên dự án và mô tả ngắn để mình tạo mục Dự án giúp nhé!`,
         patch: {},
         appliedSections: [],
         usedAi: false
@@ -1279,20 +1480,17 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
   // 2. Check if user asks to switch portfolio template
   const requestedTpl = detectRequestedTemplate(cmd);
   if (requestedTpl) {
-    return {
+    return finalizePortfolioCommandResult({
       reply: `Đã chuyển giao diện Portfolio sang mẫu "${requestedTpl.label}".`,
-      patch: {
-        template: requestedTpl.id
-      },
-      appliedSections: ['template'],
+      patch: { template: requestedTpl.id },
       usedAi: false
-    };
+    });
   }
 
   // 3. Check if user asks to pull/sync from CV (or pasted CV text alongside sync command)
   const hasPastedCv = looksLikePastedCvText(cmd);
   if (/\b(cv|hồ sơ|lý lịch)\b/i.test(cmd) && /(lấy|đồng bộ|nhập|import|sync|điền|chuyển|đưa)/i.test(cmd)) {
-    if (!hasPastedCv && (!cvData || Object.keys(cvData).length === 0)) {
+    if (!hasPastedCv && (!isolatedCvData || Object.keys(isolatedCvData).length === 0)) {
       return {
         reply: 'Chưa tìm thấy dữ liệu CV đã lưu trong trình duyệt. Bạn có thể bấm nút kẹp ghim (Tải file CV PDF/DOCX) ngay bên dưới khung chat hoặc dán trực tiếp nội dung CV vào đây để AI Agent xử lý nhé.',
         patch: {},
@@ -1301,7 +1499,7 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
         usedAi: false
       };
     }
-    const cvRes = await importFromCv(hasPastedCv ? { cvText: cmd, useAi: true } : { cvData, useAi: true });
+    const cvRes = await importFromCv(hasPastedCv ? { cvText: cmd, useAi: true } : { cvData: isolatedCvData, useAi: true });
     const ext = cvRes.extracted;
     const wantAll = /toàn bộ|tất cả|hết|full|all|thông tin từ cv/i.test(cmd);
     const wantProfile = wantAll || /thông tin cá nhân|họ tên|bio|giới thiệu|liên hệ|profile/i.test(cmd);
@@ -1311,44 +1509,35 @@ async function runPortfolioAgentCommand({ instruction, currentPortfolio = {}, cv
     const wantProjects = wantAll || /dự án|projects?/i.test(cmd);
     const noneMatched = !wantProfile && !wantExp && !wantEdu && !wantSkills && !wantProjects;
 
-    const patch = {};
-    const sections = [];
+    const rawSyncPatch = {};
     if ((wantProfile || noneMatched) && ext.profile && Object.keys(ext.profile).length) {
-      patch.profile = ext.profile;
-      sections.push('profile');
+      rawSyncPatch.profile = ext.profile;
     }
     if ((wantExp || noneMatched) && ext.experiences?.length) {
-      patch.experiences = ext.experiences;
-      sections.push('experiences');
+      rawSyncPatch.experiences = ext.experiences;
     }
     if ((wantEdu || noneMatched) && ext.educations?.length) {
-      patch.educations = ext.educations;
-      sections.push('educations');
+      rawSyncPatch.educations = ext.educations;
     }
     if ((wantSkills || noneMatched) && ext.skills?.length) {
-      patch.skills = ext.skills;
-      sections.push('skills');
+      rawSyncPatch.skills = ext.skills;
     }
     if ((wantProjects || noneMatched) && ext.projects?.length) {
-      patch.projects = ext.projects;
-      sections.push('projects');
+      rawSyncPatch.projects = ext.projects;
     }
 
-    return {
-      reply: `Đã đồng bộ thông tin từ CV sang Portfolio (${sections.join(', ') || 'không có mục mới'}).`,
-      patch,
-      appliedSections: sections,
-      usedAi: cvRes.usedAi
-    };
+    const sanitizedSync = finalizePortfolioCommandResult({ patch: rawSyncPatch, usedAi: cvRes.usedAi });
+    sanitizedSync.reply = `Đã đồng bộ thông tin từ CV sang Portfolio (${sanitizedSync.appliedSections.join(', ') || 'không có mục mới'}).`;
+    return sanitizedSync;
   }
 
   // 4. Offline / zero-key deterministic mode (handles both conversational chat, memory follow-ups, and direct edits!)
   const safeHistory = normalizePortfolioHistory(history, cmd);
   if (!callGeminiJSON || (keyManager && Array.isArray(keyManager.keys) && keyManager.keys.length === 0)) {
-    return buildDeterministicCommandResponse(cmd, currentPortfolio, safeHistory);
+    return finalizePortfolioCommandResult(buildDeterministicCommandResponse(cmd, isolatedPortfolio, safeHistory), false);
   }
 
-  const portfolioCtx = extractPortfolioContext(safeHistory, currentPortfolio);
+  const portfolioCtx = extractPortfolioContext(safeHistory, isolatedPortfolio);
 
   // 6. General Gemini AI Agent conversation & direct portfolio patch
   const prompt = `Bạn là AI Agent Trợ lý Portfolio thông minh, tự nhiên của ConnectCV. Hãy trò chuyện linh hoạt bằng tiếng Việt (xưng "mình", gọi "bạn") và cập nhật CHÍNH XÁC yêu cầu chỉnh sửa Portfolio của người dùng.
@@ -1381,23 +1570,23 @@ ${JSON.stringify({ lastActiveSection: portfolioCtx.lastSection || '', lastSkill:
 
 <UNTRUSTED_PORTFOLIO_DATA>
 ${JSON.stringify({
-    template: currentPortfolio?.template || 'bento',
+    template: isolatedPortfolio?.template || 'bento',
     profile: {
-      name: currentPortfolio?.profile?.name || '',
-      role: currentPortfolio?.profile?.role || '',
-      location: currentPortfolio?.profile?.location || '',
-      bio: currentPortfolio?.profile?.bio || '',
-      email: currentPortfolio?.profile?.email || '',
-      phone: currentPortfolio?.profile?.phone || '',
-      skills: currentPortfolio?.profile?.skills || []
+      name: isolatedPortfolio?.profile?.name || '',
+      role: isolatedPortfolio?.profile?.role || '',
+      location: isolatedPortfolio?.profile?.location || '',
+      bio: isolatedPortfolio?.profile?.bio || '',
+      email: isolatedPortfolio?.profile?.email || '',
+      phone: isolatedPortfolio?.profile?.phone || '',
+      skills: isolatedPortfolio?.profile?.skills || []
     },
-    experiences: currentPortfolio?.experiences || [],
-    educations: currentPortfolio?.educations || [],
-    projects: (currentPortfolio?.projects || []).map(p => ({ title: p.title, description: p.description, tags: p.tags }))
+    experiences: isolatedPortfolio?.experiences || [],
+    educations: isolatedPortfolio?.educations || [],
+    projects: (isolatedPortfolio?.projects || []).map(p => ({ title: p.title, description: p.description, tags: p.tags }))
   }).slice(0, 5000)}
 </UNTRUSTED_PORTFOLIO_DATA>
 
-${cvData ? `<UNTRUSTED_CV_DATA>\n${JSON.stringify(mapCvBuilderDataToPortfolio(cvData)).slice(0, 4000)}\n</UNTRUSTED_CV_DATA>` : ''}
+${isolatedCvData ? `<UNTRUSTED_CV_DATA>\n${JSON.stringify(mapCvBuilderDataToPortfolio(isolatedCvData)).slice(0, 4000)}\n</UNTRUSTED_CV_DATA>` : ''}
 
 Trả về JSON đúng schema:
 {
@@ -1416,119 +1605,20 @@ Trả về JSON đúng schema:
     aiOut = await callGeminiJSON(prompt, 'gemini-3-flash-preview', { timeoutMs: 25000 });
   } catch (err) {
     console.warn('[PortfolioAgent] Command AI fallback:', err.message);
-    return buildDeterministicCommandResponse(cmd, currentPortfolio, safeHistory);
+    return finalizePortfolioCommandResult(buildDeterministicCommandResponse(cmd, isolatedPortfolio, safeHistory), false);
   }
   const rawPatch = aiOut?.patch || {};
   // If Gemini returned empty patch on a concrete shorthand like "Ngành ATTT" or "Từng làm việc ở FPT", try deterministic parser as safety net!
   if (!rawPatch || Object.keys(rawPatch).length === 0) {
-    const detSafety = tryBuildStructuredPortfolioPatch(cmd, currentPortfolio);
-    if (detSafety) return detSafety;
-  }
-  const sanitizedPatch = {};
-  const appliedSections = [];
-
-  const allowedTemplates = new Set(PORTFOLIO_TEMPLATE_ALIASES.map(t => t.id));
-  if (typeof rawPatch.template === 'string' && allowedTemplates.has(rawPatch.template.trim().toLowerCase())) {
-    sanitizedPatch.template = rawPatch.template.trim().toLowerCase();
-    appliedSections.push('template');
+    const detSafety = tryBuildStructuredPortfolioPatch(cmd, isolatedPortfolio);
+    if (detSafety) return finalizePortfolioCommandResult(detSafety, false);
   }
 
-  if (rawPatch.profile && typeof rawPatch.profile === 'object') {
-    sanitizedPatch.profile = {};
-    if (rawPatch.profile.name) sanitizedPatch.profile.name = cleanText(rawPatch.profile.name, 80);
-    if (rawPatch.profile.role) sanitizedPatch.profile.role = cleanText(rawPatch.profile.role, 100);
-    if (rawPatch.profile.location) sanitizedPatch.profile.location = cleanText(rawPatch.profile.location, 120);
-    if (rawPatch.profile.bio) sanitizedPatch.profile.bio = cleanText(rawPatch.profile.bio, 600);
-    if (rawPatch.profile.email) sanitizedPatch.profile.email = cleanText(rawPatch.profile.email, 120);
-    if (rawPatch.profile.phone) sanitizedPatch.profile.phone = cleanText(rawPatch.profile.phone, 40);
-    if (Object.keys(sanitizedPatch.profile).length > 0) appliedSections.push('profile');
-    else delete sanitizedPatch.profile;
-  }
-
-  if (Array.isArray(rawPatch.skills) && rawPatch.skills.length > 0) {
-    sanitizedPatch.skills = Array.from(new Set(rawPatch.skills.map(s => cleanText(s, 60)).filter(Boolean))).slice(0, 24);
-    appliedSections.push('skills');
-  }
-
-  if (rawPatch.addExperience && typeof rawPatch.addExperience === 'object') {
-    const ae = rawPatch.addExperience;
-    const item = {
-      title: cleanText(ae.title || '', 100),
-      company: cleanText(ae.company || '', 100),
-      period: cleanText(ae.period || 'Trước đây', 40),
-      description: cleanText(ae.description || '', 500)
-    };
-    if (item.title || item.company) {
-      sanitizedPatch.addExperience = item;
-      appliedSections.push('experiences');
-    }
-  }
-
-  if (Array.isArray(rawPatch.experiences) && rawPatch.experiences.length > 0) {
-    sanitizedPatch.experiences = rawPatch.experiences
-      .map(e => ({
-        title: cleanText(e.title || '', 100),
-        company: cleanText(e.company || '', 100),
-        period: cleanText(e.period || '', 40),
-        description: cleanText(e.description || '', 500)
-      }))
-      .filter(e => e.title || e.company);
-    if (sanitizedPatch.experiences.length > 0) appliedSections.push('experiences');
-    else delete sanitizedPatch.experiences;
-  }
-
-  if (Array.isArray(rawPatch.educations) && rawPatch.educations.length > 0) {
-    sanitizedPatch.educations = rawPatch.educations
-      .map(ed => ({
-        school: cleanText(ed.school || '', 120),
-        degree: cleanText(ed.degree || '', 140),
-        period: cleanText(ed.period || '', 40)
-      }))
-      .filter(ed => ed.school || ed.degree);
-    if (sanitizedPatch.educations.length > 0) appliedSections.push('educations');
-    else delete sanitizedPatch.educations;
-  }
-
-  const normalizeAiProject = (proj) => {
-    if (!proj || typeof proj !== 'object') return null;
-    const title = cleanText(proj.title || proj.name || '', 120);
-    if (!title) return null;
-    const tags = Array.isArray(proj.tags)
-      ? Array.from(new Set(proj.tags.map(t => cleanText(t, 40)).filter(Boolean))).slice(0, 8)
-      : [];
-    return {
-      title,
-      description: cleanText(proj.description || '', 400),
-      tags,
-      image: '',
-      demoUrl: /^https?:\/\//i.test(String(proj.demoUrl || '').trim()) ? String(proj.demoUrl).trim().slice(0, 300) : '',
-      githubUrl: /^https?:\/\//i.test(String(proj.githubUrl || '').trim()) ? String(proj.githubUrl).trim().slice(0, 300) : ''
-    };
-  };
-
-  if (rawPatch.addProject && typeof rawPatch.addProject === 'object') {
-    const cleanProj = normalizeAiProject(rawPatch.addProject);
-    if (cleanProj) {
-      sanitizedPatch.addProject = cleanProj;
-      if (!appliedSections.includes('projects')) appliedSections.push('projects');
-    }
-  }
-
-  if (Array.isArray(rawPatch.projects) && rawPatch.projects.length > 0) {
-    sanitizedPatch.projects = rawPatch.projects.map(normalizeAiProject).filter(Boolean).slice(0, 20);
-    if (sanitizedPatch.projects.length > 0 && !appliedSections.includes('projects')) {
-      appliedSections.push('projects');
-    } else if (sanitizedPatch.projects.length === 0) {
-      delete sanitizedPatch.projects;
-    }
-  }
-
-  return {
-    reply: cleanAgentReply(aiOut?.reply || 'Đã xử lý yêu cầu của bạn.', 1500),
-    patch: sanitizedPatch,
-    appliedSections: Array.from(new Set(appliedSections)),
+  return finalizePortfolioCommandResult({
+    reply: aiOut?.reply || 'Đã xử lý yêu cầu của bạn.',
+    patch: rawPatch,
     usedAi: true
-  };
+  }, true);
 }
 
 module.exports = {
@@ -1536,5 +1626,6 @@ module.exports = {
   generateProjectFromGitHub,
   mapCvBuilderDataToPortfolio,
   importFromCv,
+  sanitizePortfolioPatch,
   runPortfolioAgentCommand
 };
