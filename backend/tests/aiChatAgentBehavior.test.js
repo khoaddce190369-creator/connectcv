@@ -975,7 +975,7 @@ test('CV & Portfolio AI Agent: phân tích link GitHub, GitLab và live demo HTM
   }
 });
 
-test('Portfolio Design & Three.js 3D Templates: tất cả 14 mẫu được hỗ trợ đồng bộ backend + UI + AI Agent', async () => {
+test('Portfolio Design & Three.js 3D Templates: tất cả 16 mẫu được hỗ trợ đồng bộ backend + UI + AI Agent', async () => {
   const { portfolioAgent, calls } = loadAgents({
     llm: () => {
       throw new Error('Không được gọi LLM khi user yêu cầu đổi template rõ ràng');
@@ -989,6 +989,8 @@ test('Portfolio Design & Three.js 3D Templates: tất cả 14 mẫu được h�
     { instruction: 'Đổi mẫu sang Spatial 3D', expected: 'spatial' },
     { instruction: 'Chuyển giao diện sang Aurora 3D', expected: 'aurora3d' },
     { instruction: 'Dùng mẫu Nexus 3D giúp mình', expected: 'cybergrid' },
+    { instruction: 'Đổi mẫu sang Galaxy 3D đi bạn', expected: 'galaxy3d' },
+    { instruction: 'Chuyển qua mẫu Liquid Orb 3D nhé', expected: 'orb3d' },
     { instruction: 'Đổi mẫu sang Three.js đi bạn', expected: 'spatial' }
   ];
 
@@ -1006,7 +1008,7 @@ test('Portfolio Design & Three.js 3D Templates: tất cả 14 mẫu được h�
   const portfolioHtml = fs.readFileSync(path.join(backendDir, '../connectcv/portfolio-public.html'), 'utf8');
   const indexHtml = fs.readFileSync(path.join(backendDir, '../connectcv/index.html'), 'utf8');
 
-  for (const tpl of ['bento', 'magic', 'timeline', 'sidebar', 'spotlight', 'strata', 'showcase', 'notion', 'dribbble', 'editorial', 'contra', 'spatial', 'aurora3d', 'cybergrid']) {
+  for (const tpl of ['bento', 'magic', 'timeline', 'sidebar', 'spotlight', 'strata', 'showcase', 'notion', 'dribbble', 'editorial', 'contra', 'spatial', 'aurora3d', 'cybergrid', 'galaxy3d', 'orb3d']) {
     assert.match(routesCode, new RegExp(`'${tpl}'`), `Backend VALID_TEMPLATES thiếu ${tpl}`);
     assert.match(portfolioHtml, new RegExp(`btnTpl-${tpl}`), `portfolio-public.html thiếu nút ${tpl}`);
     assert.match(indexHtml, new RegExp(`applyPortfolioTemplate\\('${tpl}'\\)`), `index.html thiếu modal card ${tpl}`);
@@ -1017,4 +1019,8 @@ test('Portfolio Design & Three.js 3D Templates: tất cả 14 mẫu được h�
   assert.match(portfolioHtml, /function renderSpatial3DTemplate\(\)/);
   assert.match(portfolioHtml, /function renderAurora3DTemplate\(\)/);
   assert.match(portfolioHtml, /function renderCyberGrid3DTemplate\(\)/);
+  assert.match(portfolioHtml, /function renderGalaxy3DTemplate\(\)/);
+  assert.match(portfolioHtml, /function renderOrb3DTemplate\(\)/);
+  assert.match(portfolioHtml, /id="desktopCategoryFilter"/);
+  assert.match(indexHtml, /id="portfolioTemplateCategoryBar"/);
 });

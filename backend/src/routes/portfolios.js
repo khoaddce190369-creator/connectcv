@@ -23,7 +23,9 @@ const VALID_TEMPLATES = new Set([
   'contra',
   'spatial',
   'aurora3d',
-  'cybergrid'
+  'cybergrid',
+  'galaxy3d',
+  'orb3d'
 ]);
 
 function normalizeTemplate(tpl) {

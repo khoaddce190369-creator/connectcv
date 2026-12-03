@@ -1099,7 +1099,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Vị trí ứng tuyển</label>
           <input id="intJobTitleInput" type="text" value="UI/UX Designer" oninput="document.getElementById('intIndustrySelect').value=''" placeholder="VD: Product Manager, Kế toán..." class="input-upwork w-full font-semibold transition-all focus:ring-2 focus:ring-blue-500/20" />
@@ -1140,6 +1140,14 @@
           </select>
         </div>
         <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Độ dài phiên</label>
+          <select id="intMaxQuestionsSelect" class="input-upwork w-full font-semibold cursor-pointer">
+            <option value="8" selected>Chuẩn thực chiến (8 câu + xoáy sâu)</option>
+            <option value="5">Luyện tập trung (5 câu + xoáy sâu)</option>
+            <option value="0">Toàn bộ ngân hàng câu hỏi</option>
+          </select>
+        </div>
+        <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Giọng đọc AI</label>
           <select id="intVoiceSelect" class="input-upwork w-full font-semibold cursor-pointer">
             <option value="vi-VN-HoaiMyNeural" selected>Nữ (Hoài My)</option>
@@ -1151,16 +1159,29 @@
       <div id="intSetupErrorBox" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium"></div>
 
       <div>
-        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">JD hoặc yêu cầu (tùy chọn)</label>
-        <textarea id="intJdInput" rows="2" class="input-upwork w-full transition-all focus:ring-2 focus:ring-blue-500/20" placeholder="Dán JD để AI hỏi sát thực tế hơn..."></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">JD &amp; Yêu cầu tuyển dụng (AI tự đối chiếu toàn bộ dự án CV/Portfolio)</label>
+          <span id="spaProfileSyncBadge" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Đang đồng bộ ngữ cảnh CV &amp; Portfolio...</span>
+        </div>
+        <textarea id="intJdInput" rows="3" class="input-upwork w-full transition-all focus:ring-2 focus:ring-blue-500/20" placeholder="Dán mô tả công việc (JD) để AI tự đánh giá chọn dự án sát nhất trong CV/Portfolio của bạn và hỏi xoáy thực chiến..."></textarea>
       </div>
 
-      <div class="pt-1 flex items-center justify-end">
+      <div class="pt-1 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-[11px] text-slate-500">Chế độ chấm nghiêm khắc chuẩn BARS · Hỏi xoáy liên hoàn tới khi rõ thực lực</p>
         <button onclick="startSpaVoiceInterview()" id="btnStartSpaVoice" class="btn-primary btn-shimmer px-7 py-3 text-xs sm:text-sm font-bold tracking-wide hover:-translate-y-0.5 active:scale-[0.98] transition-all">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
           <span>Bắt đầu phỏng vấn</span>
         </button>
       </div>
+    </div>
+
+    <!-- Lịch sử các phiên luyện tập gần đây -->
+    <div id="spaPastHistoryCard" class="hidden max-w-4xl mx-auto bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-700">Lịch sử phiên luyện tập gần đây</h3>
+        <button type="button" onclick="clearSpaPastHistory()" class="text-[11px] font-semibold text-slate-400 hover:text-rose-600">Xóa lịch sử</button>
+      </div>
+      <div id="spaPastHistoryList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
     </div>
 
     <!-- Bước 2: Phòng Phỏng Vấn Giọng Nói Live -->
@@ -1207,10 +1228,15 @@
         <!-- Khối Trạng Thái Giọng Nói Studio -->
         <div class="bg-slate-900 p-7 sm:p-8 rounded-2xl text-white border border-slate-800 space-y-5 text-center relative overflow-hidden shadow-lg">
           
-          <!-- Hộp trạng thái chính -->
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800 border border-sky-400/70 text-sky-300 font-bold text-xs uppercase tracking-wider shadow-sm">
-            <span class="w-2 h-2 rounded-full bg-sky-400 radar-dot"></span>
-            <span id="spaLiveStatusText">AI sẵn sàng</span>
+          <!-- Hộp trạng thái chính & Nút Ngắt lời AI -->
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800 border border-sky-400/70 text-sky-300 font-bold text-xs uppercase tracking-wider shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-sky-400 radar-dot"></span>
+              <span id="spaLiveStatusText">AI sẵn sàng</span>
+            </div>
+            <button id="btnSpaInterruptAI" type="button" onclick="interruptSpaAIVoice()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/60 text-rose-200 font-bold text-xs transition-all cursor-pointer">
+              <span>Ngắt lời để trả lời ngay</span>
+            </button>
           </div>
 
           <!-- Animated Soundwave Visualizer -->
@@ -1260,10 +1286,16 @@
 
         <!-- Thanh Điều Khiển Micro Dưới Cùng -->
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-            <input id="spaHandsfreeToggle" type="checkbox" checked class="w-4 h-4 accent-blue-600 rounded" />
-            <span>Tự động gửi khi ngừng nói</span>
-          </label>
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+              <input id="spaHandsfreeToggle" type="checkbox" checked class="w-4 h-4 accent-blue-600 rounded" />
+              <span>Tự động gửi khi ngừng nói</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs font-semibold text-blue-700 cursor-pointer select-none" title="Dùng Gemini Audio nhận diện chính xác đa giọng vùng miền và thuật ngữ tiếng Anh chuyên ngành">
+              <input id="spaGeminiSttToggle" type="checkbox" checked class="w-4 h-4 accent-blue-600 rounded" />
+              <span>Thu âm AI chuẩn đa giọng &amp; thuật ngữ</span>
+            </label>
+          </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <button id="btnSpaMicToggle" onclick="toggleSpaMic()" class="btn-primary text-xs font-bold px-5 py-2.5 hover:-translate-y-0.5 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed">
@@ -1294,6 +1326,19 @@
             <textarea id="spaTypedAnswerInput" rows="2" class="input-upwork flex-1 text-xs resize-none" placeholder="Nhập câu trả lời của bạn..."></textarea>
             <button id="btnSpaSendTyped" onclick="sendSpaTypedAnswer()" class="btn-navy px-6 text-xs font-bold uppercase flex-shrink-0 rounded-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all">
               Gửi
+            </button>
+          </div>
+        </div>
+
+        <!-- Hỏi ngược HR cuối buổi (Chặng 4 Closing Q&A) -->
+        <div id="spaClosingQaCard" class="hidden bg-sky-50/90 p-4 rounded-2xl border border-sky-200 shadow-sm space-y-2.5 anim-hero-fade-up">
+          <div class="flex items-center justify-between text-xs font-bold text-sky-900">
+            <span>Chặng 4 — Đặt câu hỏi ngược cho Hội đồng tuyển dụng (tùy chọn trước khi xem bảng điểm):</span>
+          </div>
+          <div class="flex gap-2.5">
+            <input id="spaClosingQaInput" type="text" class="input-upwork flex-1 text-xs bg-white" placeholder="VD: Kỳ vọng lớn nhất cho vị trí này trong 60 ngày đầu là gì? Quy trình review và khung đãi ngộ ra sao?" onkeydown="if(event.key==='Enter') sendSpaClosingQuestion()" />
+            <button id="btnSpaSendClosingQa" type="button" onclick="sendSpaClosingQuestion()" class="btn-primary px-5 text-xs font-bold whitespace-nowrap rounded-xl">
+              Hỏi HR
             </button>
           </div>
         </div>
@@ -1664,9 +1709,12 @@
       <!-- Footer Buttons -->
       <div id="modalApplyFooter" class="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-neutral-100 pt-4">
         <span class="text-[11px] text-neutral-400 text-center sm:text-left">Hồ sơ sẽ được chuyển trực tiếp đến nhà tuyển dụng</span>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button onclick="closeJobDetailModal()" class="flex-1 sm:flex-none px-4 py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-xl transition-colors cursor-pointer">
             Đóng
+          </button>
+          <button type="button" onclick="practiceInterviewForCurrentJob()" class="flex-1 sm:flex-none px-4 py-2.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition-all whitespace-nowrap cursor-pointer">
+            Luyện phỏng vấn vị trí này
           </button>
           <button id="btnSubmitJobProposal" onclick="submitJobProposal()" class="flex-1 sm:flex-none px-6 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 border border-blue-600 rounded-xl shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
             <span>Gửi hồ sơ ứng tuyển</span>
@@ -2007,7 +2055,7 @@
       
       <div class="flex items-start justify-between border-b border-neutral-100 pb-4">
         <div>
-          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60 uppercase tracking-wider">Bộ Sưu Tập 14 Mẫu Chuẩn Quốc Tế</span>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60 uppercase tracking-wider">Bộ Sưu Tập 16 Mẫu Chuẩn Quốc Tế</span>
           <h3 class="font-heading font-bold text-lg sm:text-xl text-neutral-900 mt-1">Chọn Mẫu Portfolio Chuẩn Tuyển Dụng</h3>
           <p class="text-xs text-neutral-500 mt-0.5">Thiết kế dựa theo các mẫu portfolio uy tín, được nhà tuyển dụng và cộng đồng công nghệ sử dụng rộng rãi nhất.</p>
         </div>
@@ -2016,11 +2064,20 @@
         </button>
       </div>
 
-      <!-- Grid 14 Mẫu Portfolio Chuẩn Uy Tín -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Thanh Phân Loại Nhóm Mẫu Portfolio -->
+      <div id="portfolioTemplateCategoryBar" class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="filterPortfolioTemplateModal('all')" data-cat-btn="all" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-neutral-900 text-white shadow-2xs transition-all cursor-pointer">Tất cả (16)</button>
+        <button type="button" onclick="filterPortfolioTemplateModal('3d')" data-cat-btn="3d" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/80 hover:border-sky-400 transition-all cursor-pointer">3D Three.js Tương tác (5)</button>
+        <button type="button" onclick="filterPortfolioTemplateModal('design')" data-cat-btn="design" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-700 hover:bg-neutral-200 transition-all cursor-pointer">Design &amp; Creative (4)</button>
+        <button type="button" onclick="filterPortfolioTemplateModal('tech')" data-cat-btn="tech" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-700 hover:bg-neutral-200 transition-all cursor-pointer">Tech &amp; Developer (3)</button>
+        <button type="button" onclick="filterPortfolioTemplateModal('minimal')" data-cat-btn="minimal" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-700 hover:bg-neutral-200 transition-all cursor-pointer">Tối giản &amp; ATS (4)</button>
+      </div>
+
+      <!-- Grid 16 Mẫu Portfolio Chuẩn Uy Tín -->
+      <div id="portfolioTemplateGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         <!-- MẪU 1: BENTO.ME GRID -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="tech" class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-slate-100 border border-neutral-200/80 p-3 flex flex-col justify-between overflow-hidden relative">
               <div class="flex items-center justify-between">
@@ -2058,7 +2115,7 @@
         </div>
 
         <!-- MẪU 2: LEE ROBINSON / VERCEL MINIMAL -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="minimal" class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-neutral-50 border border-neutral-200/80 p-3 flex flex-col justify-between overflow-hidden">
               <div class="flex items-center justify-between">
@@ -2087,7 +2144,7 @@
         </div>
 
         <!-- MẪU 3: READ.CV RESUME -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="minimal" class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-white border border-neutral-200/80 p-3 flex flex-col justify-between overflow-hidden">
               <div class="flex items-center justify-between">
@@ -2121,7 +2178,7 @@
         </div>
 
         <!-- MẪU 4: BRITTANY CHIANG V4 SPLIT -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="tech" class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-[#0a192f] border border-slate-800 p-2.5 grid grid-cols-5 gap-2 overflow-hidden">
               <div class="col-span-2 p-1.5 flex flex-col justify-between">
@@ -2157,7 +2214,7 @@
         </div>
 
         <!-- MẪU 5: TAILWIND UI SPOTLIGHT -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="minimal" class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-zinc-100 border border-neutral-200/80 px-3 pt-2 flex flex-col justify-end overflow-hidden">
               <div class="bg-white rounded-t-lg border border-b-0 border-zinc-200 p-2.5 space-y-2 h-full">
@@ -2184,7 +2241,7 @@
         </div>
 
         <!-- MẪU 6: HTML5 UP STRATA -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="tech" class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-white border border-neutral-200/80 grid grid-cols-5 overflow-hidden">
               <div class="col-span-2 bg-[#1f2933] p-2 flex flex-col justify-between items-end">
@@ -2214,7 +2271,7 @@
         </div>
 
         <!-- MẪU 7: BEHANCE / FORMIX CASE STUDY -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="design" class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-slate-100 border border-neutral-200/80 p-3 flex flex-col justify-between overflow-hidden">
               <div class="flex items-center justify-between">
@@ -2242,7 +2299,7 @@
         </div>
 
         <!-- MẪU 8: NOTION PORTFOLIO DOCS -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="minimal" class="p-4 rounded-2xl border border-neutral-200 hover:border-blue-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-neutral-50 border border-neutral-200/80 overflow-hidden flex flex-col">
               <div class="h-7 bg-slate-800 px-3 flex items-center justify-between">
@@ -2274,7 +2331,7 @@
         </div>
 
         <!-- MẪU 9: DRIBBBLE SHOT GALLERY -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-pink-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="design" class="p-4 rounded-2xl border border-neutral-200 hover:border-pink-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-white border border-neutral-200/80 overflow-hidden p-2.5 flex flex-col justify-between">
               <div class="flex flex-col items-center gap-1">
@@ -2302,7 +2359,7 @@
         </div>
 
         <!-- MẪU 10: SWISS EDITORIAL / AWWWARDS -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-stone-500 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="design" class="p-4 rounded-2xl border border-neutral-200 hover:border-stone-500 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-[#fafaf9] border border-stone-200 overflow-hidden p-2.5 flex flex-col justify-between">
               <div class="border-b-2 border-stone-900 pb-1.5 flex items-end justify-between gap-2">
@@ -2336,7 +2393,7 @@
         </div>
 
         <!-- MẪU 11: CONTRA FREELANCE STUDIO -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-indigo-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="design" class="p-4 rounded-2xl border border-neutral-200 hover:border-indigo-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-[#f5f7fb] border border-slate-200 overflow-hidden p-2 flex flex-col gap-1.5">
               <div class="rounded-lg bg-white border border-slate-200/80 p-1.5 flex items-center justify-between">
@@ -2369,7 +2426,7 @@
         </div>
 
         <!-- MẪU 12: SPATIAL GLASS 3D (THREE.JS) -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-sky-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="3d" class="p-4 rounded-2xl border border-neutral-200 hover:border-sky-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-slate-950 border border-slate-800 overflow-hidden p-2.5 relative flex flex-col justify-between">
               <div class="absolute -right-2 -top-2 w-20 h-20 rounded-full border-2 border-sky-400/50 rotate-12"></div>
@@ -2395,7 +2452,7 @@
         </div>
 
         <!-- MẪU 13: AURORA WAVE 3D (THREE.JS) -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-indigo-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="3d" class="p-4 rounded-2xl border border-neutral-200 hover:border-indigo-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-[#040711] border border-slate-800 overflow-hidden p-2.5 relative flex flex-col justify-between">
               <div class="space-y-1 z-10">
@@ -2422,7 +2479,7 @@
         </div>
 
         <!-- MẪU 14: NEXUS 3D CONSTELLATION (THREE.JS) -->
-        <div class="p-4 rounded-2xl border border-neutral-200 hover:border-emerald-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+        <div data-tpl-category="3d" class="p-4 rounded-2xl border border-neutral-200 hover:border-emerald-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
           <div class="space-y-3">
             <div class="aspect-video w-full rounded-xl bg-[#030712] border border-slate-800 overflow-hidden p-2.5 relative flex flex-col justify-between">
               <svg viewBox="0 0 120 60" class="w-full h-full">
@@ -2448,6 +2505,53 @@
           <div class="pt-4 flex items-center gap-2">
             <button onclick="previewPortfolioTemplate('cybergrid')" class="flex-1 py-2 text-xs font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer">Xem trước</button>
             <button onclick="applyPortfolioTemplate('cybergrid')" class="flex-1 py-2 text-xs font-bold text-white bg-neutral-900 hover:bg-neutral-800 rounded-xl shadow-2xs transition-colors cursor-pointer">Chọn mẫu</button>
+          </div>
+        </div>
+
+        <!-- MẪU 15: COSMIC SPIRAL GALAXY 3D (THREE.JS) -->
+        <div data-tpl-category="3d" class="p-4 rounded-2xl border border-neutral-200 hover:border-purple-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="aspect-video w-full rounded-xl bg-[#060312] border border-purple-900/60 overflow-hidden p-2.5 relative flex items-center justify-center">
+              <div class="w-20 h-20 rounded-full border border-purple-400/35 rotate-12 flex items-center justify-center">
+                <div class="w-12 h-12 rounded-full border border-amber-300/45 -rotate-45 flex items-center justify-center">
+                  <div class="w-3 h-3 rounded-full bg-sky-400 shadow-[0_0_16px_4px_rgba(56,189,248,0.65)]"></div>
+                </div>
+              </div>
+              <span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-pink-400"></span>
+              <span class="absolute bottom-3 left-4 w-1 h-1 rounded-full bg-amber-300"></span>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-heading font-bold text-sm text-neutral-900 group-hover:text-purple-600 transition-colors">Cosmic Galaxy 3D</h4>
+                <span class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 text-[9px] font-bold uppercase">Three.js 3D</span>
+              </div>
+              <p class="text-xs text-neutral-500 mt-1 leading-relaxed">Thiên hà xoắn ốc 3.600 hạt sáng chuẩn Three.js Journey, xoay mượt theo chuột. Cực chất cho Creative Dev &amp; AI.</p>
+            </div>
+          </div>
+          <div class="pt-4 flex items-center gap-2">
+            <button onclick="previewPortfolioTemplate('galaxy3d')" class="flex-1 py-2 text-xs font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer">Xem trước</button>
+            <button onclick="applyPortfolioTemplate('galaxy3d')" class="flex-1 py-2 text-xs font-bold text-white bg-neutral-900 hover:bg-neutral-800 rounded-xl shadow-2xs transition-colors cursor-pointer">Chọn mẫu</button>
+          </div>
+        </div>
+
+        <!-- MẪU 16: LIQUID MORPH ORB 3D (THREE.JS FRESNEL SHADER) -->
+        <div data-tpl-category="3d" class="p-4 rounded-2xl border border-neutral-200 hover:border-cyan-400 hover:shadow-md transition-all group bg-white flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="aspect-video w-full rounded-xl bg-[#070d22] border border-cyan-900/60 overflow-hidden p-2.5 relative flex items-center justify-center">
+              <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-blue-600 via-cyan-400 to-fuchsia-500 blur-[1px] opacity-90 ring-2 ring-cyan-300/40"></div>
+              <div class="absolute w-20 h-20 rounded-full border border-cyan-300/25"></div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-heading font-bold text-sm text-neutral-900 group-hover:text-cyan-600 transition-colors">Liquid Morph Orb 3D</h4>
+                <span class="px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-700 text-[9px] font-bold uppercase">GLSL 3D</span>
+              </div>
+              <p class="text-xs text-neutral-500 mt-1 leading-relaxed">Quả cầu lỏng ánh kim Fresnel shader biến hình thời gian thực chuẩn Awwwards. Lý tưởng cho Designer &amp; WebGL Dev.</p>
+            </div>
+          </div>
+          <div class="pt-4 flex items-center gap-2">
+            <button onclick="previewPortfolioTemplate('orb3d')" class="flex-1 py-2 text-xs font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer">Xem trước</button>
+            <button onclick="applyPortfolioTemplate('orb3d')" class="flex-1 py-2 text-xs font-bold text-white bg-neutral-900 hover:bg-neutral-800 rounded-xl shadow-2xs transition-colors cursor-pointer">Chọn mẫu</button>
           </div>
         </div>
 
@@ -3247,17 +3351,32 @@
     let spaCurrentVoice = 'vi-VN-HoaiMyNeural';
     let spaCurrentQuestion = null;
     let spaAskedQuestionIds = [];
+    let spaTailoredQuestionIds = [];
+    let spaActiveProbeQuestion = '';
+    let spaSelectedProjects = [];
+    let spaCandidateProfile = null;
+    let spaMaxQuestions = 8;
     let spaSkippedTopics = [];
     let spaFollowUpDepth = 0;
     let spaConsecutiveSkips = 0;
     let spaLastFailedAction = null;
     let spaCurrentAudio = null;
+    let spaCurrentBlobUrl = null;
     let spaWebSpeech = null;
     let spaSpeechBuffer = '';
     let spaVadTimer = null;
     let spaMicStream = null;
     let spaAudioCtx = null;
     let spaAnalyser = null;
+    let spaMicSrcNode = null;
+    let spaScriptProc = null;
+    let spaMuteGain = null;
+    let spaPcmChunks = [];
+    let spaWavSampleRate = 16000;
+    let spaIsRecordingWav = false;
+    let spaHasSpeechEnergy = false;
+    let spaSilenceSince = 0;
+    let spaIsTranscribing = false;
     let spaVadAnimId = null;
     let spaIsAISpeaking = false;
     let spaIsListening = false;
@@ -3273,6 +3392,8 @@
       // 3. Khôi phục CV đã lưu & Tải kho mẫu CV từ Assets
       loadSavedCvData();
       loadCvTemplates();
+      refreshSpaProfileSyncBadge();
+      renderSpaPastHistoryList();
 
       // 4. Khởi tạo Banner Showcase: Giới Thiệu Nhóm & Quảng Cáo
       initHeroPromoSlider();
@@ -3297,6 +3418,9 @@
 
     // --- ROUTER: Chuyển đổi giữa các View (Navbar giữ nguyên 100%) ---
     function switchTab(tabName) {
+      if (currentTab === 'interview' && tabName !== 'interview' && typeof releaseSpaMicCapture === 'function') {
+        releaseSpaMicCapture();
+      }
       currentTab = tabName;
       window.location.hash = tabName;
 
@@ -3333,6 +3457,10 @@
       }
       if (tabName === 'portfolio') {
         switchPortfolioSubTab(activePortfolioSubTab || 'explore');
+      }
+      if (tabName === 'interview') {
+        refreshSpaProfileSyncBadge();
+        renderSpaPastHistoryList();
       }
       if (tabName === 'candidates') loadCandidates();
       if (tabName === 'jobs' && allJobsList.length === 0) loadJobs();
@@ -4932,8 +5060,10 @@
         editorial: 'Swiss Editorial / Awwwards',
         contra: 'Contra Freelance Studio',
         spatial: 'Spatial Glass 3D (Three.js)',
-        aurora3d: 'Aurora Wave 3D (Three.js)',
-        cybergrid: 'Nexus 3D Network (Three.js)'
+        aurora3d: 'Aurora Shader Wave 3D (Three.js)',
+        cybergrid: 'Nexus 3D Globe (Three.js)',
+        galaxy3d: 'Cosmic Spiral Galaxy 3D (Three.js)',
+        orb3d: 'Liquid Morph Orb 3D (Three.js)'
       };
       if (!tplNames[tpl]) tpl = 'bento';
 
@@ -5041,8 +5171,33 @@
       }
     }
 
+    function filterPortfolioTemplateModal(category = 'all') {
+      const bar = document.getElementById('portfolioTemplateCategoryBar');
+      const grid = document.getElementById('portfolioTemplateGrid');
+      if (bar) {
+        bar.querySelectorAll('[data-cat-btn]').forEach((btn) => {
+          const cat = btn.getAttribute('data-cat-btn');
+          const active = cat === category;
+          if (active) {
+            btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-neutral-900 text-white shadow-2xs transition-all cursor-pointer';
+          } else if (cat === '3d') {
+            btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/80 hover:border-sky-400 transition-all cursor-pointer';
+          } else {
+            btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-700 hover:bg-neutral-200 transition-all cursor-pointer';
+          }
+        });
+      }
+      if (grid) {
+        grid.querySelectorAll('[data-tpl-category]').forEach((card) => {
+          const match = category === 'all' || card.getAttribute('data-tpl-category') === category;
+          card.classList.toggle('hidden', !match);
+        });
+      }
+    }
+
     function openPortfolioTemplateModal() {
       const modal = document.getElementById('portfolioTemplateModal');
+      filterPortfolioTemplateModal('all');
       if (modal) modal.classList.remove('hidden');
     }
 
@@ -5490,6 +5645,36 @@
       document.getElementById('jobDetailModal').classList.add('hidden');
     }
 
+    function practiceInterviewForCurrentJob() {
+      if (!currentSelectedJob) return;
+      const titleInput = document.getElementById('intJobTitleInput');
+      const jdInput = document.getElementById('intJdInput');
+      const indSelect = document.getElementById('intIndustrySelect');
+      const setupErr = document.getElementById('intSetupErrorBox');
+
+      if (titleInput) titleInput.value = currentSelectedJob.title || '';
+      if (indSelect) indSelect.value = '';
+      if (jdInput) {
+        const skillsText = Array.isArray(currentSelectedJob.skills) && currentSelectedJob.skills.length > 0
+          ? `Kỹ năng yêu cầu: ${currentSelectedJob.skills.join(', ')}. `
+          : '';
+        const expText = currentSelectedJob.experienceYears
+          ? `Kinh nghiệm: ${currentSelectedJob.experienceYears}+ năm. `
+          : '';
+        const compText = currentSelectedJob.company ? `Công ty: ${currentSelectedJob.company}. ` : '';
+        jdInput.value = `${compText}${expText}${skillsText}${currentSelectedJob.description || ''}`.trim();
+      }
+      if (setupErr) {
+        setupErr.classList.add('hidden');
+        setupErr.textContent = '';
+      }
+
+      closeJobDetailModal();
+      switchTab('interview');
+      if (typeof refreshSpaProfileSyncBadge === 'function') refreshSpaProfileSyncBadge();
+      showToast('Đã nạp JD vị trí "' + (currentSelectedJob.title || '') + '" vào phòng phỏng vấn AI!');
+    }
+
     async function generateProposalWithAI() {
       if (!currentSelectedJob) return;
       const btn = document.getElementById('btnGenerateProposal');
@@ -5696,7 +5881,154 @@
       showToast('Đã cập nhật tóm tắt chuẩn ATS vào CV của bạn!');
     }
 
-    // --- 3. LOGIC PHỎNG VẤN GIỌNG NÓI AI (VOICE INTERVIEW) ---
+    // --- 3. LOGIC PHỎNG VẤN GIỌNG NÓI AI (VOICE INTERVIEW NÂNG CẤP TOÀN DIỆN) ---
+    function getSpaAuthHeaders() {
+      const token = localStorage.getItem('jwtToken');
+      return token
+        ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }
+        : { 'Content-Type': 'application/json' };
+    }
+
+    function parseSpaHtmlText(html) {
+      if (!html) return '';
+      try {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = String(html);
+        return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+      } catch (e) {
+        return String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+    }
+
+    function extractProjectsFromCvHtml(html) {
+      if (!html) return [];
+      try {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = String(html);
+        const blocks = Array.from(tmp.children);
+        const list = [];
+        blocks.forEach((node) => {
+          const headingEl = node.querySelector('h4, h5, strong, b');
+          const title = (headingEl ? headingEl.textContent : '').replace(/\s+/g, ' ').trim();
+          const fullText = (node.textContent || '').replace(/\s+/g, ' ').trim();
+          const desc = title && fullText.startsWith(title) ? fullText.slice(title.length).replace(/^[:\-\s]+/, '').trim() : fullText;
+          if (title || desc) {
+            list.push({ title: title || desc.slice(0, 60), description: desc.slice(0, 420), technologies: [] });
+          }
+        });
+        if (list.length === 0) {
+          const plain = parseSpaHtmlText(html);
+          if (plain) list.push({ title: 'Dự án trong CV', description: plain.slice(0, 420), technologies: [] });
+        }
+        return list;
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function collectSpaCandidateProfile() {
+      let cvData = {};
+      try {
+        const raw = localStorage.getItem('connectcv_saved_cv');
+        if (raw) cvData = JSON.parse(raw) || {};
+      } catch (e) {}
+
+      // Bổ sung từ DOM tab CV nếu người dùng vừa sửa trực tiếp mà chưa bấm Lưu
+      const domSummary = document.getElementById('cvSummary')?.innerText?.trim() || '';
+      const domSkillsHtml = document.getElementById('cvSkillsList')?.innerHTML || '';
+      const domExpHtml = document.getElementById('cvExperienceList')?.innerHTML || '';
+      const domProjHtml = document.getElementById('cvProjectsList')?.innerHTML || '';
+
+      const summary = String(cvData.summary || domSummary || '').trim();
+      let skills = [];
+      if (Array.isArray(cvData.skills)) {
+        skills = cvData.skills.map(s => String(s || '').trim()).filter(Boolean);
+      } else {
+        const skText = parseSpaHtmlText(cvData.skillsHtml || domSkillsHtml);
+        if (skText) skills = skText.split(/[,•|·\n]+/).map(s => s.trim()).filter(s => s.length >= 2);
+      }
+
+      const expText = Array.isArray(cvData.experience)
+        ? cvData.experience.map(e => typeof e === 'string' ? e : [e.role || e.title, e.company, e.description].filter(Boolean).join(' - ')).join(' | ')
+        : parseSpaHtmlText(cvData.expHtml || domExpHtml);
+
+      let cvProjects = [];
+      if (Array.isArray(cvData.projects) && cvData.projects.length > 0) {
+        cvProjects = cvData.projects.map(p => (typeof p === 'string' ? { title: p, description: p } : p));
+      } else {
+        cvProjects = extractProjectsFromCvHtml(cvData.projHtml || domProjHtml);
+      }
+
+      // Gom TOÀN BỘ dự án Portfolio cá nhân (không cắt tĩnh 1-2 dự án) để Model đánh giá chọn theo JD
+      const portfolioProjects = [];
+      const seenPortTitles = new Set();
+      const pushPortProj = (p) => {
+        if (!p || typeof p !== 'object') return;
+        const title = String(p.title || p.name || '').trim();
+        const description = String(p.description || p.desc || p.summary || '').trim();
+        if (!title && !description) return;
+        const key = (title || description).toLowerCase();
+        if (seenPortTitles.has(key)) return;
+        seenPortTitles.add(key);
+        portfolioProjects.push({
+          title: title || 'Dự án Portfolio',
+          description: description.slice(0, 420),
+          role: String(p.role || p.authorRole || '').trim(),
+          technologies: Array.isArray(p.technologies) ? p.technologies : (Array.isArray(p.tags) ? p.tags : [])
+        });
+      };
+
+      try {
+        const sub = typeof getMyPortfolioSubdomain === 'function' ? getMyPortfolioSubdomain() : myCurrentSubdomain;
+        const customRaw = localStorage.getItem(`portfolio_custom_${sub}`);
+        if (customRaw) {
+          const parsed = JSON.parse(customRaw);
+          if (Array.isArray(parsed?.projects)) parsed.projects.forEach(pushPortProj);
+        }
+        const localPortRaw = localStorage.getItem(`portfolio_projects_${sub}`);
+        if (localPortRaw) {
+          const parsedArr = JSON.parse(localPortRaw);
+          if (Array.isArray(parsedArr)) parsedArr.forEach(pushPortProj);
+        }
+        const showcaseCustom = JSON.parse(localStorage.getItem('connectcv_showcase_projects') || '[]');
+        if (Array.isArray(showcaseCustom)) showcaseCustom.forEach(pushPortProj);
+
+        if (Array.isArray(allPortfoliosList) && currentUser) {
+          allPortfoliosList.filter(p =>
+            (p.authorId && p.authorId === currentUser.id) ||
+            (p.subdomain && p.subdomain === sub) ||
+            (currentUser.username && p.author && p.author.toLowerCase() === currentUser.username.toLowerCase())
+          ).forEach(pushPortProj);
+        }
+      } catch (e) {}
+
+      return {
+        summary: summary.slice(0, 800),
+        skills: [...new Set(skills)].slice(0, 30),
+        experience: String(expText || '').slice(0, 1200),
+        projects: cvProjects.slice(0, 10),
+        portfolioProjects: portfolioProjects.slice(0, 10)
+      };
+    }
+
+    function refreshSpaProfileSyncBadge() {
+      const badge = document.getElementById('spaProfileSyncBadge');
+      if (!badge) return;
+      const profile = collectSpaCandidateProfile();
+      spaCandidateProfile = profile;
+      const cvCount = Array.isArray(profile.projects) ? profile.projects.length : 0;
+      const portCount = Array.isArray(profile.portfolioProjects) ? profile.portfolioProjects.length : 0;
+      const totalProj = cvCount + portCount;
+      const skCount = Array.isArray(profile.skills) ? profile.skills.length : 0;
+      if (totalProj > 0 || skCount > 0) {
+        badge.textContent = `Đã đồng bộ ${totalProj} dự án (${cvCount} CV · ${portCount} Portfolio) & ${skCount} kỹ năng`;
+        badge.className = 'text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full';
+      } else {
+        badge.textContent = 'Chưa có dự án CV/Portfolio — AI sẽ phỏng vấn theo JD';
+        badge.className = 'text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full';
+      }
+    }
+
     function selectSpaRoleChip(roleTitle, industrySlug) {
       const titleEl = document.getElementById('intJobTitleInput');
       const indEl = document.getElementById('intIndustrySelect');
@@ -5794,6 +6126,10 @@
         const el = document.getElementById(id);
         if (el) el.disabled = spaSessionComplete;
       });
+      const closingCard = document.getElementById('spaClosingQaCard');
+      if (closingCard) {
+        closingCard.classList.toggle('hidden', !spaSessionComplete);
+      }
       const input = document.getElementById('spaTypedAnswerInput');
       if (input) {
         input.placeholder = spaSessionComplete
@@ -5805,15 +6141,25 @@
         stopSpaListening();
         document.getElementById('spaKeyboardInputCard')?.classList.add('hidden');
         setSpaStatus('Đã hoàn tất bộ câu hỏi');
-        setSpaCaption('Bộ câu hỏi phỏng vấn đã hoàn thành. Hãy bấm "Kết thúc & Xem đánh giá" ở cột trái để nhận bảng điểm chi tiết.');
+        setSpaCaption('Bộ câu hỏi phỏng vấn đã hoàn thành. Bạn có thể hỏi ngược HR ở khung bên dưới hoặc bấm "Kết thúc & Xem đánh giá" để xem bảng điểm.');
       }
     }
 
     function retryLastSpaAction() {
-      if (!spaLastFailedAction || spaSessionComplete) return;
+      if (!spaLastFailedAction) return;
+      if (spaSessionComplete && spaLastFailedAction.action !== 'ask_hr') return;
       const payload = spaLastFailedAction;
       clearSpaTurnError();
       executeSpaTurnRequest(payload.action, payload.answerText);
+    }
+
+    async function sendSpaClosingQuestion() {
+      if (!spaSessionComplete) return;
+      const input = document.getElementById('spaClosingQaInput');
+      const q = (input?.value || '').trim();
+      if (!q) return;
+      input.value = '';
+      await executeSpaTurnRequest('ask_hr', q);
     }
 
     async function startSpaVoiceInterview() {
@@ -5822,11 +6168,14 @@
       const difficultySel = document.getElementById('intDifficultySelect');
       const difficulty = (difficultySel?.value || 'junior').toLowerCase();
       const difficultyLabel = difficultySel?.options?.[difficultySel.selectedIndex]?.text || difficulty;
+      const maxQVal = parseInt(document.getElementById('intMaxQuestionsSelect')?.value || '8', 10);
+      spaMaxQuestions = Number.isFinite(maxQVal) && maxQVal > 0 ? maxQVal : 0;
       const voice = document.getElementById('intVoiceSelect').value;
       const jdText = document.getElementById('intJdInput').value.trim();
       const setupErr = document.getElementById('intSetupErrorBox');
       if (setupErr) { setupErr.classList.add('hidden'); setupErr.textContent = ''; }
 
+      spaCandidateProfile = collectSpaCandidateProfile();
       spaCurrentJobTitle = jobTitle;
       spaCurrentIndustry = selectedIndustry;
       spaCurrentJdText = jdText;
@@ -5834,6 +6183,9 @@
       spaCurrentVoice = voice;
       spaCurrentQuestion = null;
       spaAskedQuestionIds = [];
+      spaTailoredQuestionIds = [];
+      spaActiveProbeQuestion = '';
+      spaSelectedProjects = [];
       spaSkippedTopics = [];
       spaFollowUpDepth = 0;
       spaConsecutiveSkips = 0;
@@ -5846,8 +6198,8 @@
       document.getElementById('spaQuickFeedback')?.classList.add('hidden');
 
       const btn = document.getElementById('btnStartSpaVoice');
-      const origLabel = 'Bắt đầu phỏng vấn';
-      btn.textContent = 'Đang kết nối AI...';
+      const origHtml = btn.innerHTML;
+      btn.textContent = 'Đang phân tích hồ sơ & JD...';
       btn.disabled = true;
 
       try {
@@ -5855,13 +6207,15 @@
           jobTitle,
           level: difficulty,
           jdText,
+          candidateProfile: spaCandidateProfile,
           action: 'start'
         };
         if (selectedIndustry) reqBody.industry = selectedIndustry;
+        if (spaMaxQuestions > 0) reqBody.maxQuestions = spaMaxQuestions;
 
         const res = await fetch('/api/interview/live-chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getSpaAuthHeaders(),
           body: JSON.stringify(reqBody)
         });
         const data = await res.json().catch(() => ({}));
@@ -5869,6 +6223,9 @@
           spaCurrentQuestion = data.data.currentQuestion;
           spaCurrentIndustry = data.data.industry || selectedIndustry;
           spaAskedQuestionIds = Array.isArray(data.data.askedQuestionIds) ? data.data.askedQuestionIds : [];
+          spaTailoredQuestionIds = Array.isArray(data.data.tailoredQuestionIds) ? data.data.tailoredQuestionIds : [];
+          spaSelectedProjects = Array.isArray(data.data.selectedProjects) ? data.data.selectedProjects : [];
+          spaActiveProbeQuestion = data.data.activeProbeQuestion || '';
           spaSkippedTopics = Array.isArray(data.data.skippedTopics) ? data.data.skippedTopics : [];
           spaFollowUpDepth = data.data.followUpDepth || 0;
           spaConsecutiveSkips = data.data.consecutiveSkips || 0;
@@ -5907,8 +6264,38 @@
           alert('Lỗi khởi động phỏng vấn: ' + e.message);
         }
       } finally {
-        btn.textContent = origLabel;
+        btn.innerHTML = origHtml;
         btn.disabled = false;
+      }
+    }
+
+    function setSpaInterruptBtnVisible(visible) {
+      const btn = document.getElementById('btnSpaInterruptAI');
+      if (btn) btn.classList.toggle('hidden', !visible);
+    }
+
+    function revokeSpaBlobUrl() {
+      if (spaCurrentBlobUrl) {
+        try { URL.revokeObjectURL(spaCurrentBlobUrl); } catch (e) {}
+        spaCurrentBlobUrl = null;
+      }
+    }
+
+    function interruptSpaAIVoice() {
+      if (spaCurrentAudio) {
+        try { spaCurrentAudio.pause(); } catch (e) {}
+        spaCurrentAudio = null;
+      }
+      revokeSpaBlobUrl();
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      spaIsAISpeaking = false;
+      setSpaInterruptBtnVisible(false);
+      if (!spaSessionComplete) {
+        startSpaListening();
+      } else {
+        setSpaStatus('Đã hoàn tất bộ câu hỏi');
       }
     }
 
@@ -5919,58 +6306,73 @@
       spaSpeechBuffer = '';
 
       if (spaCurrentAudio) {
-        spaCurrentAudio.pause();
+        try { spaCurrentAudio.pause(); } catch (e) {}
         spaCurrentAudio = null;
       }
+      revokeSpaBlobUrl();
 
+      setSpaInterruptBtnVisible(true);
       setSpaStatus('AI Đang Nói...');
       setSpaCaption('Người phỏng vấn AI: "' + text + '"');
 
       try {
         const res = await fetch('/api/interview/tts', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getSpaAuthHeaders(),
           body: JSON.stringify({ text, voice: spaCurrentVoice })
         });
         if (!res.ok) throw new Error('TTS network offline');
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
+        spaCurrentBlobUrl = url;
         const audio = new Audio(url);
         spaCurrentAudio = audio;
 
         audio.onended = () => {
+          revokeSpaBlobUrl();
           spaIsAISpeaking = false;
           spaCurrentAudio = null;
+          setSpaInterruptBtnVisible(false);
           setSpaStatus(spaSessionComplete ? 'Đã hoàn tất bộ câu hỏi' : 'AI sẵn sàng');
-          const isHandsFree = document.getElementById('spaHandsfreeToggle').checked;
+          const isHandsFree = document.getElementById('spaHandsfreeToggle')?.checked;
           if (isHandsFree && !spaSessionComplete) {
-            setTimeout(() => { if (!spaIsAISpeaking && !spaSessionComplete) startSpaListening(); }, 400);
+            setTimeout(() => { if (!spaIsAISpeaking && !spaSessionComplete) startSpaListening(); }, 450);
           }
         };
 
         audio.onerror = () => {
+          revokeSpaBlobUrl();
           fallbackSpaSpeech(text);
         };
 
         await audio.play();
       } catch (e) {
+        revokeSpaBlobUrl();
         fallbackSpaSpeech(text);
       }
     }
 
     function fallbackSpaSpeech(text) {
       if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'vi-VN';
         utter.onend = () => {
           spaIsAISpeaking = false;
+          setSpaInterruptBtnVisible(false);
           setSpaStatus(spaSessionComplete ? 'Đã hoàn tất bộ câu hỏi' : 'AI sẵn sàng');
-          const isHandsFree = document.getElementById('spaHandsfreeToggle').checked;
-          if (isHandsFree && !spaIsAISpeaking && !spaSessionComplete) startSpaListening();
+          const isHandsFree = document.getElementById('spaHandsfreeToggle')?.checked;
+          if (isHandsFree && !spaSessionComplete) startSpaListening();
+        };
+        utter.onerror = () => {
+          spaIsAISpeaking = false;
+          setSpaInterruptBtnVisible(false);
+          setSpaStatus(spaSessionComplete ? 'Đã hoàn tất bộ câu hỏi' : 'AI sẵn sàng');
         };
         window.speechSynthesis.speak(utter);
       } else {
         spaIsAISpeaking = false;
+        setSpaInterruptBtnVisible(false);
         setSpaStatus(spaSessionComplete ? 'Đã hoàn tất bộ câu hỏi' : 'AI sẵn sàng');
       }
     }
@@ -5982,20 +6384,154 @@
       }
     }
 
+    function downsamplePcmBuffer(chunks, inputRate, targetRate = 16000) {
+      let totalLen = 0;
+      for (let i = 0; i < chunks.length; i++) totalLen += chunks[i].length;
+      if (totalLen === 0) return new Float32Array(0);
+      const merged = new Float32Array(totalLen);
+      let offset = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        merged.set(chunks[i], offset);
+        offset += chunks[i].length;
+      }
+      if (!inputRate || inputRate <= targetRate) return merged;
+      const ratio = inputRate / targetRate;
+      const newLen = Math.max(1, Math.round(merged.length / ratio));
+      const result = new Float32Array(newLen);
+      let pos = 0;
+      for (let i = 0; i < newLen; i++) {
+        const nextPos = Math.min(merged.length, Math.round((i + 1) * ratio));
+        let sum = 0;
+        let count = 0;
+        for (let j = pos; j < nextPos; j++) { sum += merged[j]; count++; }
+        result[i] = count > 0 ? sum / count : 0;
+        pos = nextPos;
+      }
+      return result;
+    }
+
+    function encodeSpaWAV(samples, sampleRate = 16000) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      let off = 44;
+      for (let i = 0; i < samples.length; i++, off += 2) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      const bytes = new Uint8Array(buffer);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      return btoa(bin);
+    }
+
+    function isSpaEchoTranscript(text) {
+      const cand = String(text || '').toLowerCase().trim();
+      const lastAI = [...spaIntHistory].reverse().find(m => m.role === 'interviewer')?.message || '';
+      if (!cand || !lastAI || cand.length < 15) return false;
+      const aiWords = new Set(lastAI.toLowerCase().split(/\s+/).filter(w => w.length >= 2));
+      const candWords = cand.split(/\s+/).filter(w => w.length >= 2);
+      if (candWords.length < 4) return false;
+      let hits = 0;
+      candWords.forEach(w => { if (aiWords.has(w)) hits++; });
+      return (hits / candWords.length) >= 0.78;
+    }
+
+    async function transcribeSpaWavWithContext(pcmChunksSnapshot, sampleRate) {
+      const samples = downsamplePcmBuffer(pcmChunksSnapshot, sampleRate, 16000);
+      // Tối thiểu ~0.4s âm thanh mới gửi lên Gemini Audio
+      if (!samples || samples.length < 6400) return '';
+      const audioBase64 = encodeSpaWAV(samples, 16000);
+      if (!audioBase64 || audioBase64.length > 6800000) return '';
+
+      const projCtxStr = (spaSelectedProjects || [])
+        .map(p => `${p.title || ''}: ${(p.technologies || []).join(', ')}`)
+        .filter(Boolean)
+        .join(' ; ');
+
+      try {
+        const res = await fetch('/api/interview/transcribe', {
+          method: 'POST',
+          headers: getSpaAuthHeaders(),
+          body: JSON.stringify({
+            audioBase64,
+            mimeType: 'audio/wav',
+            jobTitle: spaCurrentJobTitle,
+            jdText: spaCurrentJdText,
+            currentQuestion: spaActiveProbeQuestion || spaCurrentQuestion?.question || '',
+            projectContext: projCtxStr
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        const tx = String(data?.transcript || data?.data?.transcript || '').trim();
+        if (data?.success && tx && tx !== '[Không nghe rõ]') return tx;
+      } catch (e) {}
+      return '';
+    }
+
+    async function finalizeSpaWavAndSend() {
+      if (spaIsTranscribing || spaSessionComplete) return;
+      spaIsTranscribing = true;
+      const pcmSnapshot = [...spaPcmChunks];
+      const hadSpeech = spaHasSpeechEnergy;
+      const rateSnapshot = spaWavSampleRate || 16000;
+      const webSpeechFallback = spaSpeechBuffer.trim();
+      const useGemini = Boolean(document.getElementById('spaGeminiSttToggle')?.checked || !(window.SpeechRecognition || window.webkitSpeechRecognition));
+
+      stopSpaListening();
+
+      try {
+        let finalText = '';
+        if (useGemini && pcmSnapshot.length > 0 && hadSpeech) {
+          setSpaStatus('Đang nhận diện giọng nói AI (đa vùng miền & thuật ngữ)...');
+          finalText = await transcribeSpaWavWithContext(pcmSnapshot, rateSnapshot);
+        }
+        if (!finalText && webSpeechFallback) {
+          finalText = webSpeechFallback;
+        }
+        if (!finalText) {
+          setSpaStatus('AI sẵn sàng');
+          setSpaCaption('Chưa nghe rõ câu trả lời — bạn hãy bấm Bật Micro nói lại hoặc dùng ô Gõ chữ.');
+          return;
+        }
+        if (isSpaEchoTranscript(finalText)) {
+          setSpaStatus('AI sẵn sàng');
+          setSpaCaption('Hệ thống đã lọc tiếng vọng loa. Mời bạn bắt đầu trả lời!');
+          return;
+        }
+        setSpaCaption('Bạn vừa nói: "' + finalText + '"');
+        const inputEl = document.getElementById('spaTypedAnswerInput');
+        if (inputEl) inputEl.value = finalText;
+        await sendSpaAnswer(finalText);
+      } finally {
+        spaIsTranscribing = false;
+      }
+    }
+
     function toggleSpaMic() {
       if (spaSessionComplete) return;
       if (spaIsAISpeaking) {
-        if (spaCurrentAudio) { spaCurrentAudio.pause(); spaCurrentAudio = null; }
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        spaIsAISpeaking = false;
-        startSpaListening();
+        interruptSpaAIVoice();
         return;
       }
       if (spaIsListening) {
-        if (spaSpeechBuffer.trim()) {
-          const toSend = spaSpeechBuffer.trim();
-          stopSpaListening();
-          sendSpaAnswer(toSend);
+        if (spaSpeechBuffer.trim() || (spaIsRecordingWav && spaHasSpeechEnergy)) {
+          finalizeSpaWavAndSend();
         } else {
           stopSpaListening();
         }
@@ -6005,75 +6541,85 @@
     }
 
     function startSpaListening() {
-      if (spaIsAISpeaking || spaSessionComplete) return;
+      if (spaIsAISpeaking || spaSessionComplete || spaIsTranscribing) return;
       stopSpaListening();
 
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert('Trình duyệt của bạn chưa hỗ trợ nhận diện giọng nói Web Speech. Hãy dùng ô Gõ Chữ.');
+      const useGemini = Boolean(document.getElementById('spaGeminiSttToggle')?.checked);
+      if (!SpeechRecognition && !useGemini) {
+        alert('Trình duyệt của bạn chưa hỗ trợ nhận diện giọng nói Web Speech. Hãy bật "Thu âm AI chuẩn đa giọng" hoặc dùng ô Gõ Chữ.');
         toggleSpaKeyboardInput();
         return;
       }
 
       spaSpeechBuffer = '';
+      spaPcmChunks = [];
+      spaHasSpeechEnergy = false;
+      spaSilenceSince = 0;
       clearTimeout(spaVadTimer);
 
-      try {
-        spaWebSpeech = new SpeechRecognition();
-        spaWebSpeech.lang = 'vi-VN';
-        spaWebSpeech.continuous = true;
-        spaWebSpeech.interimResults = true;
+      spaIsListening = true;
+      setSpaStatus(useGemini ? 'Đang Ghi Âm AI & Lắng Nghe... (Dừng 1.5s Tự Gửi)' : 'Đang Lắng Nghe Bạn Nói... (Dừng 1.5s Tự Gửi)');
+      const btn = document.getElementById('btnSpaMicToggle');
+      if (btn) {
+        btn.innerText = 'Dừng & Gửi Câu Trả Lời';
+        btn.className = 'btn-navy text-xs font-bold px-5 py-2 uppercase';
+      }
 
-        spaWebSpeech.onstart = () => {
-          spaIsListening = true;
-          setSpaStatus('Đang Lắng Nghe Bạn Nói... (Dừng 1.5s Tự Gửi)');
-          const btn = document.getElementById('btnSpaMicToggle');
-          btn.innerText = 'Dừng & Gửi Câu Trả Lời';
-          btn.className = 'btn-navy text-xs font-bold px-5 py-2 uppercase';
-          startSpaMicMeter();
-        };
+      startSpaMicMeter(useGemini || !SpeechRecognition);
 
-        spaWebSpeech.onresult = (e) => {
-          if (spaIsAISpeaking) return;
-          let acc = '';
-          for (let i = 0; i < e.results.length; i++) {
-            acc += e.results[i][0].transcript;
-          }
-          const text = acc.trim();
-          if (text) {
-            spaSpeechBuffer = text;
-            setSpaCaption('Bạn đang nói: "' + spaSpeechBuffer + '"');
-            document.getElementById('spaTypedAnswerInput').value = spaSpeechBuffer;
+      if (SpeechRecognition) {
+        try {
+          spaWebSpeech = new SpeechRecognition();
+          spaWebSpeech.lang = 'vi-VN';
+          spaWebSpeech.continuous = true;
+          spaWebSpeech.interimResults = true;
 
-            const isHandsFree = document.getElementById('spaHandsfreeToggle').checked;
-            if (isHandsFree) {
-              clearTimeout(spaVadTimer);
-              spaVadTimer = setTimeout(() => {
-                if (spaSpeechBuffer.trim() && !spaIsAISpeaking) {
-                  const toSend = spaSpeechBuffer.trim();
-                  stopSpaListening();
-                  sendSpaAnswer(toSend);
-                }
-              }, 1500);
+          spaWebSpeech.onresult = (e) => {
+            if (spaIsAISpeaking || !spaIsListening) return;
+            let acc = '';
+            for (let i = 0; i < e.results.length; i++) {
+              acc += e.results[i][0].transcript;
             }
-          }
-        };
+            const text = acc.trim();
+            if (text) {
+              spaSpeechBuffer = text;
+              spaHasSpeechEnergy = true;
+              setSpaCaption('Bạn đang nói: "' + spaSpeechBuffer + '"');
+              const inputEl = document.getElementById('spaTypedAnswerInput');
+              if (inputEl) inputEl.value = spaSpeechBuffer;
 
-        spaWebSpeech.onerror = () => { stopSpaListening(); };
-        spaWebSpeech.onend = () => {
-          if (spaIsListening && !spaIsAISpeaking) {
-            try { spaWebSpeech.start(); } catch (e) {}
-          }
-        };
+              const isHandsFree = document.getElementById('spaHandsfreeToggle')?.checked;
+              if (isHandsFree) {
+                clearTimeout(spaVadTimer);
+                spaVadTimer = setTimeout(() => {
+                  if (spaIsListening && (spaSpeechBuffer.trim() || spaHasSpeechEnergy) && !spaIsAISpeaking) {
+                    finalizeSpaWavAndSend();
+                  }
+                }, 1500);
+              }
+            }
+          };
 
-        spaWebSpeech.start();
-      } catch (err) {
-        stopSpaListening();
+          spaWebSpeech.onerror = () => {
+            if (!useGemini) stopSpaListening();
+          };
+          spaWebSpeech.onend = () => {
+            if (spaIsListening && !spaIsAISpeaking) {
+              try { spaWebSpeech.start(); } catch (e) {}
+            }
+          };
+
+          spaWebSpeech.start();
+        } catch (err) {
+          if (!useGemini) stopSpaListening();
+        }
       }
     }
 
     function stopSpaListening() {
       spaIsListening = false;
+      spaIsRecordingWav = false;
       clearTimeout(spaVadTimer);
       if (spaWebSpeech) {
         try { spaWebSpeech.abort(); } catch (e) {}
@@ -6081,7 +6627,9 @@
         spaWebSpeech = null;
       }
       stopSpaMicMeter();
-      setSpaStatus('AI sẵn sàng');
+      if (!spaIsTranscribing) {
+        setSpaStatus(spaSessionComplete ? 'Đã hoàn tất bộ câu hỏi' : 'AI sẵn sàng');
+      }
       const btn = document.getElementById('btnSpaMicToggle');
       if (btn) {
         btn.innerText = 'Bật Micro';
@@ -6089,27 +6637,52 @@
       }
     }
 
-    async function startSpaMicMeter() {
+    async function startSpaMicMeter(enableWavCapture = true) {
       try {
         if (!spaMicStream) {
-          spaMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          spaMicStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
         }
         if (!spaAudioCtx || spaAudioCtx.state === 'closed') {
           spaAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
         }
         if (spaAudioCtx.state === 'suspended') await spaAudioCtx.resume();
+        spaWavSampleRate = spaAudioCtx.sampleRate || 16000;
 
-        const src = spaAudioCtx.createMediaStreamSource(spaMicStream);
+        try { if (spaMicSrcNode) spaMicSrcNode.disconnect(); } catch (e) {}
+        try { if (spaScriptProc) spaScriptProc.disconnect(); } catch (e) {}
+        try { if (spaMuteGain) spaMuteGain.disconnect(); } catch (e) {}
+
+        spaMicSrcNode = spaAudioCtx.createMediaStreamSource(spaMicStream);
         spaAnalyser = spaAudioCtx.createAnalyser();
         spaAnalyser.fftSize = 256;
-        src.connect(spaAnalyser);
+        spaMicSrcNode.connect(spaAnalyser);
+
+        if (enableWavCapture && typeof spaAudioCtx.createScriptProcessor === 'function') {
+          spaIsRecordingWav = true;
+          spaPcmChunks = [];
+          spaScriptProc = spaAudioCtx.createScriptProcessor(4096, 1, 1);
+          spaMuteGain = spaAudioCtx.createGain();
+          spaMuteGain.gain.value = 0;
+          spaScriptProc.onaudioprocess = (ev) => {
+            if (!spaIsListening || !spaIsRecordingWav || spaIsAISpeaking) return;
+            const channelData = ev.inputBuffer.getChannelData(0);
+            spaPcmChunks.push(new Float32Array(channelData));
+            // Cap ~45 giây buffer để không phình bộ nhớ
+            if (spaPcmChunks.length > 220) spaPcmChunks.shift();
+          };
+          spaMicSrcNode.connect(spaScriptProc);
+          spaScriptProc.connect(spaMuteGain);
+          spaMuteGain.connect(spaAudioCtx.destination);
+        }
 
         const meterBox = document.getElementById('spaMicMeterBox');
         if (meterBox) { meterBox.classList.remove('hidden'); meterBox.classList.add('flex'); }
 
         const arr = new Uint8Array(spaAnalyser.frequencyBinCount);
         const update = () => {
-          if (!spaIsListening) return;
+          if (!spaIsListening || !spaAnalyser) return;
           spaAnalyser.getByteFrequencyData(arr);
           let sum = 0;
           for (let i = 0; i < 30; i++) sum += arr[i];
@@ -6120,6 +6693,18 @@
             bar.style.width = pct + '%';
             val.innerText = pct + '%';
           }
+          // Energy-based VAD backup (đặc biệt hữu ích khi Web Speech không khả dụng trên Firefox/Brave)
+          const now = Date.now();
+          if (pct >= 10) {
+            spaHasSpeechEnergy = true;
+            spaSilenceSince = 0;
+          } else if (spaHasSpeechEnergy && document.getElementById('spaHandsfreeToggle')?.checked && !window.SpeechRecognition && !window.webkitSpeechRecognition) {
+            if (!spaSilenceSince) spaSilenceSince = now;
+            else if (now - spaSilenceSince >= 1550) {
+              finalizeSpaWavAndSend();
+              return;
+            }
+          }
           spaVadAnimId = requestAnimationFrame(update);
         };
         spaVadAnimId = requestAnimationFrame(update);
@@ -6128,14 +6713,33 @@
 
     function stopSpaMicMeter() {
       cancelAnimationFrame(spaVadAnimId);
+      try { if (spaScriptProc) { spaScriptProc.onaudioprocess = null; spaScriptProc.disconnect(); } } catch (e) {}
+      try { if (spaMuteGain) spaMuteGain.disconnect(); } catch (e) {}
+      try { if (spaMicSrcNode) spaMicSrcNode.disconnect(); } catch (e) {}
+      spaScriptProc = null;
+      spaMuteGain = null;
+      spaMicSrcNode = null;
       const box = document.getElementById('spaMicMeterBox');
       if (box) { box.classList.add('hidden'); box.classList.remove('flex'); }
     }
 
+    function releaseSpaMicCapture() {
+      stopSpaListening();
+      if (spaMicStream) {
+        try { spaMicStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        spaMicStream = null;
+      }
+      if (spaAudioCtx && spaAudioCtx.state !== 'closed') {
+        try { spaAudioCtx.close(); } catch (e) {}
+      }
+      spaAudioCtx = null;
+      spaAnalyser = null;
+    }
+
     async function executeSpaTurnRequest(actionType, answerText) {
-      if (spaSessionComplete) return;
-      if (actionType === 'reply' && (!answerText || !answerText.trim())) return;
-      if (!spaCurrentQuestion && spaIntHistory.length === 0) return;
+      if (spaSessionComplete && actionType !== 'ask_hr') return;
+      if ((actionType === 'reply' || actionType === 'ask_hr') && (!answerText || !answerText.trim())) return;
+      if (!spaCurrentQuestion && spaIntHistory.length === 0 && actionType !== 'ask_hr') return;
 
       stopSpaListening();
       clearSpaTurnError();
@@ -6146,12 +6750,17 @@
         ? '[Bỏ qua câu hỏi này — Xem hướng dẫn trả lời]'
         : (actionType === 'hint' ? '[Xin gợi ý hướng trả lời cho câu hiện tại]' : answerText.trim());
 
-      // Render pending bubble WITHOUT mutating spaIntHistory until server confirms 200 OK (Fixes H4!)
+      const prevProbeQuestion = spaActiveProbeQuestion || '';
+      const wasInProbe = spaFollowUpDepth > 0;
       const pendingNode = renderSpaTranscriptMessage('candidate', displayCandidateMsg, true);
-      const draftHistory = [...spaIntHistory, { role: 'candidate', message: displayCandidateMsg }];
+      const draftHistory = [...spaIntHistory, {
+        role: 'candidate',
+        message: displayCandidateMsg,
+        ...(wasInProbe ? { isFollowUp: true, probeQuestion: prevProbeQuestion } : {})
+      }];
 
-      setSpaStatus(actionType === 'hint' ? 'AI Đang Chuẩn Bị Gợi Ý...' : 'AI Đang Đánh Giá & Phản Hồi...');
-      setSpaCaption('AI đang đối chiếu câu trả lời của bạn với tiêu chí chuyên môn...');
+      setSpaStatus(actionType === 'hint' ? 'AI Đang Chuẩn Bị Gợi Ý...' : (actionType === 'ask_hr' ? 'HR Đang Giải Đáp...' : 'AI Đang Đánh Giá & Xoáy Sâu...'));
+      setSpaCaption(actionType === 'ask_hr' ? 'Nhà tuyển dụng đang trả lời câu hỏi của bạn...' : 'AI đang đối chiếu câu trả lời của bạn với tiêu chí BARS & dự án...');
 
       try {
         const payload = {
@@ -6159,19 +6768,23 @@
           industry: spaCurrentIndustry || undefined,
           level: (spaCurrentDifficulty || 'junior').toLowerCase(),
           jdText: spaCurrentJdText || '',
+          candidateProfile: spaCandidateProfile || undefined,
           history: draftHistory,
-          message: actionType === 'reply' ? answerText.trim() : '',
+          message: (actionType === 'reply' || actionType === 'ask_hr') ? answerText.trim() : '',
           action: actionType,
           currentQuestionId: spaCurrentQuestion?.id || null,
+          activeProbeQuestion: spaActiveProbeQuestion || '',
           askedQuestionIds: spaAskedQuestionIds,
+          tailoredQuestionIds: spaTailoredQuestionIds,
           skippedTopics: spaSkippedTopics,
           followUpDepth: spaFollowUpDepth,
-          consecutiveSkips: spaConsecutiveSkips
+          consecutiveSkips: spaConsecutiveSkips,
+          ...(spaMaxQuestions > 0 ? { maxQuestions: spaMaxQuestions } : {})
         };
 
         const res = await fetch('/api/interview/live-chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getSpaAuthHeaders(),
           body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
@@ -6182,13 +6795,20 @@
           spaCurrentQuestion = data.data.currentQuestion;
           if (data.data.industry) spaCurrentIndustry = data.data.industry;
           if (Array.isArray(data.data.askedQuestionIds)) spaAskedQuestionIds = data.data.askedQuestionIds;
+          if (Array.isArray(data.data.tailoredQuestionIds)) spaTailoredQuestionIds = data.data.tailoredQuestionIds;
           if (Array.isArray(data.data.skippedTopics)) spaSkippedTopics = data.data.skippedTopics;
+          spaActiveProbeQuestion = data.data.activeProbeQuestion || '';
           spaFollowUpDepth = data.data.followUpDepth || 0;
           spaConsecutiveSkips = data.data.consecutiveSkips || 0;
 
           const reply = data.data.interviewerReply || data.data.reply;
-          spaIntHistory.push({ role: 'interviewer', message: reply, questionId: spaCurrentQuestion?.id });
-          renderSpaTranscriptMessage('interviewer', reply);
+          spaIntHistory.push({
+            role: 'interviewer',
+            message: reply,
+            questionId: spaCurrentQuestion?.id,
+            isFollowUp: Boolean(data.data.isFollowUp)
+          });
+          renderSpaTranscriptMessage('interviewer', reply, false, Boolean(data.data.isFollowUp));
           renderSpaCoachingPanel(data.data);
 
           setSpaStage(data.data.stage || (data.data.sessionComplete ? 4 : 2));
@@ -6196,7 +6816,6 @@
 
           await speakSpaAIVoice(reply);
         } else {
-          // Rollback pending DOM bubble; keep spaIntHistory untouched and restore user's draft input!
           if (pendingNode && pendingNode.parentNode) pendingNode.parentNode.removeChild(pendingNode);
           if (actionType === 'reply' && answerText) {
             const input = document.getElementById('spaTypedAnswerInput');
@@ -6204,6 +6823,7 @@
             document.getElementById('spaKeyboardInputCard')?.classList.remove('hidden');
           }
           spaIsAISpeaking = false;
+          setSpaInterruptBtnVisible(false);
           setSpaStatus('Tạm gián đoạn — Hãy bấm Thử lại');
           showSpaTurnError(data?.message || `Máy chủ trả về lỗi (${res.status}). Câu trả lời của bạn chưa bị mất — hãy bấm Thử lại.`, {
             action: actionType,
@@ -6218,6 +6838,7 @@
           document.getElementById('spaKeyboardInputCard')?.classList.remove('hidden');
         }
         spaIsAISpeaking = false;
+        setSpaInterruptBtnVisible(false);
         setSpaStatus('Mất kết nối — Hãy bấm Thử lại');
         showSpaTurnError('Không thể kết nối tới máy chủ phỏng vấn (' + e.message + '). Hãy bấm Thử lại.', {
           action: actionType,
@@ -6263,7 +6884,7 @@
       document.getElementById('spaReportScore').textContent = '--';
       document.getElementById('spaReportScoreSuffix')?.classList.add('hidden');
       document.getElementById('spaReportRating').textContent = 'Đang tổng hợp đánh giá...';
-      document.getElementById('spaReportSummary').textContent = 'Hệ thống đang đối chiếu từng câu trả lời của bạn với tiêu chí chuyên môn...';
+      document.getElementById('spaReportSummary').textContent = 'Hệ thống đang đối chiếu từng câu trả lời của bạn với tiêu chí BARS chuyên môn...';
       const noteEl = document.getElementById('spaReportScoreNote');
       if (noteEl) noteEl.textContent = '';
       document.getElementById('spaReportStrengths')?.replaceChildren();
@@ -6300,7 +6921,7 @@
         card.appendChild(topRow);
 
         const ansLine = document.createElement('p');
-        ansLine.className = 'text-slate-600 italic bg-white p-2.5 rounded-lg border border-slate-200/80';
+        ansLine.className = 'text-slate-600 italic bg-white p-2.5 rounded-lg border border-slate-200/80 whitespace-pre-line';
         ansLine.textContent = 'Câu trả lời của bạn: ' + String(item.candidateAnswer || '(Đã bỏ qua)');
         card.appendChild(ansLine);
 
@@ -6359,10 +6980,134 @@
       });
     }
 
+    function applySpaReportToModal(rep) {
+      const hasNumScore = typeof rep.overallScore === 'number' && Number.isFinite(rep.overallScore);
+      document.getElementById('spaReportScore').textContent = hasNumScore ? String(rep.overallScore) : 'Chưa chấm';
+      const suffixEl = document.getElementById('spaReportScoreSuffix');
+      if (suffixEl) suffixEl.classList.toggle('hidden', !hasNumScore);
+
+      document.getElementById('spaReportRating').textContent = rep.rating || (hasNumScore ? 'Đã đánh giá' : 'Chưa đủ dữ liệu chấm điểm');
+      document.getElementById('spaReportSummary').textContent = rep.summary || '';
+      const noteEl = document.getElementById('spaReportScoreNote');
+      if (noteEl) noteEl.textContent = rep.scoreNote || '';
+
+      const strEl = document.getElementById('spaReportStrengths');
+      strEl.replaceChildren();
+      const strengths = Array.isArray(rep.strengths) ? rep.strengths.filter(Boolean) : [];
+      if (strengths.length > 0) {
+        strengths.forEach(s => { const li = document.createElement('li'); li.textContent = String(s); strEl.appendChild(li); });
+      } else {
+        const li = document.createElement('li');
+        li.className = 'text-slate-500 italic';
+        li.textContent = 'Chưa ghi nhận điểm mạnh nổi bật trong phiên này (cần câu trả lời cụ thể có hành động và kết quả thực tế).';
+        strEl.appendChild(li);
+      }
+
+      const impEl = document.getElementById('spaReportImprovements');
+      impEl.replaceChildren();
+      const improvements = Array.isArray(rep.improvements) && rep.improvements.length > 0
+        ? rep.improvements
+        : (Array.isArray(rep.areasForImprovement) ? rep.areasForImprovement : []);
+      if (improvements.length > 0) {
+        improvements.forEach(i => { const li = document.createElement('li'); li.textContent = String(i); impEl.appendChild(li); });
+      } else {
+        const li = document.createElement('li');
+        li.textContent = 'Tiếp tục duy trì cách trả lời có dẫn chứng thực tế cho các câu hỏi chuyên sâu hơn.';
+        impEl.appendChild(li);
+      }
+
+      renderSpaQaBreakdownCards(rep.qaBreakdown || []);
+      document.getElementById('spaReportAdvice').textContent = rep.finalAdvice || '';
+    }
+
+    function loadSpaPastHistory() {
+      try {
+        const arr = JSON.parse(localStorage.getItem('connectcv_interview_history') || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSpaReportToHistory(reportObj) {
+      if (!reportObj) return;
+      try {
+        const list = loadSpaPastHistory();
+        const entry = {
+          id: 'iv_' + Date.now(),
+          createdAt: new Date().toLocaleString('vi-VN'),
+          jobTitle: spaCurrentJobTitle,
+          level: spaCurrentDifficulty,
+          overallScore: reportObj.overallScore,
+          rating: reportObj.rating,
+          report: reportObj
+        };
+        const updated = [entry, ...list].slice(0, 10);
+        localStorage.setItem('connectcv_interview_history', JSON.stringify(updated));
+        renderSpaPastHistoryList();
+      } catch (e) {}
+    }
+
+    function renderSpaPastHistoryList() {
+      const card = document.getElementById('spaPastHistoryCard');
+      const listEl = document.getElementById('spaPastHistoryList');
+      if (!card || !listEl) return;
+      const items = loadSpaPastHistory();
+      if (items.length === 0) {
+        card.classList.add('hidden');
+        listEl.replaceChildren();
+        return;
+      }
+      card.classList.remove('hidden');
+      listEl.replaceChildren();
+      items.forEach((it) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-sky-50 hover:border-sky-300 text-left transition-all flex items-center justify-between gap-3 cursor-pointer';
+        btn.addEventListener('click', () => openSavedSpaReport(it.id));
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0';
+        const title = document.createElement('div');
+        title.className = 'font-bold text-slate-900 truncate';
+        title.textContent = `${it.jobTitle || 'Phỏng vấn'} (${String(it.level || 'junior').toUpperCase()})`;
+        const meta = document.createElement('div');
+        meta.className = 'text-[11px] text-slate-500 mt-0.5 truncate';
+        meta.textContent = `${it.createdAt || ''} · ${it.rating || 'Đã đánh giá'}`;
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        const sc = document.createElement('span');
+        const hasNum = typeof it.overallScore === 'number' && Number.isFinite(it.overallScore);
+        sc.className = 'px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-extrabold text-sky-700 shrink-0';
+        sc.textContent = hasNum ? `${it.overallScore}/10` : '--';
+
+        btn.appendChild(info);
+        btn.appendChild(sc);
+        listEl.appendChild(btn);
+      });
+    }
+
+    function openSavedSpaReport(id) {
+      const found = loadSpaPastHistory().find(x => x.id === id);
+      if (!found || !found.report) return;
+      resetSpaSummaryModalPlaceholders();
+      applySpaReportToModal(found.report);
+      document.getElementById('spaSummaryModal')?.classList.remove('hidden');
+    }
+
+    function clearSpaPastHistory() {
+      localStorage.removeItem('connectcv_interview_history');
+      renderSpaPastHistoryList();
+      showToast('Đã xóa lịch sử phiên luyện tập!');
+    }
+
     async function endSpaInterview() {
-      if (spaCurrentAudio) { spaCurrentAudio.pause(); spaCurrentAudio = null; }
+      if (spaCurrentAudio) { try { spaCurrentAudio.pause(); } catch (e) {} spaCurrentAudio = null; }
+      revokeSpaBlobUrl();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      stopSpaListening();
+      setSpaInterruptBtnVisible(false);
+      releaseSpaMicCapture();
 
       const candidateReplies = spaIntHistory.filter(h =>
         h.role === 'candidate' && !/^\[?\s*(?:em\s+)?xin gợi ý hướng trả lời/i.test(String(h.message || '').trim())
@@ -6379,54 +7124,19 @@
       try {
         const res = await fetch('/api/interview/live-summary', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getSpaAuthHeaders(),
           body: JSON.stringify({
             jobTitle: spaCurrentJobTitle,
             jdText: spaCurrentJdText || '',
+            candidateProfile: spaCandidateProfile || undefined,
             history: spaIntHistory,
             reportVersion: 2
           })
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.success && data.data) {
-          const rep = data.data;
-          const hasNumScore = typeof rep.overallScore === 'number' && Number.isFinite(rep.overallScore);
-          document.getElementById('spaReportScore').textContent = hasNumScore ? String(rep.overallScore) : 'Chưa chấm';
-          const suffixEl = document.getElementById('spaReportScoreSuffix');
-          if (suffixEl) suffixEl.classList.toggle('hidden', !hasNumScore);
-
-          document.getElementById('spaReportRating').textContent = rep.rating || (hasNumScore ? 'Đã đánh giá' : 'Chưa đủ dữ liệu chấm điểm');
-          document.getElementById('spaReportSummary').textContent = rep.summary || '';
-          const noteEl = document.getElementById('spaReportScoreNote');
-          if (noteEl) noteEl.textContent = rep.scoreNote || '';
-
-          const strEl = document.getElementById('spaReportStrengths');
-          strEl.replaceChildren();
-          const strengths = Array.isArray(rep.strengths) ? rep.strengths.filter(Boolean) : [];
-          if (strengths.length > 0) {
-            strengths.forEach(s => { const li = document.createElement('li'); li.textContent = String(s); strEl.appendChild(li); });
-          } else {
-            const li = document.createElement('li');
-            li.className = 'text-slate-500 italic';
-            li.textContent = 'Chưa ghi nhận điểm mạnh nổi bật trong phiên này (cần câu trả lời cụ thể có hành động và kết quả thực tế).';
-            strEl.appendChild(li);
-          }
-
-          const impEl = document.getElementById('spaReportImprovements');
-          impEl.replaceChildren();
-          const improvements = Array.isArray(rep.improvements) && rep.improvements.length > 0
-            ? rep.improvements
-            : (Array.isArray(rep.areasForImprovement) ? rep.areasForImprovement : []);
-          if (improvements.length > 0) {
-            improvements.forEach(i => { const li = document.createElement('li'); li.textContent = String(i); impEl.appendChild(li); });
-          } else {
-            const li = document.createElement('li');
-            li.textContent = 'Tiếp tục duy trì cách trả lời có dẫn chứng thực tế cho các câu hỏi chuyên sâu hơn.';
-            impEl.appendChild(li);
-          }
-
-          renderSpaQaBreakdownCards(rep.qaBreakdown || []);
-          document.getElementById('spaReportAdvice').textContent = rep.finalAdvice || '';
+          applySpaReportToModal(data.data);
+          saveSpaReportToHistory(data.data);
         } else {
           document.getElementById('spaReportRating').textContent = 'Tạm thời chưa tạo được báo cáo';
           document.getElementById('spaReportSummary').textContent = '';
@@ -6450,15 +7160,27 @@
     }
 
     function resetSpaInterview() {
+      if (spaCurrentAudio) { try { spaCurrentAudio.pause(); } catch (e) {} spaCurrentAudio = null; }
+      revokeSpaBlobUrl();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      spaIsAISpeaking = false;
+      setSpaInterruptBtnVisible(false);
+      releaseSpaMicCapture();
+
       spaIntHistory = [];
       spaSpeechBuffer = '';
       spaCurrentQuestion = null;
       spaAskedQuestionIds = [];
+      spaTailoredQuestionIds = [];
+      spaActiveProbeQuestion = '';
+      spaSelectedProjects = [];
       spaSkippedTopics = [];
       spaFollowUpDepth = 0;
       spaConsecutiveSkips = 0;
       setSpaSessionCompletedState(false);
       clearSpaTurnError();
+      refreshSpaProfileSyncBadge();
+      renderSpaPastHistoryList();
       document.getElementById('spaTranscriptList')?.replaceChildren();
       document.getElementById('spaQuickFeedback')?.classList.add('hidden');
       document.getElementById('intRoomBox').classList.add('hidden');
@@ -6489,7 +7211,7 @@
       }
     }
 
-    function renderSpaTranscriptMessage(role, text, isPending = false) {
+    function renderSpaTranscriptMessage(role, text, isPending = false, isFollowUp = false) {
       const list = document.getElementById('spaTranscriptList');
       if (!list) return null;
       const safeText = String(text || '');
@@ -6502,14 +7224,23 @@
       if (isAI) {
         const header = document.createElement('div');
         header.className = 'flex items-center justify-between font-bold text-[11px] text-slate-800 uppercase';
+        const labelWrap = document.createElement('div');
+        labelWrap.className = 'flex items-center gap-2';
         const label = document.createElement('span');
         label.textContent = 'Người phỏng vấn AI';
+        labelWrap.appendChild(label);
+        if (isFollowUp) {
+          const badge = document.createElement('span');
+          badge.className = 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold border border-amber-200';
+          badge.textContent = 'Hỏi xoáy kiểm chứng';
+          labelWrap.appendChild(badge);
+        }
         const replayBtn = document.createElement('button');
         replayBtn.type = 'button';
         replayBtn.className = 'text-sky-600 hover:underline';
         replayBtn.textContent = 'Nghe lại';
         replayBtn.addEventListener('click', () => speakSpaAIVoice(safeText));
-        header.appendChild(label);
+        header.appendChild(labelWrap);
         header.appendChild(replayBtn);
 
         const p = document.createElement('p');
