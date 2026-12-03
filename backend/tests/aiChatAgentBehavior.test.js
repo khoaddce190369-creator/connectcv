@@ -975,8 +975,7 @@ test('CV & Portfolio AI Agent: phân tích link GitHub, GitLab và live demo HTM
   }
 });
 
-test('Portfolio Design Templates: dribbble, editorial, contra được hỗ trợ đồng bộ backend + UI + AI Agent', async () => {
-  const fs = require('fs');
+test('Portfolio Design & Three.js 3D Templates: tất cả 14 mẫu được hỗ trợ đồng bộ backend + UI + AI Agent', async () => {
   const { portfolioAgent, calls } = loadAgents({
     llm: () => {
       throw new Error('Không được gọi LLM khi user yêu cầu đổi template rõ ràng');
@@ -986,7 +985,11 @@ test('Portfolio Design Templates: dribbble, editorial, contra được hỗ tr�
   const cases = [
     { instruction: 'Đổi mẫu sang Dribbble', expected: 'dribbble' },
     { instruction: 'Chuyển giao diện sang Swiss Editorial', expected: 'editorial' },
-    { instruction: 'Dùng mẫu Contra Studio cho mình nhé', expected: 'contra' }
+    { instruction: 'Dùng mẫu Contra Studio cho mình nhé', expected: 'contra' },
+    { instruction: 'Đổi mẫu sang Spatial 3D', expected: 'spatial' },
+    { instruction: 'Chuyển giao diện sang Aurora 3D', expected: 'aurora3d' },
+    { instruction: 'Dùng mẫu Nexus 3D giúp mình', expected: 'cybergrid' },
+    { instruction: 'Đổi mẫu sang Three.js đi bạn', expected: 'spatial' }
   ];
 
   for (const item of cases) {
@@ -1003,7 +1006,7 @@ test('Portfolio Design Templates: dribbble, editorial, contra được hỗ tr�
   const portfolioHtml = fs.readFileSync(path.join(backendDir, '../connectcv/portfolio-public.html'), 'utf8');
   const indexHtml = fs.readFileSync(path.join(backendDir, '../connectcv/index.html'), 'utf8');
 
-  for (const tpl of ['bento', 'magic', 'timeline', 'sidebar', 'spotlight', 'strata', 'showcase', 'notion', 'dribbble', 'editorial', 'contra']) {
+  for (const tpl of ['bento', 'magic', 'timeline', 'sidebar', 'spotlight', 'strata', 'showcase', 'notion', 'dribbble', 'editorial', 'contra', 'spatial', 'aurora3d', 'cybergrid']) {
     assert.match(routesCode, new RegExp(`'${tpl}'`), `Backend VALID_TEMPLATES thiếu ${tpl}`);
     assert.match(portfolioHtml, new RegExp(`btnTpl-${tpl}`), `portfolio-public.html thiếu nút ${tpl}`);
     assert.match(indexHtml, new RegExp(`applyPortfolioTemplate\\('${tpl}'\\)`), `index.html thiếu modal card ${tpl}`);
@@ -1011,4 +1014,7 @@ test('Portfolio Design Templates: dribbble, editorial, contra được hỗ tr�
   assert.match(portfolioHtml, /function renderDribbbleTemplate\(\)/);
   assert.match(portfolioHtml, /function renderEditorialTemplate\(\)/);
   assert.match(portfolioHtml, /function renderContraTemplate\(\)/);
+  assert.match(portfolioHtml, /function renderSpatial3DTemplate\(\)/);
+  assert.match(portfolioHtml, /function renderAurora3DTemplate\(\)/);
+  assert.match(portfolioHtml, /function renderCyberGrid3DTemplate\(\)/);
 });

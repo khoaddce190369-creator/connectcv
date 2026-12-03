@@ -20,7 +20,10 @@ const VALID_TEMPLATES = new Set([
   'notion',
   'dribbble',
   'editorial',
-  'contra'
+  'contra',
+  'spatial',
+  'aurora3d',
+  'cybergrid'
 ]);
 
 function normalizeTemplate(tpl) {

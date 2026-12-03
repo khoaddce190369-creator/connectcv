@@ -125,6 +125,9 @@
         <button onclick="setTemplate('dribbble')" id="btnTpl-dribbble" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Dribbble</button>
         <button onclick="setTemplate('editorial')" id="btnTpl-editorial" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Swiss Editorial</button>
         <button onclick="setTemplate('contra')" id="btnTpl-contra" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Contra Studio</button>
+        <button onclick="setTemplate('spatial')" id="btnTpl-spatial" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Spatial 3D</button>
+        <button onclick="setTemplate('aurora3d')" id="btnTpl-aurora3d" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Aurora 3D</button>
+        <button onclick="setTemplate('cybergrid')" id="btnTpl-cybergrid" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer">Nexus 3D</button>
       </div>
 
       <!-- Right: Preview Public, Chỉnh sửa, Theme -->
@@ -163,6 +166,9 @@
       <button onclick="setTemplate('dribbble')" id="btnTplMobile-dribbble" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Dribbble</button>
       <button onclick="setTemplate('editorial')" id="btnTplMobile-editorial" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Swiss Editorial</button>
       <button onclick="setTemplate('contra')" id="btnTplMobile-contra" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Contra Studio</button>
+      <button onclick="setTemplate('spatial')" id="btnTplMobile-spatial" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Spatial 3D</button>
+      <button onclick="setTemplate('aurora3d')" id="btnTplMobile-aurora3d" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Aurora 3D</button>
+      <button onclick="setTemplate('cybergrid')" id="btnTplMobile-cybergrid" class="px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap">Nexus 3D</button>
     </div>
 
     <!-- Banner thông báo đang ở chế độ Preview Public (Chỉ hiện với Chủ sở hữu) -->
@@ -874,7 +880,10 @@
       notion: 'Notion Portfolio Docs',
       dribbble: 'Dribbble Shot Gallery',
       editorial: 'Swiss Editorial / Awwwards',
-      contra: 'Contra Freelance Studio'
+      contra: 'Contra Freelance Studio',
+      spatial: 'Spatial Glass 3D (Three.js)',
+      aurora3d: 'Aurora Wave 3D (Three.js)',
+      cybergrid: 'Nexus 3D Constellation (Three.js)'
     };
     const ALL_TEMPLATES = Object.keys(TEMPLATE_NAMES);
 
@@ -885,6 +894,9 @@
       } else {
         document.documentElement.classList.add('dark');
         localStorage.setItem('theme', 'dark');
+      }
+      if (typeof refreshActiveThreeTheme === 'function') {
+        refreshActiveThreeTheme();
       }
     }
 
@@ -1251,6 +1263,10 @@
       const container = document.getElementById('portfolioMainContainer');
       if (!container || !currentProfile) return;
 
+      if (typeof disposeActiveThreeScene === 'function') {
+        disposeActiveThreeScene();
+      }
+
       document.title = `${currentProfile.name} — Portfolio | ConnectCV`;
       const s = getNormalizedSocials();
 
@@ -1330,6 +1346,15 @@
         container.innerHTML = renderEditorialTemplate();
       } else if (currentTemplate === 'contra') {
         container.innerHTML = renderContraTemplate();
+      } else if (currentTemplate === 'spatial') {
+        container.innerHTML = renderSpatial3DTemplate();
+        mountThreeTemplateScene('spatial', 'threeCanvas-spatial');
+      } else if (currentTemplate === 'aurora3d') {
+        container.innerHTML = renderAurora3DTemplate();
+        mountThreeTemplateScene('aurora3d', 'threeCanvas-aurora3d');
+      } else if (currentTemplate === 'cybergrid') {
+        container.innerHTML = renderCyberGrid3DTemplate();
+        mountThreeTemplateScene('cybergrid', 'threeCanvas-cybergrid');
       } else {
         container.innerHTML = renderBentoTemplate();
       }
@@ -2877,6 +2902,617 @@
               </div>
             </section>
 
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // THREE.JS INTERACTIVE 3D ENGINE (SHARED LIFECYCLE, THEME SYNC & FALLBACK)
+    // =========================================================================
+    let _threeLoadPromise = null;
+    let _threeActiveState = null;
+    let _threeMountSeq = 0;
+    let _threePaused = false;
+
+    function loadThreeLibrary() {
+      if (window.THREE) return Promise.resolve(window.THREE);
+      if (_threeLoadPromise) return _threeLoadPromise;
+
+      const loadScript = (src) => new Promise((resolve, reject) => {
+        const el = document.createElement('script');
+        el.src = src;
+        el.async = true;
+        el.onload = () => (window.THREE ? resolve(window.THREE) : reject(new Error('THREE missing')));
+        el.onerror = () => reject(new Error(`Failed to load ${src}`));
+        document.head.appendChild(el);
+      });
+
+      _threeLoadPromise = loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')
+        .catch(() => loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'))
+        .catch(() => null);
+      return _threeLoadPromise;
+    }
+
+    function disposeActiveThreeScene() {
+      _threeMountSeq += 1;
+      if (!_threeActiveState) return;
+      const st = _threeActiveState;
+      _threeActiveState = null;
+
+      if (st.rafId) cancelAnimationFrame(st.rafId);
+      if (st.resizeObserver) st.resizeObserver.disconnect();
+      if (st.onResize) window.removeEventListener('resize', st.onResize);
+      if (st.onMouseMove) window.removeEventListener('mousemove', st.onMouseMove);
+
+      try {
+        if (st.scene) {
+          st.scene.traverse((obj) => {
+            if (obj.geometry && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
+            if (obj.material) {
+              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              mats.forEach(m => m && typeof m.dispose === 'function' && m.dispose());
+            }
+          });
+        }
+        if (st.renderer && typeof st.renderer.dispose === 'function') {
+          st.renderer.dispose();
+        }
+      } catch (e) {}
+    }
+
+    function refreshActiveThreeTheme() {
+      if (_threeActiveState && typeof _threeActiveState.applyTheme === 'function') {
+        _threeActiveState.applyTheme(document.documentElement.classList.contains('dark'));
+      }
+    }
+
+    function updateThreeMotionButtonUI() {
+      const btn = document.getElementById('btnToggleThreeMotion');
+      if (!btn) return;
+      const label = btn.querySelector('[data-motion-label]');
+      const dot = btn.querySelector('[data-motion-dot]');
+      if (label) label.textContent = _threePaused ? 'Tiếp tục 3D' : 'Tạm dừng 3D';
+      if (dot) {
+        dot.className = _threePaused
+          ? 'w-1.5 h-1.5 rounded-full bg-amber-400'
+          : 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+      }
+    }
+
+    function toggleThreeMotion() {
+      _threePaused = !_threePaused;
+      updateThreeMotionButtonUI();
+    }
+
+    async function mountThreeTemplateScene(mode, canvasId) {
+      const mountSeq = ++_threeMountSeq;
+      const THREE = await loadThreeLibrary();
+      if (mountSeq !== _threeMountSeq || !THREE) return;
+
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+
+      let renderer = null;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          alpha: true,
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+      } catch (e) {
+        return;
+      }
+
+      const host = canvas.parentElement || document.body;
+      const scene = new THREE.Scene();
+      const getSize = () => ({
+        w: Math.max(host.clientWidth || window.innerWidth, 300),
+        h: Math.max(host.clientHeight || window.innerHeight, 320)
+      });
+
+      const { w: initW, h: initH } = getSize();
+      const camera = new THREE.PerspectiveCamera(48, initW / initH, 0.1, 100);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(initW, initH, false);
+
+      const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+      const onMouseMove = (ev) => {
+        pointer.tx = ((ev.clientX / Math.max(window.innerWidth, 1)) - 0.5) * 2;
+        pointer.ty = ((ev.clientY / Math.max(window.innerHeight, 1)) - 0.5) * 2;
+      };
+      window.addEventListener('mousemove', onMouseMove, { passive: true });
+
+      const onResize = () => {
+        if (!canvas.isConnected) return;
+        const { w, h } = getSize();
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      };
+      let resizeObserver = null;
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(onResize);
+        resizeObserver.observe(host);
+      } else {
+        window.addEventListener('resize', onResize);
+      }
+
+      let applyTheme = () => {};
+      let animateFrame = () => {};
+
+      if (mode === 'spatial') {
+        camera.position.set(0, 0.25, 7.6);
+        const root = new THREE.Group();
+        root.position.set(1.65, 0.2, 0);
+        scene.add(root);
+
+        const outerWireMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.38 });
+        const outerPoly = new THREE.Mesh(new THREE.IcosahedronGeometry(2.15, 1), outerWireMat);
+        root.add(outerPoly);
+
+        const innerWireMat = new THREE.MeshBasicMaterial({ color: 0x6366f1, wireframe: true, transparent: true, opacity: 0.55 });
+        const innerPoly = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), innerWireMat);
+        root.add(innerPoly);
+
+        const ring1Mat = new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.45 });
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.022, 12, 96), ring1Mat);
+        ring1.rotation.set(Math.PI / 2.6, 0.25, 0);
+        root.add(ring1);
+
+        const ring2Mat = new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.35 });
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.25, 0.018, 12, 96), ring2Mat);
+        ring2.rotation.set(-Math.PI / 3.2, -0.45, 0.3);
+        root.add(ring2);
+
+        const pCount = 190;
+        const pPos = new Float32Array(pCount * 3);
+        for (let i = 0; i < pCount; i++) {
+          pPos[i * 3] = (Math.random() - 0.5) * 14;
+          pPos[i * 3 + 1] = (Math.random() - 0.5) * 9;
+          pPos[i * 3 + 2] = (Math.random() - 0.5) * 8;
+        }
+        const pGeo = new THREE.BufferGeometry();
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const pMat = new THREE.PointsMaterial({ color: 0x60a5fa, size: 0.055, transparent: true, opacity: 0.72 });
+        const stars = new THREE.Points(pGeo, pMat);
+        scene.add(stars);
+
+        applyTheme = (isDark) => {
+          outerWireMat.color.setHex(isDark ? 0x38bdf8 : 0x2563eb);
+          outerWireMat.opacity = isDark ? 0.36 : 0.24;
+          innerWireMat.color.setHex(isDark ? 0x818cf8 : 0x4f46e5);
+          innerWireMat.opacity = isDark ? 0.52 : 0.32;
+          ring1Mat.color.setHex(isDark ? 0x38bdf8 : 0x2563eb);
+          ring1Mat.opacity = isDark ? 0.45 : 0.3;
+          ring2Mat.color.setHex(isDark ? 0xc084fc : 0x7c3aed);
+          ring2Mat.opacity = isDark ? 0.36 : 0.22;
+          pMat.color.setHex(isDark ? 0x93c5fd : 0x3b82f6);
+          pMat.opacity = isDark ? 0.72 : 0.45;
+        };
+
+        animateFrame = (t) => {
+          const isNarrow = window.innerWidth < 768;
+          root.position.x = isNarrow ? 0 : 1.75;
+          root.scale.setScalar(isNarrow ? 0.78 : 1);
+          outerPoly.rotation.y = t * 0.18;
+          outerPoly.rotation.x = Math.sin(t * 0.25) * 0.18;
+          innerPoly.rotation.y = -t * 0.32;
+          innerPoly.rotation.z = t * 0.2;
+          ring1.rotation.z = t * 0.15;
+          ring2.rotation.z = -t * 0.12;
+          stars.rotation.y = t * 0.025;
+          camera.position.x += (pointer.x * 0.45 - camera.position.x) * 0.05;
+          camera.position.y += (-pointer.y * 0.3 + 0.25 - camera.position.y) * 0.05;
+          camera.lookAt(0, 0, 0);
+        };
+      } else if (mode === 'aurora3d') {
+        camera.position.set(0, 2.35, 6.2);
+        const segX = 52;
+        const segY = 34;
+        const planeGeo = new THREE.PlaneGeometry(18, 12, segX, segY);
+        const posAttr = planeGeo.attributes.position;
+        const origZ = new Float32Array(posAttr.count);
+        for (let i = 0; i < posAttr.count; i++) origZ[i] = posAttr.getZ(i);
+
+        const waveWireMat = new THREE.MeshBasicMaterial({ color: 0x6366f1, wireframe: true, transparent: true, opacity: 0.28 });
+        const waveMesh = new THREE.Mesh(planeGeo, waveWireMat);
+        waveMesh.rotation.x = -Math.PI / 2.45;
+        waveMesh.position.y = -0.85;
+        scene.add(waveMesh);
+
+        const ptsMat = new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.055, transparent: true, opacity: 0.78 });
+        const wavePts = new THREE.Points(planeGeo, ptsMat);
+        wavePts.rotation.copy(waveMesh.rotation);
+        wavePts.position.copy(waveMesh.position);
+        scene.add(wavePts);
+
+        applyTheme = (isDark) => {
+          waveWireMat.color.setHex(isDark ? 0x818cf8 : 0x3b82f6);
+          waveWireMat.opacity = isDark ? 0.32 : 0.18;
+          ptsMat.color.setHex(isDark ? 0x38bdf8 : 0x1d4ed8);
+          ptsMat.opacity = isDark ? 0.8 : 0.48;
+        };
+
+        animateFrame = (t) => {
+          for (let i = 0; i < posAttr.count; i++) {
+            const x = posAttr.getX(i);
+            const y = posAttr.getY(i);
+            const z = origZ[i]
+              + Math.sin(x * 0.55 + t * 1.15) * 0.42
+              + Math.cos(y * 0.65 + t * 0.85) * 0.32;
+            posAttr.setZ(i, z);
+          }
+          posAttr.needsUpdate = true;
+          camera.position.x += (pointer.x * 0.55 - camera.position.x) * 0.04;
+          camera.position.y += (-pointer.y * 0.25 + 2.35 - camera.position.y) * 0.04;
+          camera.lookAt(0, -0.3, -1);
+        };
+      } else {
+        camera.position.set(0, 0, 7.8);
+        const netGroup = new THREE.Group();
+        scene.add(netGroup);
+
+        const nodeCount = 64;
+        const nodes = [];
+        const nodePos = new Float32Array(nodeCount * 3);
+        for (let i = 0; i < nodeCount; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const r = 2.1 + Math.random() * 1.45;
+          const x = r * Math.sin(phi) * Math.cos(theta);
+          const y = r * Math.sin(phi) * Math.sin(theta);
+          const z = r * Math.cos(phi);
+          nodes.push([x, y, z]);
+          nodePos[i * 3] = x;
+          nodePos[i * 3 + 1] = y;
+          nodePos[i * 3 + 2] = z;
+        }
+        const nGeo = new THREE.BufferGeometry();
+        nGeo.setAttribute('position', new THREE.BufferAttribute(nodePos, 3));
+        const nMat = new THREE.PointsMaterial({ color: 0x22d3ee, size: 0.095, transparent: true, opacity: 0.9 });
+        netGroup.add(new THREE.Points(nGeo, nMat));
+
+        const lineVerts = [];
+        for (let i = 0; i < nodeCount; i++) {
+          for (let j = i + 1; j < nodeCount; j++) {
+            const dx = nodes[i][0] - nodes[j][0];
+            const dy = nodes[i][1] - nodes[j][1];
+            const dz = nodes[i][2] - nodes[j][2];
+            if (dx * dx + dy * dy + dz * dz < 2.95) {
+              lineVerts.push(nodes[i][0], nodes[i][1], nodes[i][2], nodes[j][0], nodes[j][1], nodes[j][2]);
+            }
+          }
+        }
+        const lGeo = new THREE.BufferGeometry();
+        lGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
+        const lMat = new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.34 });
+        netGroup.add(new THREE.LineSegments(lGeo, lMat));
+
+        const shellMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, wireframe: true, transparent: true, opacity: 0.22 });
+        const shell = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 0), shellMat);
+        netGroup.add(shell);
+
+        applyTheme = (isDark) => {
+          nMat.color.setHex(isDark ? 0x22d3ee : 0x0284c7);
+          nMat.opacity = isDark ? 0.92 : 0.72;
+          lMat.color.setHex(isDark ? 0x10b981 : 0x0ea5e9);
+          lMat.opacity = isDark ? 0.34 : 0.22;
+          shellMat.color.setHex(isDark ? 0x34d399 : 0x2563eb);
+          shellMat.opacity = isDark ? 0.25 : 0.16;
+        };
+
+        animateFrame = (t) => {
+          const isNarrow = window.innerWidth < 768;
+          netGroup.position.x = isNarrow ? 0 : 1.55;
+          netGroup.scale.setScalar(isNarrow ? 0.8 : 1);
+          netGroup.rotation.y = t * 0.14;
+          netGroup.rotation.x = Math.sin(t * 0.2) * 0.12;
+          shell.rotation.y = -t * 0.22;
+          camera.position.x += (pointer.x * 0.5 - camera.position.x) * 0.05;
+          camera.position.y += (-pointer.y * 0.35 - camera.position.y) * 0.05;
+          camera.lookAt(0, 0, 0);
+        };
+      }
+
+      applyTheme(document.documentElement.classList.contains('dark'));
+      updateThreeMotionButtonUI();
+
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let elapsed = 0;
+      let lastTs = performance.now();
+
+      const state = {
+        scene,
+        renderer,
+        resizeObserver,
+        onResize,
+        onMouseMove,
+        applyTheme,
+        rafId: 0
+      };
+      _threeActiveState = state;
+
+      // Render frame 0 ngay lập tức
+      animateFrame(0);
+      renderer.render(scene, camera);
+
+      if (prefersReducedMotion) return;
+
+      const tick = (now) => {
+        if (_threeActiveState !== state) return;
+        const dt = Math.min((now - lastTs) / 1000, 0.05);
+        lastTs = now;
+        pointer.x += (pointer.tx - pointer.x) * 0.08;
+        pointer.y += (pointer.ty - pointer.y) * 0.08;
+        if (!_threePaused) {
+          elapsed += dt;
+          animateFrame(elapsed);
+        }
+        renderer.render(scene, camera);
+        state.rafId = requestAnimationFrame(tick);
+      };
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    // Shared section helper for Three.js templates to avoid duplicate markup while preserving unique visual skins
+    function renderThreeCommonSections(accentClass, cardClass) {
+      const s = getNormalizedSocials();
+      const projects = currentProjects || [];
+      const experiences = currentExperiences || [];
+      const educations = currentEducations || [];
+
+      return `
+        <section class="space-y-6" id="projects">
+          <div class="flex items-center justify-between">
+            <h2 class="font-heading font-extrabold text-lg sm:text-xl text-neutral-900 dark:text-white tracking-tight">Dự án &amp; Sản phẩm tiêu biểu</h2>
+            <span class="text-xs font-mono text-neutral-500 dark:text-neutral-400">${projects.length} dự án</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${projects.length ? projects.map((p, idx) => `
+              <article class="${cardClass} rounded-3xl overflow-hidden flex flex-col justify-between group transition-all duration-300 hover:-translate-y-1">
+                <div>
+                  <div class="relative aspect-video w-full overflow-hidden bg-neutral-100 dark:bg-neutral-800/80">
+                    <img src="${escHtml(p.image || '/assets/default-project-cover.svg')}" alt="${escHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/65 text-white backdrop-blur-xs">0${idx + 1}</span>
+                  </div>
+                  <div class="p-5 space-y-2.5">
+                    <h3 class="font-heading font-bold text-base sm:text-lg text-neutral-900 dark:text-white">${escHtml(p.title)}</h3>
+                    <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">${escHtml(p.description)}</p>
+                  </div>
+                </div>
+                <div class="px-5 pb-5 pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/60 dark:border-white/10">
+                  <div class="flex flex-wrap gap-1.5">
+                    ${(p.tags || []).slice(0, 3).map(t => `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-neutral-100 dark:bg-white/10 text-neutral-700 dark:text-neutral-200">${escHtml(t)}</span>`).join('')}
+                  </div>
+                  <div class="flex items-center gap-3 text-xs font-bold shrink-0">
+                    ${p.demoUrl ? `<a href="${escHtml(p.demoUrl)}" target="_blank" rel="noopener noreferrer" class="${accentClass} hover:underline">Live &#8599;</a>` : ''}
+                    ${p.githubUrl ? `<a href="${escHtml(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white">Source</a>` : ''}
+                  </div>
+                </div>
+              </article>
+            `).join('') : `<div class="col-span-full ${cardClass} rounded-3xl p-8 text-center text-xs text-neutral-400">Chưa có dự án nào được cập nhật.</div>`}
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6" id="experience">
+          <div class="${cardClass} rounded-3xl p-6 space-y-4">
+            <h2 class="font-heading font-bold text-base text-neutral-900 dark:text-white">Kinh nghiệm làm việc</h2>
+            <div class="space-y-4">
+              ${experiences.length ? experiences.map(e => `
+                <div class="pl-3.5 border-l-2 border-blue-500/60 space-y-1">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <h3 class="font-bold text-xs sm:text-sm text-neutral-900 dark:text-white">${escHtml(e.title)}</h3>
+                    <span class="text-[11px] font-mono text-neutral-400 shrink-0">${escHtml(e.period)}</span>
+                  </div>
+                  <p class="text-xs font-semibold ${accentClass}">${escHtml(e.company)}</p>
+                  <p class="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">${escHtml(e.description || '')}</p>
+                </div>
+              `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật kinh nghiệm.</p>'}
+            </div>
+          </div>
+
+          <div class="${cardClass} rounded-3xl p-6 flex flex-col justify-between space-y-5" id="contact">
+            <div class="space-y-4">
+              <h2 class="font-heading font-bold text-base text-neutral-900 dark:text-white">Học vấn &amp; Chứng chỉ</h2>
+              <div class="space-y-3">
+                ${educations.length ? educations.map(ed => `
+                  <div class="space-y-0.5">
+                    <div class="flex items-baseline justify-between gap-2">
+                      <h3 class="font-bold text-xs sm:text-sm text-neutral-900 dark:text-white">${escHtml(ed.school)}</h3>
+                      <span class="text-[11px] font-mono text-neutral-400 shrink-0">${escHtml(ed.period)}</span>
+                    </div>
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400">${escHtml(ed.degree)}</p>
+                  </div>
+                `).join('') : '<p class="text-xs text-neutral-400">Chưa cập nhật học vấn.</p>'}
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-bold">Sẵn sàng trao đổi cơ hội mới</p>
+                <p class="text-[11px] text-neutral-300 dark:text-neutral-600 truncate">${escHtml(s.email || s.phone || currentProfile.location || 'ConnectCV Portfolio')}</p>
+              </div>
+              ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0 transition-colors">Liên hệ</a>` : ''}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 12: SPATIAL GLASS 3D (THREE.JS INTERACTIVE VISIONOS / STUDIO)
+    // =========================================================================
+    function renderSpatial3DTemplate() {
+      const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
+      const skills = currentProfile.skills || [];
+      const socialBadges = renderSocialBadgesHtml();
+      const glassCard = 'bg-white/80 dark:bg-slate-900/72 backdrop-blur-xl border border-slate-200/80 dark:border-white/12 shadow-sm';
+
+      return `
+        <div class="relative w-full min-h-[calc(100vh-56px)] bg-[#f4f7fb] dark:bg-[#060913] overflow-hidden" id="about">
+          <!-- Three.js WebGL Stage -->
+          <div class="fixed inset-x-0 top-14 bottom-0 pointer-events-none z-0 overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,rgba(56,189,248,0.16),transparent_55%),radial-gradient(circle_at_20%_75%,rgba(99,102,241,0.12),transparent_55%)]"></div>
+            <canvas id="threeCanvas-spatial" class="w-full h-full block"></canvas>
+          </div>
+
+          <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-10 animate-fade-up">
+            <section class="${glassCard} rounded-3xl p-6 sm:p-10 space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50/90 dark:bg-sky-500/15 border border-blue-200/70 dark:border-sky-400/30 text-[11px] font-bold text-blue-700 dark:text-sky-300">
+                  <span class="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-sky-400"></span>
+                  <span>Spatial Glass 3D · Three.js</span>
+                </div>
+                <button id="btnToggleThreeMotion" type="button" onclick="toggleThreeMotion()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 dark:bg-white/10 border border-slate-200/80 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-white/20 transition-colors cursor-pointer">
+                  <span data-motion-dot class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span data-motion-label>Tạm dừng 3D</span>
+                </button>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center gap-6">
+                <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-24 h-24 rounded-3xl object-cover ring-4 ring-white/80 dark:ring-white/10 shadow-md shrink-0" />
+                <div class="space-y-2 min-w-0">
+                  <h1 class="font-heading font-extrabold text-3xl sm:text-5xl tracking-tight text-slate-900 dark:text-white leading-tight">${escHtml(currentProfile.name)}</h1>
+                  ${displayRole ? `<p class="text-base sm:text-lg font-semibold text-blue-600 dark:text-sky-400">${escHtml(displayRole)}${currentProfile.location ? ` · ${escHtml(currentProfile.location)}` : ''}</p>` : ''}
+                </div>
+              </div>
+
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed max-w-3xl">${escHtml(currentProfile.bio)}</p>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="btn-tactile-blue px-5 py-2.5 rounded-full text-xs font-bold">Kết nối ngay &rarr;</a>` : ''}
+                ${socialBadges}
+              </div>
+
+              ${skills.length ? `
+                <div class="pt-4 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap gap-1.5" id="skills">
+                  ${skills.map(sk => `<span class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100/90 dark:bg-white/10 text-slate-800 dark:text-slate-200 border border-slate-200/70 dark:border-white/10">${escHtml(sk)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </section>
+
+            ${renderThreeCommonSections('text-blue-600 dark:text-sky-400', glassCard)}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 13: AURORA WAVE 3D (THREE.JS DYNAMIC TERRAIN WAVE MESH)
+    // =========================================================================
+    function renderAurora3DTemplate() {
+      const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
+      const skills = currentProfile.skills || [];
+      const socialBadges = renderSocialBadgesHtml();
+      const cardClass = 'bg-white/85 dark:bg-slate-950/75 backdrop-blur-xl border border-slate-200/80 dark:border-indigo-500/20 shadow-sm';
+
+      return `
+        <div class="relative w-full min-h-[calc(100vh-56px)] bg-[#f8fafc] dark:bg-[#040711] overflow-hidden" id="about">
+          <div class="fixed inset-x-0 top-14 bottom-0 pointer-events-none z-0 overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(56,189,248,0.14),transparent_55%)]"></div>
+            <canvas id="threeCanvas-aurora3d" class="w-full h-full block"></canvas>
+          </div>
+
+          <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-10 animate-fade-up">
+            <section class="${cardClass} rounded-3xl p-6 sm:p-10 space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-400/30 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                  <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                  <span>Aurora Wave 3D · Three.js Mesh</span>
+                </span>
+                <button id="btnToggleThreeMotion" type="button" onclick="toggleThreeMotion()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <span data-motion-dot class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span data-motion-label>Tạm dừng 3D</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div class="md:col-span-9 space-y-3">
+                  ${displayRole ? `<p class="text-xs sm:text-sm font-mono uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400 font-bold">${escHtml(displayRole)}</p>` : ''}
+                  <h1 class="font-heading font-extrabold text-3xl sm:text-5xl text-slate-950 dark:text-white tracking-tight leading-[1.08]">${escHtml(currentProfile.name)}</h1>
+                  <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">${escHtml(currentProfile.bio)}</p>
+                </div>
+                <div class="md:col-span-3 flex md:justify-end">
+                  <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover ring-4 ring-indigo-100 dark:ring-indigo-500/20 shadow-lg" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors">Hợp tác ngay &rarr;</a>` : ''}
+                ${currentProfile.location ? `<span class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">${escHtml(currentProfile.location)}</span>` : ''}
+                ${socialBadges}
+              </div>
+
+              ${skills.length ? `
+                <div class="pt-4 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap gap-1.5" id="skills">
+                  ${skills.map(sk => `<span class="px-3 py-1 rounded-lg text-xs font-mono font-medium bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border border-indigo-200/60 dark:border-indigo-500/25">${escHtml(sk)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </section>
+
+            ${renderThreeCommonSections('text-indigo-600 dark:text-indigo-400', cardClass)}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TEMPLATE 14: NEXUS 3D CONSTELLATION (THREE.JS NEURAL GRAPH & TECH CORE)
+    // =========================================================================
+    function renderCyberGrid3DTemplate() {
+      const s = getNormalizedSocials();
+      const displayRole = getDisplayRole();
+      const skills = currentProfile.skills || [];
+      const socialBadges = renderSocialBadgesHtml();
+      const cardClass = 'bg-white/85 dark:bg-slate-950/78 backdrop-blur-xl border border-slate-200/80 dark:border-emerald-500/20 shadow-sm';
+
+      return `
+        <div class="relative w-full min-h-[calc(100vh-56px)] bg-[#f1f5f9] dark:bg-[#030712] overflow-hidden" id="about">
+          <div class="fixed inset-x-0 top-14 bottom-0 pointer-events-none z-0 overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,rgba(16,185,129,0.14),transparent_50%),radial-gradient(circle_at_15%_75%,rgba(14,165,233,0.14),transparent_55%)]"></div>
+            <canvas id="threeCanvas-cybergrid" class="w-full h-full block"></canvas>
+          </div>
+
+          <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-10 animate-fade-up">
+            <section class="${cardClass} rounded-3xl p-6 sm:p-10 space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/30 text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  <span>Nexus 3D Constellation · Three.js</span>
+                </span>
+                <button id="btnToggleThreeMotion" type="button" onclick="toggleThreeMotion()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/15 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <span data-motion-dot class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span data-motion-label>Tạm dừng 3D</span>
+                </button>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center gap-6">
+                <img src="${escHtml(currentProfile.avatar || '/assets/default-avatar.svg')}" alt="${escHtml(currentProfile.name)}" class="w-24 h-24 rounded-2xl object-cover ring-2 ring-emerald-400/50 shadow-md shrink-0" />
+                <div class="space-y-1.5 min-w-0">
+                  <p class="text-xs font-mono text-emerald-600 dark:text-emerald-400">// ${escHtml(currentProfile.subdomain || 'portfolio')}.3d</p>
+                  <h1 class="font-heading font-extrabold text-3xl sm:text-5xl text-slate-950 dark:text-white tracking-tight leading-tight">${escHtml(currentProfile.name)}</h1>
+                  ${displayRole ? `<p class="text-sm sm:text-base font-semibold text-cyan-700 dark:text-cyan-300">${escHtml(displayRole)}${currentProfile.location ? ` · ${escHtml(currentProfile.location)}` : ''}</p>` : ''}
+                </div>
+              </div>
+
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed max-w-3xl">${escHtml(currentProfile.bio)}</p>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                ${s.email ? `<a href="mailto:${escHtml(s.email)}" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors">Trao đổi trực tiếp &rarr;</a>` : ''}
+                ${socialBadges}
+              </div>
+
+              ${skills.length ? `
+                <div class="pt-4 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap gap-1.5" id="skills">
+                  ${skills.map(sk => `<span class="px-2.5 py-1 rounded-md text-xs font-mono bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200/60 dark:border-emerald-500/25">${escHtml(sk)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </section>
+
+            ${renderThreeCommonSections('text-emerald-600 dark:text-emerald-400', cardClass)}
           </div>
         </div>
       `;

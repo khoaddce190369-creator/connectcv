@@ -573,7 +573,10 @@ const PORTFOLIO_TEMPLATE_ALIASES = [
   { id: 'notion', label: 'Notion CV', patterns: [/\bnotion\b/i] },
   { id: 'dribbble', label: 'Dribbble Gallery', patterns: [/\bdribbble\b/i, /\bshot\s*gallery\b/i] },
   { id: 'editorial', label: 'Swiss Editorial', patterns: [/\beditorial\b/i, /\bswiss\b/i, /\bawwwards\b/i] },
-  { id: 'contra', label: 'Contra Studio', patterns: [/\bcontra\b/i] }
+  { id: 'contra', label: 'Contra Studio', patterns: [/\bcontra\b/i] },
+  { id: 'aurora3d', label: 'Aurora Wave 3D', patterns: [/\baurora(?:\s*3d)?\b/i, /\bwave\s*3d\b/i] },
+  { id: 'cybergrid', label: 'Nexus 3D Network', patterns: [/\bcyber\s*grid\b/i, /\bnexus(?:\s*3d)?\b/i, /\bconstellation\b/i] },
+  { id: 'spatial', label: 'Spatial Glass 3D', patterns: [/\bspatial(?:\s*3d)?\b/i, /\bthree\.?js\b/i, /\b3d\b/i] }
 ];
 
 function detectRequestedTemplate(cmd) {
@@ -1733,7 +1736,7 @@ QUY TẮC:
 - Khi người dùng yêu cầu tối ưu/tailor Portfolio cho vị trí/JD: cập nhật profile.role, viết lại profile.bio phù hợp vị trí, bổ sung/chỉnh skills liên quan; chỉ dựa trên dữ liệu có thật, TUYỆT ĐỐI không bịa công ty, trường, năm tháng, số liệu, dự án hay chứng chỉ.
 - Hiểu các câu tự nhiên như "Ngành ATTT", "Học ĐH FPT Cần Thơ", "Từng làm ở FPT 3 tháng", "Biết Python, Docker": cập nhật đúng educations/experiences/skills/profile/projects; giữ lại dữ liệu cũ trừ khi user yêu cầu xóa/thay.
 - Khi người dùng dán nội dung CV cũ hoặc đoạn thông tin lộn xộn gồm nhiều ý: trích xuất đầy đủ thông tin có thật vào đúng mục ("profile", "experiences", "educations", "skills", "projects"); KHÔNG nhét email, SĐT hoặc mô tả dự án vào mảng "skills".
-- "template" chỉ nhận: "bento", "magic", "timeline", "sidebar", "spotlight", "strata", "showcase", "notion", "dribbble", "editorial", "contra".
+- "template" chỉ nhận: "bento", "magic", "timeline", "sidebar", "spotlight", "strata", "showcase", "notion", "dribbble", "editorial", "contra", "spatial", "aurora3d", "cybergrid".
 - "skills": mảng chuỗi. "experiences": mảng {title, company, period, description}. "educations": mảng {school, degree, period}. "addProject": {title, description, tags, githubUrl, demoUrl} hoặc "projects": mảng dự án.
 - Tuyệt đối KHÔNG bịa dữ liệu. Trả lời tự nhiên như GPT/Gemini, không dùng Markdown.
 
