@@ -1002,3 +1002,120 @@ test('Khối 8: Cô lập quyền tối thiểu (Sandbox Isolation) & cho phép 
   });
   assert.equal(ctxRes.body.updates?.theme?.fontSize, 'large');
 });
+
+// ─────────────────────────────────────────────────────────
+// KHỐI 9: HỎI LẠI KHI THIẾU THÔNG TIN / MƠ HỒ & BỔ SUNG ĐA LƯỢT (VAI TRÒ, VIỆC LÀM DỰ ÁN...)
+// ─────────────────────────────────────────────────────────
+
+test('Khối 9: Agent hỏi lại rõ ràng khi thiếu/mơ hồ thông tin & tự hoàn thiện khi user trả lời đa lượt', async () => {
+  const { cvAgent, portfolioAgent } = loadOfflineAgents();
+
+  // 1. Vague / completely missing info across CV sections MUST NOT fabricate data -> updates: {} + asks clearly
+  const vagueCases = [
+    { msg: 'Thêm dự án', expectRe: /tên dự án|vai trò|những việc/i },
+    { msg: 'Mình từng làm một dự án về web', expectRe: /tên dự án|vai trò|công nghệ/i },
+    { msg: 'Thêm kinh nghiệm', expectRe: /tên công ty|vị trí|đầu việc/i },
+    { msg: 'Mình từng đi làm rồi', expectRe: /tên công ty|vị trí|thời gian/i },
+    { msg: 'Cập nhật học vấn giúp mình', expectRe: /tên trường|chuyên ngành|niên khóa/i },
+    { msg: 'Mình biết vài kỹ năng', expectRe: /kỹ năng cụ thể/i },
+    { msg: 'Sửa thông tin cá nhân giúp mình', expectRe: /họ tên|chức danh|mục nào/i },
+    { msg: 'Thêm người tham chiếu', expectRe: /họ tên|chức vụ|công ty/i }
+  ];
+
+  for (const tc of vagueCases) {
+    const r = await cvAgent.processCvEditorAgent({ message: tc.msg, cvData: createSampleCv() });
+    assert.equal(r.status, 200, tc.msg);
+    assert.deepEqual(r.body.updates, {}, `Must NOT fabricate updates for vague input "${tc.msg}": ${JSON.stringify(r.body.updates)}`);
+    assert.match(r.body.reply, tc.expectRe, `Clarifying reply missing expected prompt for "${tc.msg}": ${r.body.reply}`);
+  }
+
+  // Objective without any target jobTitle on fresh CV asks what role they target
+  const freshCvNoRole = createSampleCv();
+  freshCvNoRole.profile.jobTitle = '';
+  const vagueObj = await cvAgent.processCvEditorAgent({ message: 'Viết mục tiêu giúp mình', cvData: freshCvNoRole });
+  assert.deepEqual(vagueObj.body.updates, {});
+  assert.match(vagueObj.body.reply, /vị trí công việc|ứng tuyển/i);
+
+  // Also test Portfolio vague/missing cases
+  for (const pfMsg of ['Thêm dự án cá nhân', 'Mình từng đi thực tập rồi', 'Cập nhật thông tin giúp mình']) {
+    const pr = await portfolioAgent.runPortfolioAgentCommand({ instruction: pfMsg, currentPortfolio: createSamplePortfolio() });
+    assert.deepEqual(pr.patch, {}, `Portfolio must NOT fabricate patch for vague input "${pfMsg}"`);
+    assert.ok(pr.reply.length > 25, pfMsg);
+  }
+
+  // 2. Partial Project (missing role, tasks, time) -> adds safe anchor AND asks specifically for missing role & tasks!
+  let cv = createSampleCv();
+  const partialProjRes = await cvAgent.processCvEditorAgent({
+    message: 'Thêm dự án Hệ thống Quản lý Kho dùng Java và MySQL',
+    cvData: cv
+  });
+  assert.ok(partialProjRes.body.updates.projects?.some(p => /Quản lý Kho/i.test(p.name)));
+  assert.match(partialProjRes.body.reply, /vai trò/i, 'Must ask follow-up for project role');
+  assert.match(partialProjRes.body.reply, /việc cụ thể|kết quả/i, 'Must ask follow-up for tasks/results done in project');
+  assert.match(partialProjRes.body.reply, /thời gian/i, 'Must ask follow-up for project timeline');
+
+  // Turn 2: User answers the clarifying question -> Agent enriches THAT SAME project (no duplicate!)
+  cv = mergeCvState(cv, partialProjRes.body.updates);
+  const enrichProjRes = await cvAgent.processCvEditorAgent({
+    message: 'Mình làm Backend Dev, trực tiếp thiết kế CSDL MySQL và xây dựng API tồn kho giảm 30% sai số từ 02/2024 - 05/2024',
+    cvData: cv,
+    history: [
+      { role: 'user', text: 'Thêm dự án Hệ thống Quản lý Kho dùng Java và MySQL' },
+      { role: 'assistant', text: partialProjRes.body.reply }
+    ]
+  });
+  const enrichedProj = enrichProjRes.body.updates.projects?.find(p => /Quản lý Kho/i.test(p.name));
+  assert.ok(enrichedProj, 'Enriched project must remain intact');
+  assert.equal(enrichProjRes.body.updates.projects.filter(p => /Quản lý Kho/i.test(p.name)).length, 1, 'Must update existing project, not duplicate');
+  assert.equal(enrichedProj.role, 'Backend Dev');
+  assert.match(enrichedProj.time, /02\/2024.*05\/2024/);
+  assert.ok(enrichedProj.description.some(d => /CSDL MySQL|API tồn kho/i.test(d)), `Expected enriched project tasks: ${JSON.stringify(enrichedProj)}`);
+
+  // 3. Multi-turn from completely vague Experience -> User provides details on Turn 2
+  const askExp = await cvAgent.processCvEditorAgent({ message: 'Mình từng đi làm rồi', cvData: createSampleCv() });
+  assert.deepEqual(askExp.body.updates, {});
+  const fillExp = await cvAgent.processCvEditorAgent({
+    message: 'Mình làm Backend Developer tại VNG từ 01/2023 - 06/2024, phát triển hệ thống thanh toán API',
+    cvData: createSampleCv(),
+    history: [
+      { role: 'user', text: 'Mình từng đi làm rồi' },
+      { role: 'assistant', text: askExp.body.reply }
+    ]
+  });
+  assert.ok(fillExp.body.updates.experience?.some(e => /VNG/i.test(e.company) && /Backend Developer/i.test(e.position)));
+
+  // 4. Multi-turn profile field follow-up ("Đổi chức danh" -> "AI Systems Architect")
+  const askTitle = await cvAgent.processCvEditorAgent({ message: 'Đổi chức danh', cvData: createSampleCv() });
+  assert.deepEqual(askTitle.body.updates, {});
+  const fillTitle = await cvAgent.processCvEditorAgent({
+    message: 'AI Systems Architect',
+    cvData: createSampleCv(),
+    history: [
+      { role: 'user', text: 'Đổi chức danh' },
+      { role: 'assistant', text: askTitle.body.reply }
+    ]
+  });
+  assert.equal(fillTitle.body.updates.profile?.jobTitle, 'AI Systems Architect');
+
+  // 5. Portfolio partial experience / project clarification + Turn 2 enrich
+  const pfPartial = await portfolioAgent.runPortfolioAgentCommand({
+    instruction: 'Thêm dự án Hệ thống CRM dùng React',
+    currentPortfolio: createSamplePortfolio()
+  });
+  assert.equal(pfPartial.patch.addProject?.title, 'Hệ thống CRM');
+  assert.match(pfPartial.reply, /việc cụ thể|kết quả/i);
+
+  const pfUpdatedBase = {
+    ...createSamplePortfolio(),
+    projects: [pfPartial.patch.addProject, ...createSamplePortfolio().projects]
+  };
+  const pfEnrich = await portfolioAgent.runPortfolioAgentCommand({
+    instruction: 'Mình làm Frontend Lead, xây dựng dashboard realtime và tối ưu hiệu năng render React',
+    currentPortfolio: pfUpdatedBase,
+    history: [
+      { role: 'user', text: 'Thêm dự án Hệ thống CRM dùng React' },
+      { role: 'assistant', text: pfPartial.reply }
+    ]
+  });
+  assert.ok(pfEnrich.patch.projects?.some(p => p.title === 'Hệ thống CRM' && /Frontend Lead/i.test(p.description)));
+});

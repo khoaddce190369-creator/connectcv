@@ -101,8 +101,8 @@ const MEMORY_RECALL_RE = new RegExp(
 function stripConversationalTail(val) {
   return String(val || '')
     .trim()
-    .replace(/\s+(?:giúp|dùm|cho)\s+(?:tôi|mình|em)(?:\s+(?:nhé|nha|với|đi|ạ))*[.!?]*$/gi, '')
-    .replace(/(?:\s+(?:mới\s+đúng|cơ|với\s+ạ|với|ạ|nhé|nha|nhỉ|đi|luôn\s+đi|luôn|nào|ngay\s+nhé|ngay\s+nha))+[.!?]*$/gi, '')
+    .replace(/(?:^|\s+)(?:giúp|dùm|cho)\s+(?:tôi|mình|em)(?:\s+(?:nhé|nha|với|đi|ạ))*[.!?]*$/gi, '')
+    .replace(/(?:^|\s+)(?:mới\s+đúng|cơ|với\s+ạ|với|ạ|nhé|nha|nhỉ|đi|luôn\s+đi|luôn|nào|ngay\s+nhé|ngay\s+nha)+[.!?]*$/gi, '')
     .replace(/[.!?]+$/, '')
     .trim();
 }
@@ -268,6 +268,328 @@ function detectCapabilityBoundaryViolation(message, domainLabel = 'CV') {
   return null;
 }
 
+// ─────────────────────────────────────────────────────────
+// GENERAL CLARIFICATION & COMPLETENESS ENGINE
+// ─────────────────────────────────────────────────────────
+
+function isVagueGenericNounPhrase(tail) {
+  const norm = normalizeAsciiFold(tail || '')
+    .replace(/^(?:1|mot|vai|cac|mot so|them|cai|muc|phan)\s+/i, '')
+    .replace(/(?:^|\s+)(?:giup\s+(?:toi|minh|em)|dum\s+(?:toi|minh|em)|cho\s+(?:toi|minh|em)|vao\s+(?:cv|portfolio|ho\s+so)|nhe|nha|di|voi|a)+$/gi, '')
+    .trim();
+  if (!norm) return true;
+  if (/^(?:moi|cu|nay|do|gi|nao|khac|nua|nhe|nha|di|nào|roi|xong\s+roi|duoc\s+roi)$/i.test(norm)) {
+    return true;
+  }
+  return /^(?:ca\s+nhan|mon\s+hoc|hoc\s+phan|tot\s+nghiep|nho|ve\s+(?:web|app|it|ai|cntt|phan\s+mem|cong\s+nghe|kinh\s+doanh)|di\s+lam|lam\s+viec|thuc\s+tap|cong\s+ty|doanh\s+nghiep|truong\s*(?:hoc|dai\s+hoc)?|dai\s+hoc|cao\s+dang|nhieu\s+nam|vai\s+nam|nhieu\s+thang|mot\s+so\s+(?:du\s+an|ky\s+nang|cong\s+ty))$/.test(norm);
+}
+
+/**
+ * Detects requests that lack concrete anchors or ask for vague edits without supplying
+ * any actionable target values. Keeps literal "thêm ... mới" intact for legacy template smoke tests.
+ */
+function detectUnderspecifiedRequest(rawMsg, currentDoc = {}, domainLabel = 'CV') {
+  const raw = stripUnsafeChars(rawMsg || '').trim();
+  const norm = normalizeAsciiFold(raw);
+  if (!norm || NEGATIVE_DIRECTIVE_RE.test(raw)) return null;
+
+  // Never override explicit literal "thêm kinh nghiệm/học vấn/dự án/kỹ năng mới" shortcut if used directly
+  const isLiteralNewKeyword = /^(?:hay\s+|vui\s+long\s+)?(?:them|bo\s+sung|tao)\s+(?:kinh\s+nghiem|hoc\s+van|du\s+an|ky\s+nang)\s+moi[.!?]*$/i.test(norm);
+  if (isLiteralNewKeyword) return null;
+
+  const isPureVagueTail = (prefixRe) => {
+    const m = norm.match(prefixRe);
+    if (!m) return false;
+    const remainder = stripConversationalTail(norm.slice(m[0].length))
+      .replace(/^(?:vao\s+(?:cv|portfolio|ho\s+so)|len\s+(?:cv|portfolio)|cua\s+(?:toi|minh|em))+/i, '')
+      .trim();
+    return !remainder || isVagueGenericNounPhrase(remainder);
+  };
+
+  // 1. Vague generic edit intent without mentioning any target section/field
+  if (/^(?:(?:hay\s+)?(?:sua|chinh\s*sua|cap\s*nhat|doi|thay\s*doi|lam\s*lai|viet\s*lai|bo\s*sung)(?:\s+(?:lai|them))?(?:\s+(?:giup|dum|cho)\s+(?:toi|minh|em))?\s+(?:thong\s+tin(?:\s+ca\s+nhan)?|ho\s+so|lien\s+he|cv|portfolio)(?:\s+(?:cua\s+(?:toi|minh|em)|giup\s+(?:toi|minh|em)|di|nhe|nha|voi))*)[.!?]*$/i.test(norm)) {
+    return {
+      needsClarification: true,
+      kind: 'profile_generic',
+      reply: `Bạn muốn chỉnh sửa hay bổ sung cụ thể mục nào trong ${domainLabel} (ví dụ: họ tên, chức danh, liên hệ, học vấn, kinh nghiệm làm việc, dự án hay kỹ năng) và nội dung mới là gì? Bạn nhắn cụ thể để mình cập nhật chính xác nhé!`
+    };
+  }
+
+  // 2. Missing / vague Project details
+  if (
+    isPureVagueTail(/^(?:hay\s+|vui\s+long\s+)?(?:them|bo\s+sung|tao)(?:\s+(?:giup|cho)\s+(?:toi|minh|em))?\s+(?:1\s+|mot\s+|vai\s+|cac\s+)?(?:cai\s+)?(?:du\s+an|do\s+an|project)\b/i) ||
+    /^(?:(?:toi|minh|em)\s+)?(?:co|tung|da)\s+(?:lam|thuc\s+hien)\s+(?:1\s+|mot\s+|vai\s+|may\s+)?(?:du\s+an|do\s+an)(?:\s+(?:ca\s+nhan|mon\s+hoc|nho|ve\s+\S+|roi))?[.!?]*$/i.test(norm)
+  ) {
+    return {
+      needsClarification: true,
+      kind: 'project_create',
+      reply: `Để đưa Dự án lên ${domainLabel} thật thuyết phục, bạn cho mình biết thêm các thông tin còn thiếu nhé:\n• Tên dự án cụ thể là gì?\n• Vai trò của bạn trong dự án (VD: Backend Dev, Frontend Dev, Team Lead)?\n• Những việc chính bạn đã làm & kết quả đạt được?\n• Công nghệ sử dụng & thời gian thực hiện (VD: 03/2024 - 06/2024)?`
+    };
+  }
+
+  // 3. Missing / vague Work Experience details
+  if (
+    isPureVagueTail(/^(?:hay\s+|vui\s+long\s+)?(?:them|bo\s+sung|cap\s+nhat)(?:\s+(?:giup|cho)\s+(?:toi|minh|em))?\s+(?:1\s+|mot\s+|vai\s+|cac\s+)?(?:muc\s+)?(?:kinh\s+nghiem(?:\s+lam\s+viec)?|experience)\b/i) ||
+    /^(?:(?:toi|minh|em)\s+)?(?:tung|da|co)\s+(?:di\s+lam|lam\s+viec|di\s+thuc\s+tap|thuc\s+tap)(?:\s+(?:roi|duoc\s+\d+\s+(?:thang|nam)|o\s+cong\s+ty|vai\s+cho))?[.!?]*$/i.test(norm)
+  ) {
+    return {
+      needsClarification: true,
+      kind: 'experience_create',
+      reply: `Mình cần thêm thông tin cụ thể để ghi mục Kinh nghiệm lên ${domainLabel} (không tự bịa nơi làm việc): bạn từng làm ở Công ty nào, Vị trí đảm nhiệm là gì, Thời gian làm việc và Các đầu việc/thành tích chính đã làm ra sao?`
+    };
+  }
+
+  // 4. Missing / vague Education details
+  if (
+    isPureVagueTail(/^(?:hay\s+|vui\s+long\s+)?(?:them|bo\s+sung|cap\s+nhat|sua)(?:\s+(?:giup|cho)\s+(?:toi|minh|em))?\s+(?:muc\s+)?(?:hoc\s+van|bang\s+cap|truong\s+hoc|education)\b/i) ||
+    /^(?:(?:toi|minh|em)\s+)?(?:hoc\s+dai\s+hoc|tot\s+nghiep\s+dai\s+hoc|da\s+tot\s+nghiep)(?:\s+roi)?[.!?]*$/i.test(norm)
+  ) {
+    return {
+      needsClarification: true,
+      kind: 'education_create',
+      reply: 'Bạn muốn cập nhật Học vấn với thông tin nào? Cho mình biết Tên trường, Chuyên ngành và Niên khóa (VD: ĐH FPT Cần Thơ, ngành Kỹ thuật phần mềm, 2021 - 2025) nhé!'
+    };
+  }
+
+  // 5. Missing / vague Skills details
+  if (
+    isPureVagueTail(/^(?:hay\s+|vui\s+long\s+)?(?:them|bo\s+sung|cap\s+nhat|sua)(?:\s+(?:giup|cho)\s+(?:toi|minh|em))?\s+(?:cac\s+|vai\s+|mot\s+so\s+)?(?:ky\s+nang|skills?)\b/i) ||
+    /^(?:(?:toi|minh|em)\s+)?(?:co|biet)\s+(?:vai|mot\s+so|nhieu)\s+ky\s+nang[.!?]*$/i.test(norm)
+  ) {
+    return {
+      needsClarification: true,
+      kind: 'skill_create',
+      reply: 'Bạn muốn đưa những kỹ năng cụ thể nào lên hồ sơ (kèm mức độ 1–5 sao nếu muốn)? Ví dụ: "Thêm kỹ năng Python, SQL, Docker".'
+    };
+  }
+
+  // 6. Missing / vague Reference details
+  if (isPureVagueTail(/^(?:hay\s+|vui\s+long\s+)?(?:them|bo\s+sung)(?:\s+(?:giup|cho)\s+(?:toi|minh|em))?\s+(?:nguoi\s+tham\s+chieu|tham\s+chieu|references?)\b/i)) {
+    return {
+      needsClarification: true,
+      kind: 'reference_create',
+      reply: 'Bạn cho mình xin đầy đủ thông tin Người tham chiếu gồm: Họ tên, Chức vụ, Công ty và Email/SĐT liên hệ nhé!'
+    };
+  }
+
+  // 7. Vague Objective/Bio rewrite when user didn't give target role AND current document has no target role yet
+  const isVagueObjReq = /^(?:hay\s+)?(?:viet(?:\s+lai)?|sua|doi|cap\s+nhat|tao)(?:\s+(?:giup|cho)\s+(?:toi|minh|em))?\s+(?:muc\s+tieu(?:\s+nghe\s+nghiep)?|objective|gioi\s+thieu(?:\s+ban\s+than)?|bio)(?:\s+(?:moi|giup\s+(?:toi|minh|em)|nhe|nha|di))*[.!?]*$/i.test(norm);
+  if (isVagueObjReq) {
+    const existingRole = sanitizePlainText(
+      currentDoc?.profile?.jobTitle || currentDoc?.profile?.role || '',
+      100
+    );
+    const hasGenericRole = !existingRole || /^(?:ung vien|chuyen vien|chuyen vien kinh doanh)$/i.test(normalizeAsciiFold(existingRole));
+    if (hasGenericRole) {
+      return {
+        needsClarification: true,
+        kind: 'objective_create',
+        reply: 'Để viết Mục tiêu / Giới thiệu bản thân thật sát và nổi bật, bạn cho mình biết vị trí công việc bạn đang ứng tuyển (VD: Backend Developer, Chuyên viên An toàn thông tin) và thế mạnh nổi bật nhất của bạn nhé!'
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Extracts structured Project fields (role, technologies, time, concrete tasks)
+ * from a natural follow-up sentence or multi-detail project description.
+ */
+function parseRichProjectDetails(text) {
+  let remaining = stripConversationalTail(stripUnsafeChars(text || ''));
+  if (!remaining) return { role: '', technologies: '', time: '', description: [] };
+
+  let time = '';
+  const timeRe = /(?:^|[\s,;(])(?:từ\s+|thời\s+gian(?:\s*:|\s+là)?\s*|giai\s+đoạn\s+)?((?:\d{1,2}\/)?(?:19|20)\d{2}\s*[-–—đến tới]+\s*(?:(?:\d{1,2}\/)?(?:19|20)\d{2}|hiện\s*tại|nay)|\d+\s*(?:tháng|năm))\)?/i;
+  const tm = remaining.match(timeRe);
+  if (tm && tm[1]) {
+    time = sanitizePlainText(tm[1], 60);
+    remaining = `${remaining.slice(0, tm.index)} ${remaining.slice(tm.index + tm[0].length)}`.replace(/\s+/g, ' ').trim();
+  }
+
+  let technologies = '';
+  const techRe = /(?:^|[\s,;])(?:dùng|sử\s+dụng|công\s+nghệ(?:\s+là|\s*:)?|bằng(?:\s+công\s+nghệ)?|tech\s*stack\s*:?)\s+([^.;!?]+?)(?=$|[.;!?]|,\s*(?:từ|thời\s+gian|làm|vai\s+trò|việc|nhiệm\s+vụ|đã))/i;
+  const techM = remaining.match(techRe);
+  if (techM && techM[1]) {
+    technologies = stripConversationalTail(sanitizePlainText(techM[1], 180));
+    remaining = `${remaining.slice(0, techM.index)} ${remaining.slice(techM.index + techM[0].length)}`.replace(/\s+/g, ' ').trim();
+  }
+
+  let role = '';
+  const roleRe = /(?:^|[\s,;])(?:(?:tôi|mình|em)\s+)?(?:làm\s+vai\s+trò|vai\s+trò(?:\s+là|\s*:)?|vị\s+trí(?:\s+là|\s*:)?|đảm\s+nhiệm(?:\s+vai\s+trò)?|làm)\s+([^,.;!?\n]{2,60}?)(?=$|[,.;!\n])/i;
+  const rm = remaining.match(roleRe);
+  if (rm && rm[1] && !/^(?:dự\s+án|web|app|hệ\s+thống|chính|gì|nào)$/i.test(rm[1].trim())) {
+    role = stripConversationalTail(sanitizePlainText(rm[1], 120));
+    remaining = `${remaining.slice(0, rm.index)} ${remaining.slice(rm.index + rm[0].length)}`.replace(/^[\s,;]+|[\s,;]+$/g, '').trim();
+  }
+
+  // Remaining text contains tasks / deliverables / achievements
+  const taskBody = remaining
+    .replace(/^(?:những\s+)?(?:việc|công\s+việc|nhiệm\s+vụ)(?:\s+(?:chính|đã\s+làm))?(?:\s+là|\s*:)?\s*/i, '')
+    .trim();
+  const description = taskBody
+    ? taskBody
+        .split(/(?:\n|[;•])+|\s*,\s*(?=[A-ZÀ-Ỹa-zà-ỹ])/)
+        .map(s => sanitizePlainText(s.replace(/^[-–•*]\s*/, ''), 500))
+        .filter(s => s.length >= 4)
+        .map(s => s.charAt(0).toUpperCase() + s.slice(1))
+        .slice(0, 10)
+    : [];
+
+  return { role, technologies, time, description };
+}
+
+/**
+ * Extracts structured Work Experience follow-up fields (position, company, time, tasks)
+ * from natural answers after the agent asked for missing experience details.
+ */
+function parseRichExperienceDetails(text) {
+  let remaining = stripConversationalTail(stripUnsafeChars(text || ''));
+  if (!remaining) return { position: '', company: '', startDate: '', endDate: '', current: false, description: [] };
+
+  let startDate = '';
+  let endDate = '';
+  let current = false;
+  const rangeM = remaining.match(/(?:từ\s+|giai\s+đoạn\s+)?((?:\d{1,2}\/)?(?:19|20)\d{2})\s*(?:[-–—]|đến|tới)\s*((?:\d{1,2}\/)?(?:19|20)\d{2}|hiện\s*tại|nay|present)/i);
+  if (rangeM) {
+    startDate = sanitizePlainText(rangeM[1], 30);
+    const rawEnd = rangeM[2].trim();
+    current = /^(?:hiện\s*tại|nay|present)$/i.test(rawEnd);
+    endDate = current ? 'Hiện tại' : sanitizePlainText(rawEnd, 30);
+    remaining = `${remaining.slice(0, rangeM.index)} ${remaining.slice(rangeM.index + rangeM[0].length)}`.trim();
+  } else {
+    const durM = remaining.match(/\b(\d+\s*(?:tháng|năm))\b/i);
+    if (durM) {
+      startDate = sanitizePlainText(durM[1], 30);
+      endDate = 'Trước đây';
+      remaining = `${remaining.slice(0, durM.index)} ${remaining.slice(durM.index + durM[0].length)}`.trim();
+    }
+  }
+
+  let company = '';
+  const compM = remaining.match(/(?:tại|ở|công\s+ty)\s+([^,.;!\n]{2,80}?)(?=$|[,.;!\n])/i);
+  if (compM && compM[1]) {
+    company = stripConversationalTail(sanitizePlainText(compM[1], 120));
+    remaining = `${remaining.slice(0, compM.index)} ${remaining.slice(compM.index + compM[0].length)}`.replace(/^[\s,;]+|[\s,;]+$/g, '').trim();
+  }
+
+  let position = '';
+  const posM = remaining.match(/(?:^|[\s,;])(?:(?:tôi|mình|em)\s+)?(?:làm\s+vị\s+trí|vị\s+trí(?:\s+là|\s*:)?|chức\s+danh(?:\s+là|\s*:)?|vai\s+trò(?:\s+là|\s*:)?|làm)\s+([^,.;!\n]{2,60}?)(?=$|[,.;!\n])/i);
+  if (posM && posM[1]) {
+    position = stripConversationalTail(sanitizePlainText(posM[1], 120));
+    remaining = `${remaining.slice(0, posM.index)} ${remaining.slice(posM.index + posM[0].length)}`.replace(/^[\s,;]+|[\s,;]+$/g, '').trim();
+  } else if (remaining && !remaining.includes(',') && remaining.split(/\s+/).length <= 5 && !/\b(?:viết|xây|phát|triển|quản|tối|thiết|hỗ|tham)\b/i.test(remaining)) {
+    position = stripConversationalTail(sanitizePlainText(remaining, 100));
+    remaining = '';
+  }
+
+  const taskBody = remaining
+    .replace(/^(?:những\s+)?(?:việc|công\s+việc|nhiệm\s+vụ)(?:\s+(?:chính|đã\s+làm))?(?:\s+là|\s*:)?\s*/i, '')
+    .trim();
+  const description = taskBody
+    ? taskBody
+        .split(/(?:\n|[;•])+|\s*,\s*(?=[A-ZÀ-Ỹa-zà-ỹ])/)
+        .map(s => sanitizePlainText(s.replace(/^[-–•*]\s*/, ''), 500))
+        .filter(s => s.length >= 4)
+        .map(s => s.charAt(0).toUpperCase() + s.slice(1))
+        .slice(0, 10)
+    : [];
+
+  return { position, company, startDate, endDate, current, description };
+}
+
+/**
+ * Audits newly added or skeleton entries in `updates`/`patch` and produces a natural,
+ * targeted follow-up question for missing CV-quality requirements (e.g. Project role & tasks).
+ */
+function buildSectionCompletenessFollowUps(beforeDoc = {}, updates = {}) {
+  const prompts = [];
+  const beforeProjs = Array.isArray(beforeDoc?.projects) ? beforeDoc.projects : [];
+  const beforeExps = Array.isArray(beforeDoc?.experience || beforeDoc?.experiences)
+    ? (beforeDoc.experience || beforeDoc.experiences)
+    : [];
+  const beforeEdus = Array.isArray(beforeDoc?.education || beforeDoc?.educations)
+    ? (beforeDoc.education || beforeDoc.educations)
+    : [];
+
+  // 1. Check newly added / incomplete Projects
+  const projCandidate = updates.addProject
+    ? updates.addProject
+    : (Array.isArray(updates.projects) && updates.projects.length > beforeProjs.length ? updates.projects[0] : null);
+  if (projCandidate) {
+    const pName = sanitizePlainText(projCandidate.name || projCandidate.title || '', 120);
+    if (pName && pName !== 'Dự án Tiêu biểu') {
+      const missing = [];
+      const hasRole = Boolean(String(projCandidate.role || '').trim());
+      const descText = Array.isArray(projCandidate.description)
+        ? projCandidate.description.join(' ')
+        : String(projCandidate.description || '');
+      const isGenericDesc = !descText.trim() || /^(?:Phát triển|Xây dựng|Thực hiện|Dự án)\s+.+?(?:\s+(?:sử dụng|ứng dụng)\s+.+?)?\.?$/i.test(descText.trim());
+      if (updates.addProject === undefined && !hasRole) missing.push('vai trò của bạn trong dự án (VD: Backend Dev, Leader)');
+      if (isGenericDesc) missing.push('những việc cụ thể bạn đã làm & kết quả đạt được');
+      if (!String(projCandidate.technologies || (Array.isArray(projCandidate.tags) ? projCandidate.tags.join(', ') : '')).trim()) {
+        missing.push('công nghệ sử dụng');
+      }
+      if (updates.addProject === undefined && !String(projCandidate.time || '').trim()) {
+        missing.push('thời gian thực hiện');
+      }
+      if (missing.length > 0) {
+        prompts.push(
+          `Để dự án "${pName}" nổi bật và chuẩn CV hơn, bạn bổ sung thêm giúp mình ${missing.join(', ')} nhé!`
+        );
+      }
+    }
+  }
+
+  // 2. Check newly added / incomplete Experience
+  const expCandidate = updates.addExperience
+    ? updates.addExperience
+    : (Array.isArray(updates.experience || updates.experiences) && (updates.experience || updates.experiences).length > beforeExps.length
+      ? (updates.experience || updates.experiences)[0]
+      : null);
+  if (expCandidate) {
+    const comp = sanitizePlainText(expCandidate.company || '', 120);
+    if (comp && !/^Tên (?:Công Ty|Doanh Nghiệp)/i.test(comp)) {
+      const missingExp = [];
+      const pos = String(expCandidate.position || expCandidate.title || '').trim();
+      if (!pos || /^(?:Chuyên viên \/ Nhân sự|Chuyên viên Kinh doanh \/ Chuyên môn|Thực tập sinh)$/i.test(pos)) {
+        missingExp.push('vị trí/chức danh chính xác');
+      }
+      const expDesc = Array.isArray(expCandidate.description)
+        ? expCandidate.description.join(' ')
+        : String(expCandidate.description || '');
+      const isStubExpDesc = !expDesc.trim() || /^(?:Đảm nhiệm vai trò|Trực tiếp phụ trách|Thực tập|Làm việc tại)\b/i.test(expDesc.trim());
+      if (isStubExpDesc) {
+        missingExp.push('những đầu việc chính & kết quả đạt được');
+      }
+      if (missingExp.length > 0) {
+        prompts.push(
+          `Để mục Kinh nghiệm tại "${comp}" thuyết phục nhà tuyển dụng hơn, bạn cho mình biết thêm ${missingExp.join(', ')} nhé!`
+        );
+      }
+    }
+  }
+
+  // 3. Check newly added Education without major or period
+  const eduList = updates.education || updates.educations;
+  const eduCandidate = Array.isArray(eduList) && eduList.length > beforeEdus.length ? eduList[0] : null;
+  if (eduCandidate && eduCandidate.school && !/^Tên Trường/i.test(eduCandidate.school)) {
+    const missingEdu = [];
+    if (!eduCandidate.fieldOfStudy && (!eduCandidate.degree || /^Cử nhân$/i.test(eduCandidate.degree.trim()))) {
+      missingEdu.push('chuyên ngành');
+    }
+    if (!eduCandidate.startDate && !eduCandidate.endDate && !eduCandidate.period) {
+      missingEdu.push('niên khóa (VD: 2020 - 2024)');
+    }
+    if (missingEdu.length > 0) {
+      prompts.push(`Bạn bổ sung thêm ${missingEdu.join(' và ')} tại "${eduCandidate.school}" để mục Học vấn đầy đủ hơn nhé!`);
+    }
+  }
+
+  return prompts;
+}
+
 module.exports = {
   VI_WORD_BOUNDARY_END,
   VI_WORD_BOUNDARY_START,
@@ -283,5 +605,10 @@ module.exports = {
   stripConversationalTail,
   createIsolatedSnapshot,
   enforceSchemaWhitelist,
-  detectCapabilityBoundaryViolation
+  detectCapabilityBoundaryViolation,
+  isVagueGenericNounPhrase,
+  detectUnderspecifiedRequest,
+  parseRichProjectDetails,
+  parseRichExperienceDetails,
+  buildSectionCompletenessFollowUps
 };
