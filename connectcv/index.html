@@ -1085,7 +1085,7 @@
         <div class="md:col-span-5">
           <label for="intIndustrySelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ngành nghề</label>
           <select id="intIndustrySelect" onchange="onSpaIndustrySelectChange(this.value)" class="input-upwork w-full font-semibold cursor-pointer">
-            <option value="" selected>Tự động theo vị trí / JD (18 ngành)</option>
+            <option value="" selected>Tự động theo vị trí / JD</option>
             <option value="software-engineering">CNTT &amp; Phần mềm</option>
             <option value="data-analytics">Phân tích Dữ liệu (Data/BI)</option>
             <option value="product-project">Product, BA &amp; Quản lý Dự án</option>
@@ -1103,33 +1103,35 @@
             <option value="engineering-manufacturing">Kỹ thuật, Cơ khí, Xây dựng &amp; SX</option>
             <option value="logistics-supply-chain">Logistics, Kho vận &amp; XNK</option>
             <option value="legal-real-estate">Pháp chế, Luật &amp; Bất động sản</option>
-            <option value="general-professional">Đa ngành / Năng lực chung theo JD</option>
+            <option value="general-professional">Đa ngành / Năng lực chung</option>
           </select>
         </div>
 
-        <div id="spaRoleComboboxWrap" class="md:col-span-7">
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="intJobTitleInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Tìm vị trí ứng tuyển</label>
-            <span id="spaRoleSearchHintBadge" class="text-[11px] font-medium text-slate-400">Gõ để lọc cắt bớt dần · hỗ trợ không dấu</span>
-          </div>
+        <div id="spaRoleComboboxWrap" class="md:col-span-7 relative">
+          <label for="intJobTitleInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Vị trí ứng tuyển</label>
           <div class="relative flex items-center">
             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
-            <input id="intJobTitleInput" type="search" value="UI/UX Designer" autocomplete="off"
+            <input id="intJobTitleInput" type="text" value="UI/UX Designer" autocomplete="off"
+              onfocus="openSpaRoleDropdown()"
+              onclick="openSpaRoleDropdown()"
               oninput="handleSpaRoleSearchInput(this.value)"
               onkeydown="handleSpaRoleSearchKeydown(event)"
-              placeholder="Nhập tên vị trí hoặc ngách chuyên môn (VD: SOC Analyst, Kế toán thuế, Điều dưỡng...)"
+              placeholder="Nhập tên vị trí (VD: SOC Analyst, Kế toán...)"
               class="input-upwork w-full pl-9 pr-9 font-semibold transition-all focus:ring-2 focus:ring-blue-500/20" />
-            <button id="btnClearSpaJobTitle" type="button" onmousedown="event.preventDefault()" onclick="clearSpaRoleInput()" title="Xóa để tìm vị trí khác" class="w-6 h-6 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center text-sm font-bold transition-colors absolute right-2.5">&times;</button>
+            <button id="btnClearSpaJobTitle" type="button" onmousedown="event.preventDefault()" onclick="clearSpaRoleInput()" title="Xóa" class="w-6 h-6 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center text-sm font-bold transition-colors absolute right-2.5">&times;</button>
+          </div>
+          <div id="spaRoleSearchDropdown" class="hidden absolute z-40 left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-lg overflow-hidden">
+            <div id="spaRoleSearchList" class="max-h-60 overflow-y-auto divide-y divide-slate-100"></div>
           </div>
         </div>
       </div>
 
-      <!-- Hàng 2: Cấp độ + Giọng đọc AI (1 chế độ Phỏng vấn Full duy nhất) -->
+      <!-- Hàng 2: Cấp độ + Giọng đọc -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label for="intDifficultySelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Cấp độ</label>
           <select id="intDifficultySelect" class="input-upwork w-full font-semibold cursor-pointer">
-            <option value="intern">Intern (Thực tập — nền tảng Fresher)</option>
+            <option value="intern">Intern (Thực tập)</option>
             <option value="fresher">Fresher (Mới vào nghề)</option>
             <option value="junior" selected>Junior (1 – 2 năm)</option>
             <option value="middle">Middle (2 – 4 năm)</option>
@@ -1138,10 +1140,10 @@
           </select>
         </div>
         <div>
-          <label for="intVoiceSelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Giọng đọc AI</label>
+          <label for="intVoiceSelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Giọng đọc</label>
           <select id="intVoiceSelect" class="input-upwork w-full font-semibold cursor-pointer">
-            <option value="vi-VN-HoaiMyNeural" selected>Nữ (Hoài My · AI Tự nhiên)</option>
-            <option value="vi-VN-NamMinhNeural">Nam (Nam Minh · AI Tự nhiên)</option>
+            <option value="vi-VN-HoaiMyNeural" selected>Nữ (Hoài My)</option>
+            <option value="vi-VN-NamMinhNeural">Nam (Nam Minh)</option>
           </select>
         </div>
       </div>
@@ -1150,10 +1152,10 @@
 
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">JD &amp; Yêu cầu tuyển dụng (AI tự đối chiếu toàn bộ dự án CV/Portfolio)</label>
-          <span id="spaProfileSyncBadge" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Đang đồng bộ ngữ cảnh CV &amp; Portfolio...</span>
+          <label for="intJdInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Mô tả công việc (JD)</label>
+          <span id="spaProfileSyncBadge" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full"></span>
         </div>
-        <textarea id="intJdInput" rows="3" class="input-upwork w-full transition-all focus:ring-2 focus:ring-blue-500/20" placeholder="Dán mô tả công việc (JD) để AI tự đánh giá chọn dự án sát nhất trong CV/Portfolio của bạn và hỏi xoáy thực chiến..."></textarea>
+        <textarea id="intJdInput" rows="3" class="input-upwork w-full transition-all focus:ring-2 focus:ring-blue-500/20" placeholder="Dán mô tả công việc (JD) nếu có..."></textarea>
       </div>
 
       <div class="pt-1 flex flex-wrap items-center justify-end gap-3">
@@ -1221,7 +1223,7 @@
           <div class="flex flex-wrap items-center justify-center gap-2">
             <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800 border border-sky-400/70 text-sky-300 font-bold text-xs uppercase tracking-wider shadow-sm">
               <span class="w-2 h-2 rounded-full bg-sky-400 radar-dot"></span>
-              <span id="spaLiveStatusText">AI sẵn sàng</span>
+              <span id="spaLiveStatusText">Sẵn sàng</span>
             </div>
             <button id="btnSpaInterruptAI" type="button" onclick="interruptSpaAIVoice()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/60 text-rose-200 font-bold text-xs transition-all cursor-pointer">
               <span>Ngắt lời để trả lời ngay</span>
@@ -1280,9 +1282,9 @@
               <input id="spaHandsfreeToggle" type="checkbox" checked class="w-4 h-4 accent-blue-600 rounded" />
               <span>Tự động gửi khi ngừng nói</span>
             </label>
-            <label class="flex items-center gap-2 text-xs font-semibold text-blue-700 cursor-pointer select-none" title="Dùng Gemini Audio nhận diện chính xác đa giọng vùng miền và thuật ngữ tiếng Anh chuyên ngành">
+            <label class="flex items-center gap-2 text-xs font-semibold text-blue-700 cursor-pointer select-none">
               <input id="spaGeminiSttToggle" type="checkbox" checked class="w-4 h-4 accent-blue-600 rounded" />
-              <span>Thu âm AI chuẩn đa giọng &amp; thuật ngữ</span>
+              <span>Nhận diện giọng nâng cao</span>
             </label>
           </div>
 
@@ -1319,13 +1321,13 @@
           </div>
         </div>
 
-        <!-- Hỏi ngược HR cuối buổi (Chặng 4 Closing Q&A) -->
+        <!-- Hỏi ngược HR cuối buổi -->
         <div id="spaClosingQaCard" class="hidden bg-sky-50/90 p-4 rounded-2xl border border-sky-200 shadow-sm space-y-2.5 anim-hero-fade-up">
           <div class="flex items-center justify-between text-xs font-bold text-sky-900">
-            <span>Chặng 4 — Đặt câu hỏi ngược cho Hội đồng tuyển dụng (tùy chọn trước khi xem bảng điểm):</span>
+            <span>Đặt câu hỏi cho nhà tuyển dụng (tùy chọn):</span>
           </div>
           <div class="flex gap-2.5">
-            <input id="spaClosingQaInput" type="text" class="input-upwork flex-1 text-xs bg-white" placeholder="VD: Kỳ vọng lớn nhất cho vị trí này trong 60 ngày đầu là gì? Quy trình review và khung đãi ngộ ra sao?" onkeydown="if(event.key==='Enter') sendSpaClosingQuestion()" />
+            <input id="spaClosingQaInput" type="text" class="input-upwork flex-1 text-xs bg-white" placeholder="Nhập câu hỏi của bạn..." onkeydown="if(event.key==='Enter') sendSpaClosingQuestion()" />
             <button id="btnSpaSendClosingQa" type="button" onclick="sendSpaClosingQuestion()" class="btn-primary px-5 text-xs font-bold whitespace-nowrap rounded-xl">
               Hỏi HR
             </button>
@@ -1338,7 +1340,6 @@
             <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-500">
               Nội dung hội thoại
             </h4>
-            <span id="spaAssessmentNotice" class="text-[11px] text-slate-400">Bộ câu hỏi biên tập luyện tập · Nhận xét đối chiếu theo rubric chuyên môn</span>
           </div>
           <div id="spaTranscriptList" class="space-y-3 max-h-[340px] overflow-y-auto text-xs pr-1">
             <!-- Messages rendered dynamically -->
@@ -6015,11 +6016,11 @@
       const totalProj = cvCount + portCount;
       const skCount = Array.isArray(profile.skills) ? profile.skills.length : 0;
       if (totalProj > 0 || skCount > 0) {
-        badge.textContent = `Đã đồng bộ ${totalProj} dự án (${cvCount} CV · ${portCount} Portfolio) & ${skCount} kỹ năng`;
+        badge.textContent = `Đã đồng bộ ${totalProj} dự án`;
         badge.className = 'text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full';
       } else {
-        badge.textContent = 'Chưa có dự án CV/Portfolio — AI sẽ phỏng vấn theo JD';
-        badge.className = 'text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full';
+        badge.textContent = '';
+        badge.className = 'hidden text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full';
       }
     }
 
@@ -6423,8 +6424,27 @@
     function initSpaRoleSearchEngine() {
       rebuildSpaFlatRoleCatalog(null);
       syncSpaClearBtnState();
-      renderSpaRoleNicheSuggestions();
+      renderSpaRoleNicheSuggestions(false);
       hydrateSpaRoleCatalogFromServer();
+      if (!window.__spaRoleDocBound) {
+        window.__spaRoleDocBound = true;
+        document.addEventListener('click', (ev) => {
+          const wrap = document.getElementById('spaRoleComboboxWrap');
+          if (wrap && !wrap.contains(ev.target)) closeSpaRoleDropdown();
+        });
+      }
+    }
+
+    function openSpaRoleDropdown() {
+      renderSpaRoleNicheSuggestions(true);
+      const dd = document.getElementById('spaRoleSearchDropdown');
+      if (dd) dd.classList.remove('hidden');
+    }
+
+    function closeSpaRoleDropdown() {
+      const dd = document.getElementById('spaRoleSearchDropdown');
+      if (dd) dd.classList.add('hidden');
+      spaActiveRoleIndex = -1;
     }
 
     function syncSpaClearBtnState() {
@@ -6434,18 +6454,16 @@
       clearBtn.classList.toggle('hidden', !input.value.trim());
     }
 
-    function renderSpaRoleNicheSuggestions() {
-      const chipsWrap = document.getElementById('spaRoleNicheChips');
-      const titleEl = document.getElementById('spaRoleNicheTitle');
-      const countEl = document.getElementById('spaRoleNicheCount');
+    function renderSpaRoleNicheSuggestions(shouldOpen) {
+      const listEl = document.getElementById('spaRoleSearchList');
+      const dd = document.getElementById('spaRoleSearchDropdown');
       const inputEl = document.getElementById('intJobTitleInput');
       const indEl = document.getElementById('intIndustrySelect');
-      if (!chipsWrap || !inputEl) return;
+      if (!listEl || !inputEl) return;
 
       const selectedInd = (indEl?.value || spaRoleFilterIndustry || '').trim();
       const rawQuery = inputEl.value || '';
       const qTrim = rawQuery.trim();
-      // Khi đang ở màn mặc định (chưa xóa UI/UX Designer và chưa đổi ngành), vẫn hiển thị đề xuất đa ngành hoặc đúng ngách đã chọn
       const isDefaultPreFilled = !selectedInd && qTrim === 'UI/UX Designer' && !window.__spaUserTypedRole;
       const effectiveQuery = isDefaultPreFilled ? '' : rawQuery;
 
@@ -6453,57 +6471,41 @@
       const visible = matched.slice(0, selectedInd ? 16 : 12);
       spaFilteredRoles = visible;
 
-      if (titleEl) {
-        const indObj = SPA_CAREER_DIRECTORY.find(g => g.industryId === selectedInd);
-        if (indObj) {
-          titleEl.textContent = effectiveQuery.trim()
-            ? `Gợi ý ngách ${indObj.shortLabel} khớp "${effectiveQuery.trim().slice(0, 26)}"`
-            : `Đề xuất vị trí theo ngách ngành ${indObj.label}`;
-        } else {
-          titleEl.textContent = effectiveQuery.trim()
-            ? `Tìm thấy ${matched.length} vị trí khớp "${effectiveQuery.trim().slice(0, 26)}" trên 18 ngành`
-            : 'Đề xuất vị trí phổ biến (Chọn Ngành nghề bên trái hoặc gõ tìm để lọc theo ngách)';
-        }
-      }
-      if (countEl) {
-        countEl.textContent = matched.length > visible.length
-          ? `Hiện ${visible.length}/${matched.length} gợi ý (gõ thêm để thu hẹp)`
-          : `${visible.length} gợi ý · bấm để chọn`;
-      }
-
-      chipsWrap.replaceChildren();
+      listEl.replaceChildren();
       if (visible.length === 0) {
-        const emptySpan = document.createElement('span');
-        emptySpan.className = 'text-xs text-slate-500 italic';
-        emptySpan.textContent = `Chưa có vị trí mẫu khớp "${qTrim}" — bạn vẫn có thể bấm Bắt đầu phỏng vấn với vị trí tự nhập này (AI tự phân tích theo JD).`;
-        chipsWrap.appendChild(emptySpan);
-        return;
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'px-3.5 py-2.5 text-xs text-slate-500';
+        emptyDiv.textContent = `Không có vị trí mẫu khớp "${qTrim}" — có thể dùng trực tiếp tên vị trí này.`;
+        listEl.appendChild(emptyDiv);
+      } else {
+        visible.forEach((entry, idx) => {
+          const { item } = entry;
+          const isCurrent = foldSpaSearchText(item.title) === foldSpaSearchText(qTrim);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = (idx === spaActiveRoleIndex || isCurrent)
+            ? 'w-full px-3.5 py-2 text-left bg-blue-50 text-blue-800 text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer'
+            : 'w-full px-3.5 py-2 text-left bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer';
+          btn.addEventListener('mousedown', (ev) => ev.preventDefault());
+          btn.addEventListener('click', () => applySelectedSpaRole(item));
+
+          const titleSpan = document.createElement('span');
+          appendHighlightedRoleTitle(titleSpan, item.title, effectiveQuery);
+          btn.appendChild(titleSpan);
+
+          if (!selectedInd && item.industryShort) {
+            const indTag = document.createElement('span');
+            indTag.className = 'text-[11px] text-slate-400 font-medium shrink-0';
+            indTag.textContent = item.industryShort;
+            btn.appendChild(indTag);
+          }
+          listEl.appendChild(btn);
+        });
       }
 
-      visible.forEach((entry, idx) => {
-        const { item } = entry;
-        const isCurrent = foldSpaSearchText(item.title) === foldSpaSearchText(qTrim);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = isCurrent
-          ? 'px-3 py-1.5 rounded-xl bg-blue-600 text-white border border-blue-600 text-xs font-bold shadow-xs transition-all cursor-pointer inline-flex items-center gap-1.5'
-          : (idx === spaActiveRoleIndex
-              ? 'px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-300 text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5'
-              : 'px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 border border-slate-200 text-xs font-medium text-slate-700 transition-all cursor-pointer inline-flex items-center gap-1.5');
-        btn.addEventListener('click', () => applySelectedSpaRole(item));
-
-        const titleSpan = document.createElement('span');
-        appendHighlightedRoleTitle(titleSpan, item.title, effectiveQuery);
-        btn.appendChild(titleSpan);
-
-        if (!selectedInd && item.industryShort) {
-          const indTag = document.createElement('span');
-          indTag.className = isCurrent ? 'text-[10px] opacity-85' : 'text-[10px] text-slate-400 font-semibold';
-          indTag.textContent = '· ' + item.industryShort;
-          btn.appendChild(indTag);
-        }
-        chipsWrap.appendChild(btn);
-      });
+      if (dd && shouldOpen === true) {
+        dd.classList.remove('hidden');
+      }
     }
 
     function scoreAndFilterSpaRoles(rawQuery, filterIndId) {
@@ -6645,7 +6647,7 @@
       if (input) input.value = '';
       spaActiveRoleIndex = -1;
       syncSpaClearBtnState();
-      renderSpaRoleNicheSuggestions();
+      openSpaRoleDropdown();
       if (input) input.focus();
     }
 
@@ -6662,7 +6664,7 @@
       }
       if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
       syncSpaClearBtnState();
-      renderSpaRoleNicheSuggestions();
+      closeSpaRoleDropdown();
     }
 
     function handleSpaRoleSearchInput(val) {
@@ -6671,25 +6673,38 @@
       if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
       spaActiveRoleIndex = 0;
       syncSpaClearBtnState();
-      renderSpaRoleNicheSuggestions();
+      openSpaRoleDropdown();
     }
 
     function handleSpaRoleSearchKeydown(ev) {
-      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') {
+      if (ev.key === 'Escape') {
+        closeSpaRoleDropdown();
+        return;
+      }
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') {
+        const dd = document.getElementById('spaRoleSearchDropdown');
+        if (dd && dd.classList.contains('hidden')) {
+          ev.preventDefault();
+          openSpaRoleDropdown();
+          return;
+        }
         if (spaFilteredRoles.length > 0) {
           ev.preventDefault();
           spaActiveRoleIndex = (spaActiveRoleIndex + 1) % spaFilteredRoles.length;
-          renderSpaRoleNicheSuggestions();
+          renderSpaRoleNicheSuggestions(true);
         }
-      } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
+      } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') {
         if (spaFilteredRoles.length > 0) {
           ev.preventDefault();
           spaActiveRoleIndex = (spaActiveRoleIndex - 1 + spaFilteredRoles.length) % spaFilteredRoles.length;
-          renderSpaRoleNicheSuggestions();
+          renderSpaRoleNicheSuggestions(true);
         }
       } else if (ev.key === 'Enter' && spaActiveRoleIndex >= 0 && spaFilteredRoles[spaActiveRoleIndex]) {
-        ev.preventDefault();
-        applySelectedSpaRole(spaFilteredRoles[spaActiveRoleIndex].item);
+        const dd = document.getElementById('spaRoleSearchDropdown');
+        if (dd && !dd.classList.contains('hidden')) {
+          ev.preventDefault();
+          applySelectedSpaRole(spaFilteredRoles[spaActiveRoleIndex].item);
+        }
       }
     }
 
@@ -6698,7 +6713,6 @@
       window.__spaUserTypedRole = false;
       const inputEl = document.getElementById('intJobTitleInput');
       const firstGroup = SPA_CAREER_DIRECTORY.find(g => g.industryId === spaRoleFilterIndustry);
-      // Nếu người dùng đổi sang một ngành khác (VD: ATTT) và ô tìm kiếm đang trống hoặc còn vị trí mặc định UI/UX Designer -> xóa hoặc gợi ý ngay các ngách ngành mới
       if (firstGroup && inputEl) {
         const curNorm = foldSpaSearchText(inputEl.value);
         const matchesNewInd = firstGroup.roles.some(r => foldSpaSearchText(r.title) === curNorm);
@@ -6708,7 +6722,7 @@
         }
       }
       spaActiveRoleIndex = -1;
-      renderSpaRoleNicheSuggestions();
+      openSpaRoleDropdown();
     }
 
     function selectSpaRoleChip(roleTitle, industrySlug) {
@@ -6721,7 +6735,7 @@
       if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
       spaRoleFilterIndustry = industrySlug || '';
       syncSpaClearBtnState();
-      renderSpaRoleNicheSuggestions();
+      closeSpaRoleDropdown();
     }
 
     function toggleSpaSampleAnswer() {
