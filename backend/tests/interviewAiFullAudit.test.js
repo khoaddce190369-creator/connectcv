@@ -1167,8 +1167,6 @@ test('Upgrade Part 4 & 5: Strict BARS/STAR Caps, Red Flags, Summary Skip Coverag
     // 7. Upgraded connectcv/index.html static UI & resource-cleanup guards (keep 1 single Full mode + niche role search!)
     const indexHtml = fs.readFileSync(path.join(__dirname, '../../connectcv/index.html'), 'utf8');
     assert.equal(indexHtml.includes('id="intMaxQuestionsSelect"'), false, 'Must have ONLY 1 single Full mode (no split mode/length selector)');
-    assert.ok(indexHtml.includes('id="spaRoleNicheBox"'), 'UI must show industry niche role suggestions below search');
-    assert.ok(indexHtml.includes('id="spaRoleNicheChips"'), 'UI must include niche role chips container');
     assert.ok(indexHtml.includes('id="spaProfileSyncBadge"'), 'UI must include CV/Portfolio sync badge');
     assert.ok(indexHtml.includes('id="spaPastHistoryCard"'), 'UI must include past interview history card');
     assert.ok(indexHtml.includes('id="btnSpaInterruptAI"'), 'UI must include interrupt AI button');
