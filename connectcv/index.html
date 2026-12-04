@@ -71,13 +71,25 @@
       to { opacity: 1; transform: translateY(0); }
     }
     @keyframes spaRingPulse {
-      0% { transform: scale(1); opacity: 0.45; }
-      70% { transform: scale(1.18); opacity: 0; }
-      100% { transform: scale(1.18); opacity: 0; }
+      0% { transform: scale(1); opacity: 0.55; }
+      75% { transform: scale(1.32); opacity: 0; }
+      100% { transform: scale(1.32); opacity: 0; }
+    }
+    @keyframes spaOrbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spaWaveEq {
+      0%, 100% { transform: scaleY(0.32); opacity: 0.55; }
+      50% { transform: scaleY(1); opacity: 1; }
     }
     .spa-panel-enter {
-      animation: spaPanelEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: spaPanelEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
+    .spa-stagger-1 { animation: spaPanelEnter 0.32s 0.04s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .spa-stagger-2 { animation: spaPanelEnter 0.32s 0.09s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .spa-stagger-3 { animation: spaPanelEnter 0.32s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .spa-stagger-4 { animation: spaPanelEnter 0.32s 0.19s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .spa-dropdown-enter {
       animation: spaDropdownEnter 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
@@ -85,7 +97,19 @@
       animation: spaMsgEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .spa-ring-pulse {
-      animation: spaRingPulse 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+      animation: spaRingPulse 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    .spa-orbit-spin {
+      animation: spaOrbitSpin 16s linear infinite;
+    }
+    .spa-eq-bar {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: spaWaveEq 1.25s ease-in-out infinite;
+    }
+    .spa-studio-dots {
+      background-color: #f8fafc;
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='1.5' cy='1.5' r='1' fill='%23cbd5e1' fill-opacity='0.65'/%3E%3C/svg%3E");
     }
   </style>
 </head>
@@ -1097,21 +1121,42 @@
   <section id="view-interview" class="view-animate hidden flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-8 space-y-6">
     
     <!-- Bước 1: Setup Vị Trí -->
-    <div id="intSetupBox" class="max-w-4xl mx-auto bg-white p-7 sm:p-9 rounded-2xl border border-slate-200/85 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_10px_28px_-14px_rgba(15,23,42,0.08)] space-y-6 spa-panel-enter">
-      <div class="flex items-center justify-between gap-4 border-b border-slate-100 pb-5">
+    <div id="intSetupBox" class="max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_14px_34px_-16px_rgba(15,23,42,0.1)] overflow-visible spa-panel-enter">
+      <!-- Header Studio Bar (Solid Slate Dot Grid + Animated SVG Voice Equalizer) -->
+      <div class="spa-studio-dots rounded-t-2xl border-b border-slate-200/80 px-6 sm:px-8 py-5 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
-          <div class="relative w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-blue-600 shrink-0">
-            <span class="absolute inset-0 rounded-xl border border-blue-500/40 pointer-events-none spa-ring-pulse"></span>
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.85" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+          <div class="relative w-12 h-12 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center text-blue-600 shrink-0">
+            <span class="absolute -inset-1 rounded-xl border border-blue-500/35 pointer-events-none spa-ring-pulse"></span>
+            <svg class="absolute inset-0 w-full h-full text-blue-300 pointer-events-none spa-orbit-spin" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" />
+            </svg>
+            <svg class="w-5 h-5 relative z-10" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
           </div>
           <h2 class="font-heading font-bold text-xl sm:text-2xl text-slate-900 tracking-tight">
             Luyện phỏng vấn
           </h2>
         </div>
+
+        <!-- Animated SVG Acoustic Wave Pill -->
+        <div class="hidden sm:flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200/90 shadow-2xs" aria-hidden="true">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 spa-ring-pulse"></span>
+          <svg class="w-16 h-5 text-blue-600" viewBox="0 0 64 20" fill="currentColor">
+            <rect class="spa-eq-bar" x="2"  y="4" width="3" height="12" rx="1.5" style="animation-delay: 0.00s;" />
+            <rect class="spa-eq-bar" x="9"  y="2" width="3" height="16" rx="1.5" style="animation-delay: 0.14s;" />
+            <rect class="spa-eq-bar" x="16" y="5" width="3" height="10" rx="1.5" style="animation-delay: 0.28s;" />
+            <rect class="spa-eq-bar" x="23" y="1" width="3" height="18" rx="1.5" style="animation-delay: 0.42s;" />
+            <rect class="spa-eq-bar" x="30" y="3" width="3" height="14" rx="1.5" style="animation-delay: 0.18s;" />
+            <rect class="spa-eq-bar" x="37" y="1" width="3" height="18" rx="1.5" style="animation-delay: 0.34s;" />
+            <rect class="spa-eq-bar" x="44" y="4" width="3" height="12" rx="1.5" style="animation-delay: 0.50s;" />
+            <rect class="spa-eq-bar" x="51" y="2" width="3" height="16" rx="1.5" style="animation-delay: 0.10s;" />
+            <rect class="spa-eq-bar" x="58" y="6" width="3" height="8"  rx="1.5" style="animation-delay: 0.24s;" />
+          </svg>
+        </div>
       </div>
 
+      <div class="p-6 sm:p-8 space-y-5">
       <!-- Hàng 1: Ngành nghề + Vị trí ứng tuyển -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 spa-stagger-1">
         <div class="md:col-span-5">
           <label for="intIndustrySelect" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Ngành nghề</label>
           <select id="intIndustrySelect" onchange="onSpaIndustrySelectChange(this.value)" class="input-upwork w-full font-semibold text-slate-800 border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15 transition-all duration-150 cursor-pointer">
@@ -1159,7 +1204,7 @@
       </div>
 
       <!-- Hàng 2: Cấp độ + Giọng đọc -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 spa-stagger-2">
         <div>
           <label for="intDifficultySelect" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Cấp độ</label>
           <select id="intDifficultySelect" class="input-upwork w-full font-semibold text-slate-800 border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15 transition-all duration-150 cursor-pointer">
@@ -1182,7 +1227,7 @@
 
       <div id="intSetupErrorBox" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium"></div>
 
-      <div>
+      <div class="spa-stagger-3">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
           <label for="intJdInput" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider">Mô tả công việc (JD)</label>
           <span id="spaProfileSyncBadge" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full"></span>
@@ -1190,12 +1235,13 @@
         <textarea id="intJdInput" rows="3" class="input-upwork w-full text-slate-800 border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15 transition-all duration-150" placeholder="Dán mô tả công việc (JD) nếu có..."></textarea>
       </div>
 
-      <div class="pt-1 flex flex-wrap items-center justify-end gap-3">
+      <div class="pt-1 flex flex-wrap items-center justify-end gap-3 spa-stagger-4">
         <button onclick="startSpaVoiceInterview()" id="btnStartSpaVoice" class="group inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 text-xs sm:text-sm font-semibold tracking-wide shadow-xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.985] transition-all duration-200 cursor-pointer">
           <svg class="w-4 h-4 transition-transform duration-200 group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
           <span>Bắt đầu phỏng vấn</span>
           <svg class="w-3.5 h-3.5 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
         </button>
+      </div>
       </div>
     </div>
 
