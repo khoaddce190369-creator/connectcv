@@ -3,6 +3,7 @@
 const Joi = require('joi');
 const bank = require('./interviewQuestionBank');
 const policy = require('./interviewTurnPolicy');
+const knowledgeDb = require('./interviewKnowledgeDb');
 
 const ALLOWED_LEVEL_INPUTS = ['intern', 'fresher', 'junior', 'middle', 'senior', 'lead'];
 
@@ -10,25 +11,31 @@ const historyItem = Joi.object({
   role: Joi.string().valid('interviewer', 'candidate', 'assistant', 'user').required(),
   message: Joi.string().allow('').max(4000),
   content: Joi.string().allow('').max(4000),
-  questionId: Joi.string().allow(null, '').max(120)
+  questionId: Joi.string().allow(null, '').max(120),
+  isFollowUp: Joi.boolean().optional(),
+  isConversational: Joi.boolean().optional(),
+  probeQuestion: Joi.string().allow(null, '').max(600).optional()
 }).or('message', 'content');
 
 const schema = Joi.object({
-  action: Joi.string().valid('start', 'reply', 'skip', 'hint'),
+  action: Joi.string().valid('start', 'reply', 'skip', 'hint', 'ask_hr'),
   jobTitle: Joi.string().allow('').max(150).default(''),
   industry: Joi.string().allow('').max(70),
   level: Joi.string().allow('').max(60),
   message: Joi.string().allow('').max(3000),
   userMessage: Joi.string().allow('').max(3000),
   jdText: Joi.string().allow('').max(5000).default(''),
-  candidateProfile: Joi.alternatives().try(Joi.string().allow('').max(3000), Joi.object()).optional(),
-  history: Joi.array().items(historyItem).max(100),
-  conversationHistory: Joi.array().items(historyItem).max(100),
+  candidateProfile: Joi.alternatives().try(Joi.string().allow('').max(8000), Joi.object()).optional(),
+  history: Joi.array().items(historyItem).max(120),
+  conversationHistory: Joi.array().items(historyItem).max(120),
   currentQuestionId: Joi.string().allow(null, '').max(120),
+  activeProbeQuestion: Joi.string().allow(null, '').max(600).default(''),
   askedQuestionIds: Joi.array().items(Joi.string().max(120)).max(1000).default([]),
+  tailoredQuestionIds: Joi.array().items(Joi.string().max(120)).max(20).default([]),
   skippedTopics: Joi.array().items(Joi.string().max(80)).max(1000).default([]),
-  followUpDepth: Joi.number().integer().min(0).max(2).default(0),
+  followUpDepth: Joi.number().integer().min(0).max(3).default(0),
   consecutiveSkips: Joi.number().integer().min(0).max(50).default(0),
+  maxQuestions: Joi.number().integer().min(3).max(30).optional(),
   allowFreeformQuestion: Joi.boolean().default(false)
 }).required();
 
@@ -46,16 +53,26 @@ function invalid(field, message, extra = {}) {
   };
 }
 
-function computeStageAndPhase({ isStart, isFollowUp, isHint, complete, askedCount, totalAvailableInBank }) {
+function computeStageAndPhase({ isStart, isFollowUp, isHint, complete, askedCount, totalTargetQuestions }) {
   if (complete) return { stage: 4, interviewPhase: 'completed' };
   if (isStart || askedCount <= 1) return { stage: 1, interviewPhase: 'opening' };
-  if (isHint) return { stage: askedCount <= 4 ? 2 : 3, interviewPhase: 'coaching_hint' };
-  if (isFollowUp) return { stage: askedCount <= 4 ? 2 : 3, interviewPhase: 'follow_up' };
-  const total = Math.max(8, totalAvailableInBank || 13);
+  if (isHint) return { stage: askedCount <= 3 ? 2 : 3, interviewPhase: 'coaching_hint' };
+  if (isFollowUp) return { stage: askedCount <= 3 ? 2 : 3, interviewPhase: 'follow_up' };
+  const total = Math.max(5, totalTargetQuestions || 13);
   const ratio = askedCount / total;
-  if (ratio <= 0.35 || askedCount <= 4) return { stage: 2, interviewPhase: 'technical' };
-  if (ratio < 0.85) return { stage: 3, interviewPhase: 'behavioral_scenario' };
+  if (ratio <= 0.45 || askedCount <= 3) return { stage: 2, interviewPhase: 'technical' };
+  if (ratio < 0.88) return { stage: 3, interviewPhase: 'behavioral_scenario' };
   return { stage: 4, interviewPhase: 'closing' };
+}
+
+function pickPendingTailoredQuestion(tailoredIds, excludedSet) {
+  if (!Array.isArray(tailoredIds) || !tailoredIds.length) return null;
+  for (const tid of tailoredIds) {
+    if (!tid || excludedSet.has(tid)) continue;
+    const found = knowledgeDb.getAnyQuestionById(tid);
+    if (found) return found;
+  }
+  return null;
 }
 
 function prepareLiveInput(body) {
@@ -63,16 +80,15 @@ function prepareLiveInput(body) {
     return { error: invalid('body', 'Dữ liệu yêu cầu phỏng vấn không hợp lệ.') };
   }
 
-  // Specific length checks BEFORE generic Joi error so >3000 char messages report accurate field error (M7)
   for (const msgKey of ['message', 'userMessage']) {
     if (typeof body[msgKey] === 'string' && body[msgKey].length > 3000) {
       return { error: invalid('message', `Câu trả lời quá dài (${body[msgKey].length}/3.000 ký tự). Vui lòng tóm gọn dưới 3.000 ký tự.`) };
     }
   }
-  if (body.action !== undefined && !['start', 'reply', 'skip', 'hint'].includes(String(body.action))) {
+  if (body.action !== undefined && !['start', 'reply', 'skip', 'hint', 'ask_hr'].includes(String(body.action))) {
     return {
-      error: invalid('action', 'Hành động (action) không hợp lệ. Chỉ hỗ trợ: start, reply, skip, hint.', {
-        allowedActions: ['start', 'reply', 'skip', 'hint']
+      error: invalid('action', 'Hành động (action) không hợp lệ. Chỉ hỗ trợ: start, reply, skip, hint, ask_hr.', {
+        allowedActions: ['start', 'reply', 'skip', 'hint', 'ask_hr']
       })
     };
   }
@@ -136,14 +152,52 @@ function prepareLiveInput(body) {
   }
 
   const totalBankQuestions = bank.pairRows(value.industry, value.level).length;
+  const effectiveMaxQuestions = (typeof value.maxQuestions === 'number' && value.maxQuestions > 0)
+    ? Math.min(value.maxQuestions, totalBankQuestions + (value.tailoredQuestionIds?.length || 0))
+    : totalBankQuestions + (value.tailoredQuestionIds?.length || 0);
+
   const preAskedIds = new Set(value.action === 'start' ? [] : value.askedQuestionIds);
   for (const h of value.action === 'start' ? [] : history) {
     if (h.questionId) preAskedIds.add(h.questionId);
   }
   const last = [...history].reverse().find(h => ['interviewer', 'assistant'].includes(h.role));
   const lastInterviewerText = String(last?.message || last?.content || '');
+
+  // Closing Q&A ("ask_hr") or candidate asking a question right after sessionComplete!
+  const isPostCompleteCandidateQuestion = value.action === 'ask_hr' || (
+    value.action === 'reply' &&
+    !value.currentQuestionId &&
+    history.length >= 2 &&
+    /\?|bao nhiêu|như thế nào|ra sao|lộ trình|văn hóa|đãi ngộ|lương|team|kỳ vọng/i.test(answer) &&
+    /(?:câu hỏi cuối cùng|phiên phỏng vấn hiện tại đã hoàn thành)/i.test(lastInterviewerText)
+  );
+
+  if (isPostCompleteCandidateQuestion && answer) {
+    value.message = answer;
+    value.history = history;
+    return {
+      value,
+      plan: {
+        current: null,
+        next: null,
+        intent: { type: 'ask_hr', reason: 'closing_candidate_qa' },
+        closingQa: true,
+        alreadyCompleted: false,
+        allowFollowUp: false,
+        consecutiveSkips: value.consecutiveSkips || 0,
+        difficultyAdjusted: false,
+        totalBankQuestions: effectiveMaxQuestions,
+        question: '',
+        askedQuestionIds: [...preAskedIds],
+        tailoredQuestionIds: value.tailoredQuestionIds || [],
+        skippedTopics: [...(value.skippedTopics || [])],
+        local: false
+      }
+    };
+  }
+
   const sessionAlreadyEnded = value.action !== 'start' && !value.currentQuestionId && (
-    (totalBankQuestions > 0 && preAskedIds.size >= totalBankQuestions) ||
+    (effectiveMaxQuestions > 0 && preAskedIds.size >= effectiveMaxQuestions) ||
     (history.length >= 2 && /(?:câu hỏi cuối cùng của phiên|câu hỏi cuối cùng trong phiên|phiên phỏng vấn hiện tại đã hoàn thành)/i.test(lastInterviewerText))
   );
 
@@ -160,9 +214,10 @@ function prepareLiveInput(body) {
         allowFollowUp: false,
         consecutiveSkips: value.consecutiveSkips || 0,
         difficultyAdjusted: false,
-        totalBankQuestions,
+        totalBankQuestions: effectiveMaxQuestions,
         question: '',
         askedQuestionIds: [...preAskedIds],
+        tailoredQuestionIds: value.tailoredQuestionIds || [],
         skippedTopics: [...(value.skippedTopics || [])],
         local: true
       }
@@ -183,7 +238,7 @@ function prepareLiveInput(body) {
   }
 
   const current = value.currentQuestionId ? bank.getQuestion(value.currentQuestionId) : null;
-  if (value.currentQuestionId && (!current || current.industry !== value.industry)) {
+  if (value.currentQuestionId && (!current || (current.industry !== value.industry && !(Array.isArray(current.applicableIndustries) && (current.applicableIndustries.includes(value.industry) || current.applicableIndustries.includes('all')))))) {
     return { error: invalid('currentQuestionId', 'Câu hỏi không thuộc ngành của phiên hiện tại. Hãy bắt đầu lại phiên.') };
   }
   if (value.action !== 'start' && !current && !last) {
@@ -210,8 +265,13 @@ function prepareLiveInput(body) {
 
   if (intent.type === 'hint') {
     next = current;
-  } else if (value.action === 'start' || ids.size < totalBankQuestions) {
-    if (nextConsecutiveSkips >= 2) {
+  } else if (value.action === 'start' || ids.size < effectiveMaxQuestions) {
+    // Prioritize grounded tailored Project/JD questions right in Stage 2 (after opening-self-intro) when not stepping down after consecutive skips!
+    if (value.action !== 'start' && nextConsecutiveSkips < 2 && ids.size >= 1) {
+      next = pickPendingTailoredQuestion(value.tailoredQuestionIds, ids);
+    }
+
+    if (!next && nextConsecutiveSkips >= 2) {
       const baseIdx = Math.max(0, LEVEL_LADDER.indexOf(value.level));
       const stepOffset = nextConsecutiveSkips >= 3 ? 2 : 1;
       const targetIdx = Math.max(0, baseIdx - stepOffset);
@@ -229,6 +289,7 @@ function prepareLiveInput(body) {
       }
       difficultyAdjusted = Boolean(next && (next.level !== value.level || nextConsecutiveSkips >= 2));
     }
+
     if (!next) {
       next = bank.selectQuestion({
         industry: value.industry,
@@ -242,16 +303,25 @@ function prepareLiveInput(body) {
     }
   }
 
+  // Multi-turn Laddering Probing enabled up to depth < 3!
   const allowFollowUp = Boolean(
     value.action === 'reply' &&
     intent.type === 'answer' &&
     current &&
-    value.followUpDepth === 0 &&
-    answer.length >= 20
+    (value.followUpDepth || 0) < 3 &&
+    answer.length >= 14
   );
+
+  // Extract active probe question from last interviewer turn if followUpDepth > 0
+  let resolvedActiveProbe = value.activeProbeQuestion || '';
+  if (!resolvedActiveProbe && (value.followUpDepth || 0) > 0 && lastInterviewerText) {
+    const m = lastInterviewerText.match(/([^.!?]*\?)\s*$/);
+    if (m?.[1]) resolvedActiveProbe = m[1].trim();
+  }
 
   value.message = answer;
   value.history = history;
+  value.activeProbeQuestion = resolvedActiveProbe;
   return {
     value,
     plan: {
@@ -259,46 +329,83 @@ function prepareLiveInput(body) {
       next,
       intent,
       alreadyCompleted: false,
+      closingQa: false,
       allowFollowUp,
       consecutiveSkips: nextConsecutiveSkips,
       difficultyAdjusted,
-      totalBankQuestions,
+      totalBankQuestions: effectiveMaxQuestions,
       question: current?.question || (last?.message || last?.content || '').slice(0, 1500),
       askedQuestionIds: [...ids],
+      tailoredQuestionIds: value.tailoredQuestionIds || [],
       skippedTopics: [...skippedTopics],
-      local: value.action === 'start' || intent.type !== 'answer'
+      local: (value.action === 'start' && !value.jdText && !value.candidateProfile) || (value.action !== 'start' && intent.type !== 'answer' && !isPostCompleteCandidateQuestion)
     }
   };
 }
 
 function questionView(q) {
-  return q ? { id: q.id, question: q.question, topic: q.topic, industry: q.industry, level: q.level, answerType: q.answerType } : null;
+  return q ? {
+    id: q.id,
+    question: q.question,
+    topic: q.topic,
+    industry: q.industry,
+    level: q.level,
+    answerType: q.answerType,
+    sourceId: q.sourceId || 'connectcv-seed',
+    targetProjectTitle: q.targetProjectTitle || undefined
+  } : null;
 }
 
 function decorateTurn(data, input, plan) {
   const isStart = input.action === 'start';
   const isHint = plan.intent?.type === 'hint' || data?.decision === 'hint';
   const levelNote = input.requestedLevel === 'intern' ? 'Cấp độ Intern sử dụng bộ câu hỏi nền tảng Fresher.' : undefined;
+  const tailoredIds = plan.tailoredQuestionIds || input.tailoredQuestionIds || [];
 
-  if ((data && data.isFollowUp && plan.current) || (isHint && plan.current)) {
+  if (plan.closingQa) {
+    return {
+      ...data,
+      stage: 4,
+      interviewPhase: 'completed',
+      currentQuestion: null,
+      askedQuestionIds: plan.askedQuestionIds,
+      tailoredQuestionIds: tailoredIds,
+      skippedTopics: plan.skippedTopics,
+      followUpDepth: 0,
+      consecutiveSkips: plan.consecutiveSkips || 0,
+      sessionComplete: true,
+      industry: input.industry,
+      level: input.level,
+      requestedLevel: input.requestedLevel || input.level,
+      ...(levelNote ? { levelNote } : {}),
+      totalQuestionsInBank: plan.totalBankQuestions,
+      bankStatus: 'multi_source_grounded',
+      assessmentNotice: 'Phỏng vấn nghiêm khắc theo chuẩn BARS (Google re:Work & Tech Interview Handbook) · Có hỏi xoáy kiểm chứng đa lượt.'
+    };
+  }
+
+  const isConversational = data?.decision === 'conversational';
+  if ((data && data.isFollowUp && plan.current) || ((isHint || isConversational) && plan.current)) {
     const cur = questionView(plan.current);
     const askedList = [...new Set([...plan.askedQuestionIds, cur.id])].slice(-1000);
     const stageInfo = computeStageAndPhase({
       isStart: false,
-      isFollowUp: !isHint,
-      isHint,
+      isFollowUp: !isHint && !isConversational,
+      isHint: isHint || isConversational,
       complete: false,
       askedCount: askedList.length,
-      totalAvailableInBank: plan.totalBankQuestions
+      totalTargetQuestions: plan.totalBankQuestions
     });
     return {
       ...data,
       stage: stageInfo.stage,
       interviewPhase: data?.interviewPhase || stageInfo.interviewPhase,
       currentQuestion: cur,
+      activeProbeQuestion: (!isHint && !isConversational) ? (data?.followUpQuestion || '') : (input.activeProbeQuestion || ''),
       askedQuestionIds: askedList,
+      tailoredQuestionIds: tailoredIds,
       skippedTopics: plan.skippedTopics,
-      followUpDepth: isHint ? (input.followUpDepth || 0) : Math.min(2, (input.followUpDepth || 0) + 1),
+      followUpDepth: (isHint || isConversational) ? (input.followUpDepth || 0) : Math.min(3, (input.followUpDepth || 0) + 1),
       consecutiveSkips: plan.consecutiveSkips || 0,
       sessionComplete: false,
       industry: input.industry,
@@ -306,8 +413,8 @@ function decorateTurn(data, input, plan) {
       requestedLevel: input.requestedLevel || input.level,
       ...(levelNote ? { levelNote } : {}),
       totalQuestionsInBank: plan.totalBankQuestions,
-      bankStatus: 'editorial_draft',
-      assessmentNotice: 'Bộ câu hỏi biên tập luyện tập · Nhận xét và điểm số là ước lượng tham khảo giúp cải thiện cách trả lời.'
+      bankStatus: 'multi_source_grounded',
+      assessmentNotice: 'Phỏng vấn nghiêm khắc theo chuẩn BARS (Google re:Work & Tech Interview Handbook) · Có hỏi xoáy kiểm chứng đa lượt.'
     };
   }
 
@@ -320,14 +427,17 @@ function decorateTurn(data, input, plan) {
     isHint: false,
     complete,
     askedCount: askedList.length,
-    totalAvailableInBank: plan.totalBankQuestions
+    totalTargetQuestions: plan.totalBankQuestions
   });
   return {
     ...data,
     stage: stageInfo.stage,
     interviewPhase: complete ? 'completed' : stageInfo.interviewPhase,
     currentQuestion: next,
+    activeProbeQuestion: '',
     askedQuestionIds: askedList,
+    tailoredQuestionIds: tailoredIds,
+    selectedProjects: plan.selectedProjects || undefined,
     skippedTopics: plan.skippedTopics,
     followUpDepth: 0,
     consecutiveSkips: plan.consecutiveSkips || 0,
@@ -339,8 +449,8 @@ function decorateTurn(data, input, plan) {
     requestedLevel: input.requestedLevel || input.level,
     ...(levelNote ? { levelNote } : {}),
     totalQuestionsInBank: plan.totalBankQuestions,
-    bankStatus: 'editorial_draft',
-    assessmentNotice: 'Bộ câu hỏi biên tập luyện tập · Nhận xét và điểm số là ước lượng tham khảo giúp cải thiện cách trả lời.'
+    bankStatus: 'multi_source_grounded',
+    assessmentNotice: 'Phỏng vấn nghiêm khắc theo chuẩn BARS (Google re:Work & Tech Interview Handbook) · Có hỏi xoáy kiểm chứng đa lượt.'
   };
 }
 

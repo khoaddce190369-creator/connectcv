@@ -337,7 +337,7 @@ function listQuestions({ industry, level, topic, search, offset = 0, limit = 20,
 
 function getQuestion(id, scope) {
   if (typeof id !== 'string' || id.length > 90) return null;
-  const row = byId.get(id);
+  const row = byId.get(id) || require('./interviewKnowledgeDb').getAnyQuestionById(id);
   if (!row) return null;
   if (scope && (normalizeIndustry(scope.industry) !== row.industry || normalizeLevel(scope.level) !== row.level)) return null;
   return copy(row);

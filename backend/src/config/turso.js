@@ -259,6 +259,65 @@ const TABLES = {
       extra_json TEXT
     )`,
     indexes: []
+  },
+  interviewKnowledge: {
+    table: 'interview_knowledge',
+    columns: [
+      ['id', 'id', 'text'],
+      ['kind', 'kind', 'text'],
+      ['source_id', 'sourceId', 'text'],
+      ['industry', 'industry', 'text'],
+      ['level', 'level', 'text'],
+      ['topic', 'topic', 'text'],
+      ['answer_type', 'answerType', 'text'],
+      ['question', 'question', 'text'],
+      ['tags_json', 'tags', 'json'],
+      ['key_points_json', 'keyPoints', 'json'],
+      ['red_flags_json', 'redFlags', 'json'],
+      ['probing_ladder_json', 'probingLadder', 'json'],
+      ['created_at', 'createdAt', 'text']
+    ],
+    ddl: `CREATE TABLE IF NOT EXISTS interview_knowledge (
+      id TEXT PRIMARY KEY,
+      kind TEXT,
+      source_id TEXT,
+      industry TEXT,
+      level TEXT,
+      topic TEXT,
+      answer_type TEXT,
+      question TEXT,
+      tags_json TEXT,
+      key_points_json TEXT,
+      red_flags_json TEXT,
+      probing_ladder_json TEXT,
+      created_at TEXT,
+      extra_json TEXT
+    )`,
+    indexes: [
+      'CREATE INDEX IF NOT EXISTS idx_interview_knowledge_ind_lvl ON interview_knowledge(industry, level)',
+      'CREATE INDEX IF NOT EXISTS idx_interview_knowledge_source ON interview_knowledge(source_id)'
+    ]
+  },
+  interviewAdaptedCache: {
+    table: 'interview_adapted_cache',
+    columns: [
+      ['id', 'id', 'text'],
+      ['industry', 'industry', 'text'],
+      ['level', 'level', 'text'],
+      ['questions_json', 'questions', 'json'],
+      ['selected_projects_json', 'selectedProjects', 'json'],
+      ['created_at', 'createdAt', 'text']
+    ],
+    ddl: `CREATE TABLE IF NOT EXISTS interview_adapted_cache (
+      id TEXT PRIMARY KEY,
+      industry TEXT,
+      level TEXT,
+      questions_json TEXT,
+      selected_projects_json TEXT,
+      created_at TEXT,
+      extra_json TEXT
+    )`,
+    indexes: []
   }
 };
 

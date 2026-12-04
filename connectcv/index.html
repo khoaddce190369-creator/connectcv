@@ -1084,30 +1084,12 @@
         </div>
       </div>
 
-      <!-- Chọn nhanh vị trí -->
-      <div class="space-y-2.5">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Gợi ý:</span>
-          <button type="button" onclick="selectSpaRoleChip('UI/UX Designer','creative-design')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-slate-200 text-xs font-medium text-slate-600 transition-all hover:-translate-y-0.5 active:scale-95">UI/UX Designer</button>
-          <button type="button" onclick="selectSpaRoleChip('Frontend Developer','software-engineering')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-slate-200 text-xs font-medium text-slate-600 transition-all hover:-translate-y-0.5 active:scale-95">Frontend Developer</button>
-          <button type="button" onclick="selectSpaRoleChip('Backend Developer','software-engineering')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-slate-200 text-xs font-medium text-slate-600 transition-all hover:-translate-y-0.5 active:scale-95">Backend Developer</button>
-          <button type="button" onclick="selectSpaRoleChip('Product Manager','product-project')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-slate-200 text-xs font-medium text-slate-600 transition-all hover:-translate-y-0.5 active:scale-95">Product Manager</button>
-          <button type="button" onclick="selectSpaRoleChip('Data Analyst','data-analytics')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-slate-200 text-xs font-medium text-slate-600 transition-all hover:-translate-y-0.5 active:scale-95">Data Analyst</button>
-          <button type="button" onclick="selectSpaRoleChip('Sales B2B','sales')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-slate-200 text-xs font-medium text-slate-600 transition-all hover:-translate-y-0.5 active:scale-95">Sales B2B</button>
-          <button type="button" onclick="selectSpaRoleChip('Marketing','marketing')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-slate-200 text-xs font-medium text-slate-600 transition-all hover:-translate-y-0.5 active:scale-95">Marketing</button>
-          <button type="button" onclick="selectSpaRoleChip('Điều dưỡng','healthcare-medical')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-slate-200 text-xs font-medium text-slate-600 transition-all hover:-translate-y-0.5 active:scale-95">Điều dưỡng</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Vị trí ứng tuyển</label>
-          <input id="intJobTitleInput" type="text" value="UI/UX Designer" oninput="document.getElementById('intIndustrySelect').value=''" placeholder="VD: Product Manager, Kế toán..." class="input-upwork w-full font-semibold transition-all focus:ring-2 focus:ring-blue-500/20" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ngành nghề</label>
-          <select id="intIndustrySelect" class="input-upwork w-full font-semibold cursor-pointer">
-            <option value="" selected>Tự động theo vị trí / JD</option>
+      <!-- Hàng 1: Ngành nghề + Tìm kiếm Vị trí thông minh theo ngách ngành -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-5">
+          <label for="intIndustrySelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ngành nghề</label>
+          <select id="intIndustrySelect" onchange="onSpaIndustrySelectChange(this.value)" class="input-upwork w-full font-semibold cursor-pointer">
+            <option value="" selected>Tự động theo vị trí / JD (18 ngành)</option>
             <option value="software-engineering">CNTT &amp; Phần mềm</option>
             <option value="data-analytics">Phân tích Dữ liệu (Data/BI)</option>
             <option value="product-project">Product, BA &amp; Quản lý Dự án</option>
@@ -1128,8 +1110,39 @@
             <option value="general-professional">Đa ngành / Năng lực chung theo JD</option>
           </select>
         </div>
+
+        <div id="spaRoleComboboxWrap" class="md:col-span-7">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="intJobTitleInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Tìm vị trí ứng tuyển</label>
+            <span id="spaRoleSearchHintBadge" class="text-[11px] font-medium text-slate-400">Gõ để lọc cắt bớt dần · hỗ trợ không dấu</span>
+          </div>
+          <div class="relative flex items-center">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+            <input id="intJobTitleInput" type="search" value="UI/UX Designer" autocomplete="off"
+              oninput="handleSpaRoleSearchInput(this.value)"
+              onkeydown="handleSpaRoleSearchKeydown(event)"
+              placeholder="Nhập tên vị trí hoặc ngách chuyên môn (VD: SOC Analyst, Kế toán thuế, Điều dưỡng...)"
+              class="input-upwork w-full pl-9 pr-9 font-semibold transition-all focus:ring-2 focus:ring-blue-500/20" />
+            <button id="btnClearSpaJobTitle" type="button" onmousedown="event.preventDefault()" onclick="clearSpaRoleInput()" title="Xóa để tìm vị trí khác" class="w-6 h-6 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center text-sm font-bold transition-colors absolute right-2.5">&times;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gợi ý vị trí theo ngách của ngành đang chọn (tự động đổi & lọc thu hẹp khi gõ tìm kiếm) -->
+      <div id="spaRoleNicheBox" class="p-3.5 rounded-xl bg-slate-50/85 border border-slate-200/80 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="spaRoleNicheTitle" class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Đề xuất vị trí nổi bật (18 ngành) · Gõ vào ô trên để lọc khớp</span>
+          <span id="spaRoleNicheCount" class="text-[11px] font-medium text-slate-400">Bấm để chọn nhanh</span>
+        </div>
+        <div id="spaRoleNicheChips" class="flex flex-wrap items-center gap-1.5">
+          <!-- Rendered dynamically by renderSpaRoleNicheSuggestions() -->
+        </div>
+      </div>
+
+      <!-- Hàng 2: Cấp độ + Giọng đọc AI (1 chế độ Phỏng vấn Full duy nhất) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Cấp độ</label>
+          <label for="intDifficultySelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Cấp độ</label>
           <select id="intDifficultySelect" class="input-upwork w-full font-semibold cursor-pointer">
             <option value="intern">Intern (Thực tập — nền tảng Fresher)</option>
             <option value="fresher">Fresher (Mới vào nghề)</option>
@@ -1140,18 +1153,10 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Độ dài phiên</label>
-          <select id="intMaxQuestionsSelect" class="input-upwork w-full font-semibold cursor-pointer">
-            <option value="8" selected>Chuẩn thực chiến (8 câu + xoáy sâu)</option>
-            <option value="5">Luyện tập trung (5 câu + xoáy sâu)</option>
-            <option value="0">Toàn bộ ngân hàng câu hỏi</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Giọng đọc AI</label>
+          <label for="intVoiceSelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Giọng đọc AI</label>
           <select id="intVoiceSelect" class="input-upwork w-full font-semibold cursor-pointer">
-            <option value="vi-VN-HoaiMyNeural" selected>Nữ (Hoài My)</option>
-            <option value="vi-VN-NamMinhNeural">Nam (Nam Minh)</option>
+            <option value="vi-VN-HoaiMyNeural" selected>Nữ (Hoài My · AI Tự nhiên)</option>
+            <option value="vi-VN-NamMinhNeural">Nam (Nam Minh · AI Tự nhiên)</option>
           </select>
         </div>
       </div>
@@ -3394,6 +3399,7 @@
       loadCvTemplates();
       refreshSpaProfileSyncBadge();
       renderSpaPastHistoryList();
+      initSpaRoleSearchEngine();
 
       // 4. Khởi tạo Banner Showcase: Giới Thiệu Nhóm & Quảng Cáo
       initHeroPromoSlider();
@@ -5654,6 +5660,10 @@
 
       if (titleInput) titleInput.value = currentSelectedJob.title || '';
       if (indSelect) indSelect.value = '';
+      window.__spaUserTypedRole = false;
+      spaRoleFilterIndustry = '';
+      if (typeof syncSpaClearBtnState === 'function') syncSpaClearBtnState();
+      if (typeof renderSpaRoleNicheSuggestions === 'function') renderSpaRoleNicheSuggestions();
       if (jdInput) {
         const skillsText = Array.isArray(currentSelectedJob.skills) && currentSelectedJob.skills.length > 0
           ? `Kỹ năng yêu cầu: ${currentSelectedJob.skills.join(', ')}. `
@@ -6029,13 +6039,705 @@
       }
     }
 
+    // --- HỆ THỐNG TÌM KIẾM & GỢI Ý VỊ TRÍ ĐẦY ĐỦ 18 NGÀNH NGHỀ (LỌC THU HẸP THEO ĐỘ KHỚP) ---
+    const SPA_CAREER_DIRECTORY = [
+      {
+        industryId: 'software-engineering',
+        shortLabel: 'CNTT & Phần mềm',
+        label: 'Công nghệ Thông tin & Phần mềm',
+        roles: [
+          { title: 'Frontend Developer', kw: ['react', 'vue', 'angular', 'typescript', 'html', 'css', 'web', 'lap trinh vien frontend'] },
+          { title: 'Backend Developer', kw: ['nodejs', 'java', 'python', 'golang', 'sql', 'api', 'lap trinh vien backend'] },
+          { title: 'Fullstack Developer', kw: ['web', 'fullstack', 'node', 'react', 'next'] },
+          { title: 'Software Engineer', kw: ['lap trinh vien', 'ky su phan mem', 'developer', 'programmer'] },
+          { title: 'Mobile Developer (iOS / Android)', kw: ['swift', 'kotlin', 'flutter', 'react native', 'di dong'] },
+          { title: 'QA / Software Tester', kw: ['kiem thu phan mem', 'manual tester', 'qc', 'bug', 'test case'] },
+          { title: 'Automation Tester (QA Engineer)', kw: ['selenium', 'playwright', 'cypress', 'kiem thu tu dong'] },
+          { title: 'DevOps / SRE Engineer', kw: ['docker', 'kubernetes', 'ci/cd', 'cloud', 'van hanh he thong'] },
+          { title: 'Cloud Engineer (AWS / GCP / Azure)', kw: ['ha tang dam may', 'terraform', 'cloud'] },
+          { title: 'AI / Machine Learning Engineer', kw: ['ky su ai', 'tri tue nhan tao', 'deep learning', 'llm', 'ml'] },
+          { title: 'Data Engineer', kw: ['ky su du lieu', 'etl', 'pipeline', 'spark', 'warehouse'] },
+          { title: 'System Admin / Quản trị Hệ thống', kw: ['sysadmin', 'quan tri mang', 'server', 'linux'] },
+          { title: 'IT Support / Helpdesk', kw: ['ho tro ky thuat', 'it van phong', 'phan cung'] },
+          { title: 'Embedded / Firmware Engineer', kw: ['nhung', 'iot', 'vi dieu khien', 'c/c++'] },
+          { title: 'Solution Architect / Tech Lead', kw: ['kien truc su phan mem', 'truong nhom ky thuat'] }
+        ]
+      },
+      {
+        industryId: 'data-analytics',
+        shortLabel: 'Data & BI',
+        label: 'Phân tích & Khoa học Dữ liệu (Data/BI)',
+        roles: [
+          { title: 'Data Analyst', kw: ['chuyen vien phan tich du lieu', 'sql', 'power bi', 'tableau', 'excel'] },
+          { title: 'Data Scientist', kw: ['khoa hoc du lieu', 'python', 'machine learning', 'thong ke'] },
+          { title: 'BI Analyst / BI Developer', kw: ['business intelligence', 'dashboard', 'bao cao du lieu'] },
+          { title: 'Product Analyst', kw: ['phan tich san pham', 'funnel', 'cohort', 'retention'] },
+          { title: 'Growth Analyst', kw: ['phan tich tang truong', 'ab test', 'conversion'] },
+          { title: 'Analytics Engineer', kw: ['dbt', 'sql warehouse', 'data modeling'] },
+          { title: 'Chuyên viên Dữ liệu & Báo cáo (MIS)', kw: ['mis', 'quan tri du lieu', 'kpi'] }
+        ]
+      },
+      {
+        industryId: 'product-project',
+        shortLabel: 'Product & BA',
+        label: 'Quản trị Sản phẩm, BA & Quản lý Dự án',
+        roles: [
+          { title: 'Product Manager', kw: ['quan ly san pham', 'roadmap', 'phat trien san pham', 'pm'] },
+          { title: 'Product Owner (PO)', kw: ['backlog', 'user story', 'scrum', 'agile'] },
+          { title: 'Business Analyst (IT BA)', kw: ['phan tich nghiep vu', 'chuyen vien ba', 'tai lieu brd srs'] },
+          { title: 'Project Manager (Quản lý Dự án)', kw: ['quan tri du an', 'dieu phoi du an', 'pmo'] },
+          { title: 'Scrum Master / Agile Coach', kw: ['agile', 'scrum', 'sprint', 'dieu phoi nhom'] },
+          { title: 'Project Coordinator (Điều phối Dự án)', kw: ['tro ly du an', 'theo doi tien do'] },
+          { title: 'Program Manager', kw: ['quan ly chuong trinh', 'danh muc du an'] }
+        ]
+      },
+      {
+        industryId: 'cybersecurity',
+        shortLabel: 'An toàn TT',
+        label: 'An toàn thông tin & Cybersecurity',
+        roles: [
+          { title: 'Chuyên viên An toàn thông tin (Cybersecurity)', kw: ['infosec', 'bao mat', 'an ninh mang'] },
+          { title: 'SOC Analyst (Blue Team)', kw: ['siem', 'giam sat an ninh mang', 'incident response', 'wazuh', 'splunk'] },
+          { title: 'Pentester / Kiểm thử Xâm nhập (Red Team)', kw: ['penetration test', 'burp suite', 'owasp', 'lo hong bao mat'] },
+          { title: 'Security Engineer', kw: ['ky su bao mat', 'firewall', 'zero trust', 'iam'] },
+          { title: 'AppSec Engineer (Bảo mật Ứng dụng)', kw: ['sast', 'dast', 'application security', 'code audit'] },
+          { title: 'DevSecOps Engineer', kw: ['bao mat ci cd', 'container security'] },
+          { title: 'Cloud Security Engineer', kw: ['bao mat dam may', 'aws security'] },
+          { title: 'Chuyên viên GRC / Tuân thủ ISO 27001', kw: ['iso 27001', 'soc 2', 'quan tri rui ro an ninh mang'] }
+        ]
+      },
+      {
+        industryId: 'creative-design',
+        shortLabel: 'Thiết kế',
+        label: 'Thiết kế, UI/UX & Đa phương tiện',
+        roles: [
+          { title: 'UI/UX Designer', kw: ['ux/ui', 'figma', 'thiet ke giao dien', 'trai nghiem nguoi dung'] },
+          { title: 'Product Designer', kw: ['thiet ke san pham so', 'design system', 'prototype'] },
+          { title: 'UX Researcher', kw: ['nghien cuu nguoi dung', 'usability testing'] },
+          { title: 'Graphic Designer (Thiết kế Đồ họa)', kw: ['photoshop', 'illustrator', 'an pham', 'thiet ke do hoa'] },
+          { title: 'Brand Designer (Thiết kế Nhận diện Thương hiệu)', kw: ['logo', 'bao bi', 'packaging', 'branding'] },
+          { title: 'Video Editor / Dựng phim', kw: ['premiere', 'after effects', 'capcut', 'bien tap video'] },
+          { title: 'Motion Graphic Designer / Animator', kw: ['chuyen dong 2d 3d', 'hoat hinh'] },
+          { title: 'Thiết kế Nội thất (Interior Designer)', kw: ['kien truc noi that', '3dsmax', 'sketchup'] },
+          { title: '3D Artist / Modeling', kw: ['blender', 'maya', 'do hoa 3d'] }
+        ]
+      },
+      {
+        industryId: 'marketing',
+        shortLabel: 'Marketing',
+        label: 'Marketing, Nội dung & Truyền thông',
+        roles: [
+          { title: 'Digital Marketing', kw: ['tiep thi so', 'quang cao', 'ads', 'online marketing'] },
+          { title: 'Marketing Manager', kw: ['truong phong marketing', 'ke hoach marketing'] },
+          { title: 'Content Marketing / Content Creator', kw: ['sang tao noi dung', 'viet bai', 'tiktok', 'reels'] },
+          { title: 'Copywriter / Biên tập viên', kw: ['bien tap noi dung', 'pr article', 'cau tu'] },
+          { title: 'Performance Marketing (Facebook / Google Ads)', kw: ['chay ads', 'roas', 'ctr', 'conversion'] },
+          { title: 'SEO Specialist', kw: ['toi uu cong cu tim kiem', 'tu khoa', 'organic traffic'] },
+          { title: 'Social Media Executive', kw: ['quan tri fanpage', 'cong dong', 'social'] },
+          { title: 'Brand Manager', kw: ['quan tri thuong hieu', 'nhan hieu'] },
+          { title: 'PR / Quan hệ Công chúng', kw: ['bao chi', 'su kien', 'truyen thong'] },
+          { title: 'Trade Marketing', kw: ['diem ban', 'kich hoat kenh ban', 'posm'] }
+        ]
+      },
+      {
+        industryId: 'sales',
+        shortLabel: 'Kinh doanh',
+        label: 'Kinh doanh, Bán hàng & Phát triển thị trường',
+        roles: [
+          { title: 'Sales B2B', kw: ['kinh doanh doanh nghiep', 'khach hang b2b', 'chot hop dong'] },
+          { title: 'Nhân viên Kinh doanh (Sales Executive)', kw: ['ban hang', 'chuyen vien kinh doanh', 'sales b2c'] },
+          { title: 'Business Development (Phát triển Kinh doanh)', kw: ['bd', 'mo rong thi truong', 'doi tac'] },
+          { title: 'Account Executive / Key Account Manager (KAM)', kw: ['cham soc khach hang lon', 'quan ly tai khoan'] },
+          { title: 'Telesales / Tư vấn qua Điện thoại', kw: ['goi dien chot don', 'tu van vien'] },
+          { title: 'Chuyên viên Tư vấn Tuyển sinh', kw: ['tuyen sinh', 'tu van khoa hoc'] },
+          { title: 'Giám sát Bán hàng (Sales Supervisor)', kw: ['quan ly kenh ban', 'doi ngu kinh doanh'] },
+          { title: 'Trình dược viên (Sales Y Dược)', kw: ['trinh duoc', 'nha thuoc', 'benh vien'] }
+        ]
+      },
+      {
+        industryId: 'finance-accounting',
+        shortLabel: 'Tài chính / KT',
+        label: 'Tài chính, Kế toán, Kiểm toán & Ngân hàng',
+        roles: [
+          { title: 'Kế toán tổng hợp', kw: ['bao cao tai chinh', 'hach toan', 'so sach ke toan'] },
+          { title: 'Kế toán thuế', kw: ['ke khai thue', 'gtgt', 'tncn', 'tndn', 'quyet toan thue'] },
+          { title: 'Kế toán công nợ / Kế toán nội bộ', kw: ['thu chi', 'doi chieu cong no', 'hoa don'] },
+          { title: 'Kế toán trưởng', kw: ['quan ly phong ke toan', 'kiem soat tai chinh'] },
+          { title: 'Kiểm toán viên (Auditor)', kw: ['kiem toan', 'soat xet bao cao tai chinh', 'big4'] },
+          { title: 'Chuyên viên Phân tích Tài chính (Financial Analyst)', kw: ['tai chinh doanh nghiep', 'dong tien', 'fp&a'] },
+          { title: 'Giao dịch viên Ngân hàng', kw: ['ngan hang', 'quay giao dich', 'so tiet kiem'] },
+          { title: 'Chuyên viên Quan hệ Khách hàng / Tín dụng Ngân hàng', kw: ['rm', 'cho vay', 'tham dinh tin dung'] },
+          { title: 'Chuyên viên Tư vấn & Thẩm định Bảo hiểm', kw: ['bao hiem', 'boi thuong', 'tu van tai chinh'] },
+          { title: 'Chuyên viên Đầu tư / Chứng khoán', kw: ['phan tich co phieu', 'moi gioi chung khoan'] },
+          { title: 'Nhân viên Thu ngân (Cashier)', kw: ['thu ngan', 'thanh toan', 'ket ca'] }
+        ]
+      },
+      {
+        industryId: 'human-resources',
+        shortLabel: 'Nhân sự / HC',
+        label: 'Hành chính, Nhân sự, Tuyển dụng & Văn phòng',
+        roles: [
+          { title: 'Chuyên viên Nhân sự (HR Generalist)', kw: ['nhan su', 'hr', 'hcns'] },
+          { title: 'Chuyên viên Tuyển dụng (Recruiter / Talent Acquisition)', kw: ['tuyen dung', 'headhunter', 'sang loc ho so'] },
+          { title: 'Hành chính Nhân sự (HCNS)', kw: ['hanh chinh van phong', 'noi quy', 'hop dong lao dong'] },
+          { title: 'Chuyên viên C&B (Lương thưởng & Phúc lợi)', kw: ['tinh luong', 'bhxh', 'thue tncn', 'cham cong'] },
+          { title: 'HRBP (HR Business Partner)', kw: ['doi tac nhan su', 'gan ket doi ngu'] },
+          { title: 'Nhân viên Hành chính Văn phòng / Văn thư', kw: ['van phong', 'admin', 'le tan cong ty'] },
+          { title: 'Trợ lý Giám đốc / Thư ký Điều hành', kw: ['tro ly', 'thu ky', 'executive assistant'] },
+          { title: 'Office Manager (Quản lý Văn phòng)', kw: ['quan tri van phong', 'co so vat chat'] }
+        ]
+      },
+      {
+        industryId: 'education',
+        shortLabel: 'Giáo dục',
+        label: 'Giáo dục, Đào tạo & Biên phiên dịch',
+        roles: [
+          { title: 'Giáo viên Tiếng Anh / IELTS', kw: ['giang day tieng anh', 'tesol', 'ielts', 'giao vien'] },
+          { title: 'Giảng viên Đại học / Cao đẳng', kw: ['giang vien', 'nghien cuu khoa hoc', 'lecturer'] },
+          { title: 'Giáo viên Tin học / STEM / Lập trình', kw: ['day hoc stem', 'giao vien tin'] },
+          { title: 'Giáo viên Mầm non / Tiểu học / Phổ thông', kw: ['su pham', 'giao vien chu nhiem'] },
+          { title: 'Trợ giảng / Gia sư', kw: ['teaching assistant', 'kem cap hoc vien'] },
+          { title: 'Chuyên viên Đào tạo Nội bộ (L&D)', kw: ['training', 'learning and development', 'dao tao nhan vien'] },
+          { title: 'Chuyên viên Giáo vụ / Quản lý Đào tạo', kw: ['sap xep lich hoc', 'cham soc hoc vien'] },
+          { title: 'Biên dịch viên / Phiên dịch viên', kw: ['dich thuat', 'thong dich', 'translator', 'interpreter'] }
+        ]
+      },
+      {
+        industryId: 'hospitality',
+        shortLabel: 'Nhà hàng / KS',
+        label: 'Khách sạn, Nhà hàng, F&B & Du lịch',
+        roles: [
+          { title: 'Quản lý Nhà hàng / F&B Manager', kw: ['quan ly f&b', 'nha hang', 'van hanh ca'] },
+          { title: 'Lễ tân Khách sạn (Receptionist)', kw: ['front office', 'check in', 'khach san'] },
+          { title: 'Đầu bếp / Bếp trưởng (Chef)', kw: ['nau an', 'bep truong', 'an toan ve sinh thuc pham'] },
+          { title: 'Phụ bếp / Nhân viên Phục vụ Bàn', kw: ['order', 'phuc vu', 'nha hang'] },
+          { title: 'Barista / Pha chế Cà phê & Trà sữa', kw: ['pha che', 'ca phe', 'do uong'] },
+          { title: 'Bartender', kw: ['pha che cocktail', 'quay bar'] },
+          { title: 'Nhân viên Buồng phòng (Housekeeping)', kw: ['buong phong', 'don phong khach san'] },
+          { title: 'Hướng dẫn viên Du lịch (Tour Guide)', kw: ['du lich', 'lu hanh', 'dan tour'] },
+          { title: 'Chuyên viên Điều hành Tour / Sale Tour', kw: ['dat ve', 'lich trinh du lich'] }
+        ]
+      },
+      {
+        industryId: 'retail-ecommerce',
+        shortLabel: 'TMĐT / Bán lẻ',
+        label: 'Thương mại Điện tử, Bán lẻ & Thu mua',
+        roles: [
+          { title: 'Chuyên viên Vận hành Sàn TMĐT', kw: ['shopee', 'lazada', 'tiktok shop', 'ecommerce', 'van hanh san'] },
+          { title: 'Cửa hàng trưởng / Quản lý Cửa hàng', kw: ['store manager', 'ban le', 'quan ly cua hang'] },
+          { title: 'Nhân viên Bán hàng Cửa hàng (Retail)', kw: ['ban le', 'tu van san pham', 'trung bay'] },
+          { title: 'Chuyên viên Thu mua (Purchasing / Procurement)', kw: ['mua hang', 'nha cung cap', 'bao gia', 'dam phan'] },
+          { title: 'Sourcing Specialist / Tìm nguồn Hàng', kw: ['tim nha cung cap', 'nguon hang'] },
+          { title: 'Merchandiser (Quản lý Đơn hàng / Ngành hàng)', kw: ['theo doi don hang', 'san xuat may mac'] },
+          { title: 'Category Manager (Quản lý Ngành hàng)', kw: ['gia ban', 'ton kho', 'bien loi nhuan'] }
+        ]
+      },
+      {
+        industryId: 'customer-service',
+        shortLabel: 'CSKH',
+        label: 'Tư vấn & Chăm sóc khách hàng',
+        roles: [
+          { title: 'Chuyên viên Chăm sóc Khách hàng (CSKH)', kw: ['giai dap thac mac', 'khieu nai', 'hau mai'] },
+          { title: 'Customer Success Manager (CSM)', kw: ['giu chan khach hang', 'onboarding', 'gia han b2b'] },
+          { title: 'Nhân viên Tổng đài (Call Center / Contact Center)', kw: ['hotline', 'tiep nhan cuoc goi'] },
+          { title: 'Chuyên viên Hỗ trợ Khách hàng Trực tuyến', kw: ['livechat', 'ticket', 'customer support'] },
+          { title: 'Chuyên viên Trải nghiệm Khách hàng (CX)', kw: ['nps', 'csat', 'customer experience'] }
+        ]
+      },
+      {
+        industryId: 'healthcare-medical',
+        shortLabel: 'Y tế / Dược',
+        label: 'Y tế, Điều dưỡng, Dược & Chăm sóc sức khỏe',
+        roles: [
+          { title: 'Điều dưỡng viên', kw: ['cham soc nguoi benh', 'y lenh', 'benh vien', 'y ta'] },
+          { title: 'Bác sĩ Đa khoa / Chuyên khoa', kw: ['kham chua benh', 'phac do dieu tri', 'lam sang'] },
+          { title: 'Dược sĩ Lâm sàng / Dược sĩ Nhà thuốc', kw: ['duoc si', 'tu van thuoc', 'ke don', 'pharmacy'] },
+          { title: 'Kỹ thuật viên Xét nghiệm Y học', kw: ['xet nghiem mau', 'sinh hoa', 'phong lab'] },
+          { title: 'Kỹ thuật viên Chẩn đoán Hình ảnh (X-quang / CT)', kw: ['chan doan hinh anh', 'sieu am', 'mri'] },
+          { title: 'Kỹ thuật viên Vật lý trị liệu / Phục hồi chức năng', kw: ['vat ly tri lieu', 'phuc hoi'] },
+          { title: 'Nha sĩ / Trợ thủ Nha khoa', kw: ['nha khoa', 'rang ham mat'] },
+          { title: 'Chuyên viên Kiểm soát Nhiễm khuẩn / Quản lý Chất lượng Bệnh viện', kw: ['kiem soat nhiem khuan', 'y te'] }
+        ]
+      },
+      {
+        industryId: 'engineering-manufacturing',
+        shortLabel: 'Kỹ thuật / SX',
+        label: 'Kỹ thuật, Cơ khí, Điện, Xây dựng & Sản xuất',
+        roles: [
+          { title: 'Kỹ sư Xây dựng Dân dụng / Công trình', kw: ['xay dung', 'ket cau', 'thi cong', 'civil engineer'] },
+          { title: 'Kỹ sư Giám sát Công trình', kw: ['giam sat thi cong', 'nghiem thu'] },
+          { title: 'Kiến trúc sư (Architect)', kw: ['thiet ke kien truc', 'autocad', 'revit'] },
+          { title: 'Kỹ sư Dự toán / QS (Quantity Surveyor)', kw: ['du toan', 'boc tach khoi luong', 'dau thau'] },
+          { title: 'Kỹ sư Cơ khí / Chế tạo máy', kw: ['co khi', 'solidworks', 'cnc', 'gia cong'] },
+          { title: 'Kỹ sư Điện / Điện Công nghiệp / MEP', kw: ['dien nuoc', 'tu dien', 'he thong mep'] },
+          { title: 'Kỹ sư Tự động hóa / PLC', kw: ['plc', 'scada', 'robot', 'day chuyen'] },
+          { title: 'Kỹ sư Bảo trì Thiết bị / Nhà máy', kw: ['bao tri may', 'sua chua thiet bi'] },
+          { title: 'Kỹ sư QA/QC Sản xuất', kw: ['kiem tra chat luong san pham', 'iso 9001', '5s'] },
+          { title: 'Quản lý Sản xuất / Chuyền trưởng', kw: ['nha may', 'chuyen san xuat', 'nang suat'] },
+          { title: 'Kỹ sư An toàn Lao động (HSE)', kw: ['an toan lao dong', 'hse', 'moi truong'] }
+        ]
+      },
+      {
+        industryId: 'logistics-supply-chain',
+        shortLabel: 'Logistics / XNK',
+        label: 'Logistics, Kho vận, Xuất nhập khẩu & Chuỗi cung ứng',
+        roles: [
+          { title: 'Chuyên viên Xuất nhập khẩu (XNK)', kw: ['incoterms', 'hop dong ngoai thuong', 'xuat nhap khau'] },
+          { title: 'Nhân viên Chứng từ XNK / Khai báo Hải quan', kw: ['to khai hai quan', 'bill of lading', 'packing list', 'co'] },
+          { title: 'Nhân viên Điều vận / Forwarder Logistics', kw: ['booking tau', 'cuoc van tai', 'giao nhan'] },
+          { title: 'Chuyên viên Chuỗi cung ứng (Supply Chain)', kw: ['hoach dinh ton kho', 'supply chain', 'van hanh'] },
+          { title: 'Quản lý Kho vận (Warehouse Manager)', kw: ['wms', 'nhap xuat ton', 'fifo fefo', 'kho bai'] },
+          { title: 'Thủ kho / Nhân viên Kiểm kê Kho', kw: ['kiem kho', 'xuat hang', 'sap xep kho'] },
+          { title: 'Sales Logistics', kw: ['chao cuoc van chuyen', 'khach hang xnk'] }
+        ]
+      },
+      {
+        industryId: 'legal-real-estate',
+        shortLabel: 'Luật & BĐS',
+        label: 'Pháp chế, Luật & Bất động sản',
+        roles: [
+          { title: 'Chuyên viên Pháp chế Doanh nghiệp', kw: ['soan thao hop dong', 'phap ly doanh nghiep', 'in house legal'] },
+          { title: 'Luật sư / Trợ lý Luật sư', kw: ['tu van phap luat', 'tranh tung', 'tranh chap'] },
+          { title: 'Chuyên viên Tuân thủ Pháp lý (Compliance)', kw: ['tuan thu', 'giay phep con', 'kiem soat rui ro phap ly'] },
+          { title: 'Chuyên viên Công chứng / Thư ký Pháp lý', kw: ['cong chung', 'ho so phap ly'] },
+          { title: 'Chuyên viên Môi giới / Kinh doanh Bất động sản', kw: ['bat dong san', 'bds', 'tu van can ho dat nen'] },
+          { title: 'Chuyên viên Thẩm định Giá Bất động sản', kw: ['dinh gia tai san', 'so do so hong'] },
+          { title: 'Chuyên viên Phát triển Dự án Bất động sản', kw: ['quy hoach', 'phap ly du an bds'] },
+          { title: 'Quản lý Tòa nhà / Ban Quản lý Chung cư', kw: ['van hanh toa nha', 'cu dan', 'property manager'] }
+        ]
+      },
+      {
+        industryId: 'general-professional',
+        shortLabel: 'Đa ngành',
+        label: 'Đa ngành / Năng lực chung theo JD',
+        roles: [
+          { title: 'Chuyên viên Vận hành (Operations Executive)', kw: ['van hanh quy trinh', 'toi uu hoat dong', 'ops'] },
+          { title: 'Management Trainee (Quản trị viên Tập sự)', kw: ['tap su quan ly', 'luan chuyen phong ban'] },
+          { title: 'Chuyên viên Kiểm soát Nội bộ / Rủi ro', kw: ['internal control', 'quy trinh noi bo'] },
+          { title: 'Chuyên viên Phân tích Chiến lược', kw: ['chien luoc kinh doanh', 'nghien cuu thi truong'] },
+          { title: 'Điều phối Dự án Cộng đồng / NGO', kw: ['phi chinh phu', 'du an xa hoi'] }
+        ]
+      }
+    ];
+
+    let spaFlatRoleItems = [];
+    let spaFilteredRoles = [];
+    let spaActiveRoleIndex = -1;
+    let spaRoleFilterIndustry = '';
+    let spaRoleCatalogHydrated = false;
+
+    function foldSpaSearchText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/gi, 'd')
+        .toLowerCase()
+        .replace(/[^a-z0-9+/.-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function rebuildSpaFlatRoleCatalog(serverIndustries) {
+      const mergedMap = new Map();
+      const registerRole = (title, industryId, industryLabel, industryShort, kwList, sourceRank = 1) => {
+        const cleanTitle = String(title || '').trim();
+        if (!cleanTitle || cleanTitle.length < 2) return;
+        const key = foldSpaSearchText(cleanTitle) + '|' + industryId;
+        const existing = mergedMap.get(key);
+        const kws = Array.isArray(kwList) ? kwList.filter(Boolean) : [];
+        if (existing) {
+          existing.keywords = [...new Set([...existing.keywords, ...kws])];
+          return;
+        }
+        mergedMap.set(key, {
+          title: cleanTitle,
+          industryId,
+          industryLabel,
+          industryShort: industryShort || industryLabel,
+          keywords: [...new Set(kws)],
+          sourceRank,
+          normTitle: foldSpaSearchText(cleanTitle),
+          normKeywords: foldSpaSearchText([...kws, industryLabel, industryShort].join(' '))
+        });
+      };
+
+      // 1. Nạp toàn bộ danh mục 18 ngành chuẩn hóa
+      SPA_CAREER_DIRECTORY.forEach(group => {
+        group.roles.forEach(r => {
+          registerRole(r.title, group.industryId, group.label, group.shortLabel, r.kw, 2);
+        });
+      });
+
+      // 2. Hợp nhất aliases từ API /api/interview/question-bank/catalog (nếu đã nạp)
+      if (Array.isArray(serverIndustries)) {
+        const dirById = new Map(SPA_CAREER_DIRECTORY.map(d => [d.industryId, d]));
+        serverIndustries.forEach(ind => {
+          const baseMeta = dirById.get(ind.id);
+          const indLabel = ind.label || baseMeta?.label || ind.id;
+          const indShort = baseMeta?.shortLabel || indLabel;
+          const aliases = Array.isArray(ind.aliases) ? ind.aliases : [];
+          aliases.forEach(al => {
+            const normAl = foldSpaSearchText(al);
+            if (!normAl || normAl.length < 2) return;
+            // Gắn alias vào vị trí khớp gần nhất nếu có, ngược lại thêm thành gợi ý độc lập viết hoa gọn
+            let attached = false;
+            for (const item of mergedMap.values()) {
+              if (item.industryId === ind.id && (item.normTitle.includes(normAl) || item.normKeywords.includes(normAl))) {
+                if (!item.keywords.includes(al)) {
+                  item.keywords.push(al);
+                  item.normKeywords = foldSpaSearchText([...item.keywords, indLabel, indShort].join(' '));
+                }
+                attached = true;
+              }
+            }
+            if (!attached && !['khác', 'other', 'general', 'it', 'hr', 'ba', 'pr', 'qa'].includes(normAl)) {
+              const pretty = al.replace(/(^|\s|\/)([a-z\u00C0-\u1EF9])/g, (_, sep, ch) => sep + ch.toUpperCase());
+              registerRole(pretty, ind.id, indLabel, indShort, [al], 1);
+            }
+          });
+        });
+      }
+
+      // 3. Hợp nhất tên vị trí thực tế từ danh sách việc làm đang hiển thị (allJobsList)
+      if (Array.isArray(allJobsList) && allJobsList.length > 0) {
+        allJobsList.slice(0, 60).forEach(job => {
+          if (!job?.title) return;
+          const cleanJob = String(job.title).replace(/^tuyển\s+/i, '').trim();
+          const normJ = foldSpaSearchText(cleanJob);
+          // Đoán ngành gần nhất từ directory
+          let guessedInd = 'general-professional';
+          let guessedLabel = 'Đa ngành / Theo JD';
+          let guessedShort = 'Đa ngành';
+          for (const g of SPA_CAREER_DIRECTORY) {
+            if (g.roles.some(r => normJ.includes(foldSpaSearchText(r.title)))) {
+              guessedInd = g.industryId;
+              guessedLabel = g.label;
+              guessedShort = g.shortLabel;
+              break;
+            }
+          }
+          registerRole(cleanJob, guessedInd, guessedLabel, guessedShort, job.skills || job.tags || [], 0);
+        });
+      }
+
+      spaFlatRoleItems = Array.from(mergedMap.values());
+    }
+
+    async function hydrateSpaRoleCatalogFromServer() {
+      if (spaRoleCatalogHydrated) return;
+      spaRoleCatalogHydrated = true;
+      try {
+        const res = await fetch('/api/interview/question-bank/catalog', { cache: 'no-store' });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.success && Array.isArray(json.data?.industries)) {
+          rebuildSpaFlatRoleCatalog(json.data.industries);
+          renderSpaRoleNicheSuggestions();
+        }
+      } catch (e) {}
+    }
+
+    function initSpaRoleSearchEngine() {
+      rebuildSpaFlatRoleCatalog(null);
+      syncSpaClearBtnState();
+      renderSpaRoleNicheSuggestions();
+      hydrateSpaRoleCatalogFromServer();
+    }
+
+    function syncSpaClearBtnState() {
+      const input = document.getElementById('intJobTitleInput');
+      const clearBtn = document.getElementById('btnClearSpaJobTitle');
+      if (!input || !clearBtn) return;
+      clearBtn.classList.toggle('hidden', !input.value.trim());
+    }
+
+    function renderSpaRoleNicheSuggestions() {
+      const chipsWrap = document.getElementById('spaRoleNicheChips');
+      const titleEl = document.getElementById('spaRoleNicheTitle');
+      const countEl = document.getElementById('spaRoleNicheCount');
+      const inputEl = document.getElementById('intJobTitleInput');
+      const indEl = document.getElementById('intIndustrySelect');
+      if (!chipsWrap || !inputEl) return;
+
+      const selectedInd = (indEl?.value || spaRoleFilterIndustry || '').trim();
+      const rawQuery = inputEl.value || '';
+      const qTrim = rawQuery.trim();
+      // Khi đang ở màn mặc định (chưa xóa UI/UX Designer và chưa đổi ngành), vẫn hiển thị đề xuất đa ngành hoặc đúng ngách đã chọn
+      const isDefaultPreFilled = !selectedInd && qTrim === 'UI/UX Designer' && !window.__spaUserTypedRole;
+      const effectiveQuery = isDefaultPreFilled ? '' : rawQuery;
+
+      const matched = scoreAndFilterSpaRoles(effectiveQuery, selectedInd);
+      const visible = matched.slice(0, selectedInd ? 16 : 12);
+      spaFilteredRoles = visible;
+
+      if (titleEl) {
+        const indObj = SPA_CAREER_DIRECTORY.find(g => g.industryId === selectedInd);
+        if (indObj) {
+          titleEl.textContent = effectiveQuery.trim()
+            ? `Gợi ý ngách ${indObj.shortLabel} khớp "${effectiveQuery.trim().slice(0, 26)}"`
+            : `Đề xuất vị trí theo ngách ngành ${indObj.label}`;
+        } else {
+          titleEl.textContent = effectiveQuery.trim()
+            ? `Tìm thấy ${matched.length} vị trí khớp "${effectiveQuery.trim().slice(0, 26)}" trên 18 ngành`
+            : 'Đề xuất vị trí phổ biến (Chọn Ngành nghề bên trái hoặc gõ tìm để lọc theo ngách)';
+        }
+      }
+      if (countEl) {
+        countEl.textContent = matched.length > visible.length
+          ? `Hiện ${visible.length}/${matched.length} gợi ý (gõ thêm để thu hẹp)`
+          : `${visible.length} gợi ý · bấm để chọn`;
+      }
+
+      chipsWrap.replaceChildren();
+      if (visible.length === 0) {
+        const emptySpan = document.createElement('span');
+        emptySpan.className = 'text-xs text-slate-500 italic';
+        emptySpan.textContent = `Chưa có vị trí mẫu khớp "${qTrim}" — bạn vẫn có thể bấm Bắt đầu phỏng vấn với vị trí tự nhập này (AI tự phân tích theo JD).`;
+        chipsWrap.appendChild(emptySpan);
+        return;
+      }
+
+      visible.forEach((entry, idx) => {
+        const { item } = entry;
+        const isCurrent = foldSpaSearchText(item.title) === foldSpaSearchText(qTrim);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isCurrent
+          ? 'px-3 py-1.5 rounded-xl bg-blue-600 text-white border border-blue-600 text-xs font-bold shadow-xs transition-all cursor-pointer inline-flex items-center gap-1.5'
+          : (idx === spaActiveRoleIndex
+              ? 'px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-300 text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5'
+              : 'px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 border border-slate-200 text-xs font-medium text-slate-700 transition-all cursor-pointer inline-flex items-center gap-1.5');
+        btn.addEventListener('click', () => applySelectedSpaRole(item));
+
+        const titleSpan = document.createElement('span');
+        appendHighlightedRoleTitle(titleSpan, item.title, effectiveQuery);
+        btn.appendChild(titleSpan);
+
+        if (!selectedInd && item.industryShort) {
+          const indTag = document.createElement('span');
+          indTag.className = isCurrent ? 'text-[10px] opacity-85' : 'text-[10px] text-slate-400 font-semibold';
+          indTag.textContent = '· ' + item.industryShort;
+          btn.appendChild(indTag);
+        }
+        chipsWrap.appendChild(btn);
+      });
+    }
+
+    function scoreAndFilterSpaRoles(rawQuery, filterIndId) {
+      if (spaFlatRoleItems.length === 0) rebuildSpaFlatRoleCatalog(null);
+      const rawTrim = String(rawQuery || '').trim();
+      const rawLower = rawTrim.toLowerCase();
+      const q = foldSpaSearchText(rawTrim);
+      const tokens = q ? q.split(' ').filter(Boolean) : [];
+
+      let pool = filterIndId
+        ? spaFlatRoleItems.filter(it => it.industryId === filterIndId)
+        : spaFlatRoleItems;
+
+      if (tokens.length === 0) {
+        // Khi ô tìm kiếm trống: hiển thị đại diện đa dạng từ tất cả ngành (hoặc toàn bộ ngành đang chọn)
+        if (filterIndId) {
+          return pool.slice(0, 18).map(item => ({ item, score: 100, matchedVia: '' }));
+        }
+        const balanced = [];
+        const perInd = new Map();
+        for (const it of pool) {
+          const cnt = perInd.get(it.industryId) || 0;
+          if (cnt < 2) {
+            balanced.push({ item: it, score: 100 - cnt, matchedVia: '' });
+            perInd.set(it.industryId, cnt + 1);
+          }
+          if (balanced.length >= 24) break;
+        }
+        return balanced;
+      }
+
+      const scored = [];
+      for (const item of pool) {
+        const titleWords = item.normTitle.split(/\s+/).filter(Boolean);
+        const searchSpace = `${item.normTitle} ${item.normKeywords}`;
+
+        // Lọc thu hẹp dần: TẤT CẢ các từ người dùng đã gõ đều phải xuất hiện
+        const allMatch = tokens.every(tok => searchSpace.includes(tok));
+        if (!allMatch) continue;
+
+        let score = 0;
+        let matchedVia = '';
+
+        if (item.normTitle === q) {
+          score = 1200 + (item.title.toLowerCase() === rawLower ? 150 : 0);
+        } else if (item.normTitle.startsWith(q)) {
+          score = 760 + (item.title.toLowerCase().startsWith(rawLower) ? 80 : 0);
+        } else if ((' ' + item.normTitle).includes(' ' + q)) {
+          score = 520;
+        } else if (tokens.every(tok => titleWords.some(w => w.startsWith(tok)))) {
+          score = 390;
+        } else if (tokens.every(tok => item.normTitle.includes(tok))) {
+          score = 260;
+        } else {
+          // Khớp qua từ khóa/ngành nghề
+          score = 110;
+          const hitKw = item.keywords.find(k => tokens.some(tok => foldSpaSearchText(k).includes(tok)));
+          matchedVia = hitKw || item.industryLabel;
+        }
+
+        if (tokens[0] && item.normTitle.startsWith(tokens[0])) score += 35;
+        score += (item.sourceRank || 0) * 8;
+        score -= item.normTitle.length * 0.08;
+
+        scored.push({ item, score, matchedVia });
+      }
+
+      scored.sort((a, b) => b.score - a.score);
+      return scored;
+    }
+
+    function appendHighlightedRoleTitle(parentEl, titleText, rawQuery) {
+      const tokens = foldSpaSearchText(rawQuery).split(' ').filter(t => t.length >= 1);
+      if (tokens.length === 0) {
+        parentEl.textContent = titleText;
+        return;
+      }
+      // Map vị trí ký tự sau khi bỏ dấu về vị trí gốc trên titleText để tô đậm chính xác tiếng Việt có dấu
+      const chars = Array.from(titleText);
+      const foldedChars = [];
+      const origIndexOfFold = [];
+      chars.forEach((ch, idx) => {
+        const f = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+        for (const fc of Array.from(f)) {
+          foldedChars.push(fc);
+          origIndexOfFold.push(idx);
+        }
+      });
+      const foldedJoined = foldedChars.join('');
+      const hlFlags = new Array(chars.length).fill(false);
+
+      tokens.forEach(tok => {
+        let fromIdx = 0;
+        while (fromIdx < foldedJoined.length) {
+          const pos = foldedJoined.indexOf(tok, fromIdx);
+          if (pos === -1) break;
+          for (let k = pos; k < pos + tok.length; k++) {
+            const origIdx = origIndexOfFold[k];
+            if (origIdx !== undefined) hlFlags[origIdx] = true;
+          }
+          fromIdx = pos + tok.length;
+        }
+      });
+
+      let buf = '';
+      let bufHighlighted = false;
+      const flush = () => {
+        if (!buf) return;
+        if (bufHighlighted) {
+          const mark = document.createElement('span');
+          mark.className = 'text-blue-700 bg-blue-100/80 rounded px-0.5 font-extrabold';
+          mark.textContent = buf;
+          parentEl.appendChild(mark);
+        } else {
+          parentEl.appendChild(document.createTextNode(buf));
+        }
+        buf = '';
+      };
+
+      chars.forEach((ch, idx) => {
+        const h = Boolean(hlFlags[idx]);
+        if (idx === 0) {
+          bufHighlighted = h;
+          buf = ch;
+        } else if (h === bufHighlighted) {
+          buf += ch;
+        } else {
+          flush();
+          bufHighlighted = h;
+          buf = ch;
+        }
+      });
+      flush();
+    }
+
+    function clearSpaRoleInput() {
+      const input = document.getElementById('intJobTitleInput');
+      window.__spaUserTypedRole = true;
+      if (input) input.value = '';
+      spaActiveRoleIndex = -1;
+      syncSpaClearBtnState();
+      renderSpaRoleNicheSuggestions();
+      if (input) input.focus();
+    }
+
+    function applySelectedSpaRole(item) {
+      if (!item) return;
+      const titleEl = document.getElementById('intJobTitleInput');
+      const indEl = document.getElementById('intIndustrySelect');
+      const errEl = document.getElementById('intSetupErrorBox');
+      window.__spaUserTypedRole = false;
+      if (titleEl) titleEl.value = item.title;
+      if (indEl && item.industryId && !indEl.value) {
+        indEl.value = item.industryId;
+        spaRoleFilterIndustry = item.industryId;
+      }
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      syncSpaClearBtnState();
+      renderSpaRoleNicheSuggestions();
+    }
+
+    function handleSpaRoleSearchInput(val) {
+      window.__spaUserTypedRole = true;
+      const errEl = document.getElementById('intSetupErrorBox');
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      spaActiveRoleIndex = 0;
+      syncSpaClearBtnState();
+      renderSpaRoleNicheSuggestions();
+    }
+
+    function handleSpaRoleSearchKeydown(ev) {
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') {
+        if (spaFilteredRoles.length > 0) {
+          ev.preventDefault();
+          spaActiveRoleIndex = (spaActiveRoleIndex + 1) % spaFilteredRoles.length;
+          renderSpaRoleNicheSuggestions();
+        }
+      } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
+        if (spaFilteredRoles.length > 0) {
+          ev.preventDefault();
+          spaActiveRoleIndex = (spaActiveRoleIndex - 1 + spaFilteredRoles.length) % spaFilteredRoles.length;
+          renderSpaRoleNicheSuggestions();
+        }
+      } else if (ev.key === 'Enter' && spaActiveRoleIndex >= 0 && spaFilteredRoles[spaActiveRoleIndex]) {
+        ev.preventDefault();
+        applySelectedSpaRole(spaFilteredRoles[spaActiveRoleIndex].item);
+      }
+    }
+
+    function onSpaIndustrySelectChange(industryVal) {
+      spaRoleFilterIndustry = industryVal || '';
+      window.__spaUserTypedRole = false;
+      const inputEl = document.getElementById('intJobTitleInput');
+      const firstGroup = SPA_CAREER_DIRECTORY.find(g => g.industryId === spaRoleFilterIndustry);
+      // Nếu người dùng đổi sang một ngành khác (VD: ATTT) và ô tìm kiếm đang trống hoặc còn vị trí mặc định UI/UX Designer -> xóa hoặc gợi ý ngay các ngách ngành mới
+      if (firstGroup && inputEl) {
+        const curNorm = foldSpaSearchText(inputEl.value);
+        const matchesNewInd = firstGroup.roles.some(r => foldSpaSearchText(r.title) === curNorm);
+        if (!matchesNewInd) {
+          inputEl.value = '';
+          syncSpaClearBtnState();
+        }
+      }
+      spaActiveRoleIndex = -1;
+      renderSpaRoleNicheSuggestions();
+    }
+
     function selectSpaRoleChip(roleTitle, industrySlug) {
       const titleEl = document.getElementById('intJobTitleInput');
       const indEl = document.getElementById('intIndustrySelect');
       const errEl = document.getElementById('intSetupErrorBox');
+      window.__spaUserTypedRole = false;
       if (titleEl) titleEl.value = roleTitle;
       if (indEl) indEl.value = industrySlug || '';
       if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      spaRoleFilterIndustry = industrySlug || '';
+      syncSpaClearBtnState();
+      renderSpaRoleNicheSuggestions();
     }
 
     function toggleSpaSampleAnswer() {
@@ -6168,8 +6870,7 @@
       const difficultySel = document.getElementById('intDifficultySelect');
       const difficulty = (difficultySel?.value || 'junior').toLowerCase();
       const difficultyLabel = difficultySel?.options?.[difficultySel.selectedIndex]?.text || difficulty;
-      const maxQVal = parseInt(document.getElementById('intMaxQuestionsSelect')?.value || '8', 10);
-      spaMaxQuestions = Number.isFinite(maxQVal) && maxQVal > 0 ? maxQVal : 0;
+      spaMaxQuestions = 8;
       const voice = document.getElementById('intVoiceSelect').value;
       const jdText = document.getElementById('intJdInput').value.trim();
       const setupErr = document.getElementById('intSetupErrorBox');
@@ -6322,10 +7023,12 @@
           body: JSON.stringify({ text, voice: spaCurrentVoice })
         });
         if (!res.ok) throw new Error('TTS network offline');
+        const ttsProvider = (res.headers.get('X-TTS-Provider') || '').toLowerCase();
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         spaCurrentBlobUrl = url;
         const audio = new Audio(url);
+        audio.playbackRate = ttsProvider === 'google-tts' ? 1.25 : 1.08;
         spaCurrentAudio = audio;
 
         audio.onended = () => {
@@ -6357,6 +7060,7 @@
         try { window.speechSynthesis.cancel(); } catch (e) {}
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'vi-VN';
+        utter.rate = 1.18;
         utter.onend = () => {
           spaIsAISpeaking = false;
           setSpaInterruptBtnVisible(false);
@@ -6791,6 +7495,9 @@
 
         if (res.ok && data.success && data.data) {
           if (pendingNode) pendingNode.classList.remove('opacity-70');
+          if ((data.data.decision === 'conversational' || (data.data.utteranceKind === 'casual_ramble' && data.data.coaching?.scoreEstimate == null)) && draftHistory.length > 0) {
+            draftHistory[draftHistory.length - 1].isConversational = true;
+          }
           spaIntHistory = draftHistory;
           spaCurrentQuestion = data.data.currentQuestion;
           if (data.data.industry) spaCurrentIndustry = data.data.industry;
@@ -7181,6 +7888,8 @@
       clearSpaTurnError();
       refreshSpaProfileSyncBadge();
       renderSpaPastHistoryList();
+      if (typeof syncSpaClearBtnState === 'function') syncSpaClearBtnState();
+      if (typeof renderSpaRoleNicheSuggestions === 'function') renderSpaRoleNicheSuggestions();
       document.getElementById('spaTranscriptList')?.replaceChildren();
       document.getElementById('spaQuickFeedback')?.classList.add('hidden');
       document.getElementById('intRoomBox').classList.add('hidden');

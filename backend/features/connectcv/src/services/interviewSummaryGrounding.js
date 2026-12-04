@@ -27,52 +27,103 @@ function findSourceQuestion(questionText, questionId, bank, allRecords) {
   return exactOrSuffix || null;
 }
 
+function extractTrailingQuestionSentence(interviewerText) {
+  const clean = String(interviewerText || '').trim();
+  if (!clean) return '';
+  const colonIdx = clean.lastIndexOf('nhé:');
+  if (colonIdx !== -1 && colonIdx + 4 < clean.length - 10) {
+    return clean.slice(colonIdx + 4).trim();
+  }
+  const colonIdx2 = clean.lastIndexOf(':');
+  if (colonIdx2 !== -1 && colonIdx2 + 1 < clean.length - 12 && clean.slice(colonIdx2 + 1).includes('?')) {
+    return clean.slice(colonIdx2 + 1).trim();
+  }
+  const qMatch = clean.match(/([^.!?]*\?)\s*$/);
+  return qMatch?.[1] ? qMatch[1].trim() : clean;
+}
+
 function answeredPairs(history) {
   const bank = require('./interviewQuestionBank');
   const records = require('../../assets/interview-bank/seed.json').records;
   const policy = require('./interviewTurnPolicy');
+  const { classifyCasualOrNonAnswer } = require('./interviewEvaluationService');
   const pairs = [];
   let question = '';
   let questionId = '';
+  let turnIsExplicitFollowUp = false;
+  let lastWasTransient = false;
 
-  let lastWasHint = false;
-  for (const turn of history.slice(-40)) {
+  const answersByQuestionId = new Map();
+
+  for (const turn of history.slice(-60)) {
     if (!turn || typeof turn !== 'object') continue;
     const text = String(turn.message ?? turn.content ?? '').trim();
     if (!text) continue;
     const isInterviewer = turn.role === 'interviewer' || turn.role === 'assistant';
     if (isInterviewer) {
-      if (lastWasHint && question) {
+      if (lastWasTransient && question) {
         if (turn.questionId) questionId = turn.questionId;
-        lastWasHint = false;
+        lastWasTransient = false;
       } else {
         question = text;
         questionId = turn.questionId || '';
+        turnIsExplicitFollowUp = Boolean(
+          turn.isFollowUp ||
+          /(?:Mình hỏi xoáy|Mình kiểm chứng ngay|Mình dừng lại kiểm chứng|Mình nâng áp lực|Mình đào sâu thêm|Bạn chưa trả lời thẳng vào ý vừa hỏi|Hỏi thẳng vào phần việc|Mình hỏi thẳng vào|Nói rõ hơn về cơ chế)/i.test(text)
+        );
       }
     } else if (question) {
       const source = findSourceQuestion(question, questionId, bank, records);
       const intent = policy.detectTurnIntent(text);
-      if (intent.type === 'hint') {
-        // Hint request is not a final answer to score; wait for subsequent answer on the same question
-        lastWasHint = true;
+      const convClass = classifyCasualOrNonAnswer(text);
+      const isConversationalTurn = Boolean(
+        turn.isConversational ||
+        convClass.kind === 'mic_or_greeting' ||
+        convClass.kind === 'clarification_request'
+      );
+      if (intent.type === 'hint' || isConversationalTurn) {
+        lastWasTransient = true;
         continue;
       }
-      lastWasHint = false;
+      lastWasTransient = false;
+
+      // Ignore post-completion closing Q&A turns where candidate asks HR a question
+      if (!questionId && !source && /(?:câu hỏi cuối cùng trong phiên|phiên phỏng vấn hiện tại đã hoàn thành)/i.test(question)) {
+        question = '';
+        continue;
+      }
+
+      const resolvedQid = source?.id || questionId || '';
+      const priorSameQ = resolvedQid ? (answersByQuestionId.get(resolvedQid) || []) : [];
+      const isFollowUpTurn = Boolean(turnIsExplicitFollowUp || (resolvedQid && priorSameQ.length > 0));
+      const probeQuestionText = isFollowUpTurn ? extractTrailingQuestionSentence(question) : '';
+
       pairs.push({
         answerId: 'answer-' + (pairs.length + 1),
-        question: source?.question || question,
+        question: isFollowUpTurn
+          ? `[Hỏi xoáy kiểm chứng] ${probeQuestionText || source?.question || question}`
+          : (source?.question || question),
+        baseQuestion: source?.question || question,
         candidateAnswer: text,
+        isFollowUpTurn,
+        previousCandidateAnswers: [...priorSameQ],
         ...(source ? {
           questionId: source.id,
           answerType: source.answerType,
           level: source.level,
           keyPoints: source.keyPoints || [],
           redFlags: source.redFlags || []
-        } : {}),
+        } : (questionId ? { questionId } : {})),
         ...(intent.type !== 'answer' ? { skipped: true } : {})
       });
+
+      if (resolvedQid && intent.type === 'answer') {
+        answersByQuestionId.set(resolvedQid, [...priorSameQ, text]);
+      }
+
       question = '';
       questionId = '';
+      turnIsExplicitFollowUp = false;
     } else if (pairs.length && !pairs[pairs.length - 1].skipped) {
       pairs[pairs.length - 1].candidateAnswer += '\n' + text;
     }
@@ -83,7 +134,7 @@ function answeredPairs(history) {
 function groundSummary(result, pairs) {
   if (!pairs.length) throw Error('No answered interview turns');
   const bank = require('./interviewQuestionBank');
-  const { groundEvaluation, analyzeAnswerAgainstRubric, computeUnifiedScore } = require('./interviewEvaluationService');
+  const { groundEvaluation, analyzeAnswerAgainstRubric, computeUnifiedScore, mapScoreToStrictBand } = require('./interviewEvaluationService');
   const rows = Array.isArray(result?.qaBreakdown) ? result.qaBreakdown : [];
 
   const qaBreakdown = pairs.map(pair => {
@@ -100,18 +151,17 @@ function groundSummary(result, pairs) {
         suggestedStarAnswer: null,
         strengths: [],
         verifiedComponents: [],
-        rejectedComponents: source?.keyPoints ? source.keyPoints.map(kp => `Chưa trả lời ý trọng tâm: ${kp}`) : [],
+        rejectedComponents: source?.keyPoints ? source.keyPoints.map(kp => `Bỏ qua — chưa chứng minh được tiêu chí: ${kp}`) : ['Đã bỏ qua câu hỏi mà chưa đưa ra lập luận'],
         followUpQuestions: [],
         keyPoints: source?.keyPoints || [],
         redFlags: source?.redFlags || [],
         referenceAnswer: source?.answerSample || '',
         critique: source?.keyPoints?.length
-          ? `Bạn đã bỏ qua câu hỏi này. Khi luyện lại, hãy tập trung làm rõ: ${source.keyPoints.join('; ')}.`
-          : 'Đã bỏ qua hoặc chưa có câu trả lời cho câu hỏi này.'
+          ? `Bạn đã bỏ qua/không trả lời được câu này (bị tính hệ số thiếu hụt trên điểm tổng kết). Khi luyện lại, bắt buộc nắm vững: ${source.keyPoints.join('; ')}.`
+          : 'Đã bỏ qua hoặc chưa trả lời được câu hỏi này.'
       };
     }
 
-    // Behavioral question: combine optional model row with deterministic STAR + rubric + anti-fabrication grounding
     if (pair.answerType === 'behavioral') {
       const grounded = groundEvaluation(modelMatch, {
         question: pair.question,
@@ -120,7 +170,9 @@ function groundSummary(result, pairs) {
         level: effectiveLevel,
         keyPoints: source?.keyPoints || [],
         redFlags: source?.redFlags || [],
-        referenceAnswer: source?.answerSample || ''
+        referenceAnswer: source?.answerSample || '',
+        isFollowUpTurn: Boolean(pair.isFollowUpTurn),
+        previousCandidateAnswers: pair.previousCandidateAnswers || []
       });
       return {
         ...pair,
@@ -141,7 +193,6 @@ function groundSummary(result, pairs) {
       };
     }
 
-    // Scenario, Knowledge, or Freeform question: unified rubric + anti-fabrication + optional model calibration!
     const det = analyzeAnswerAgainstRubric({
       question: pair.question,
       candidateAnswer: pair.candidateAnswer,
@@ -149,12 +200,14 @@ function groundSummary(result, pairs) {
       level: effectiveLevel,
       keyPoints: source?.keyPoints || [],
       redFlags: source?.redFlags || [],
-      referenceAnswer: source?.answerSample || ''
+      referenceAnswer: source?.answerSample || '',
+      isFollowUpTurn: Boolean(pair.isFollowUpTurn),
+      previousCandidateAnswers: pair.previousCandidateAnswers || []
     });
     const isFabricated = Boolean(det.fabricationDetected || modelMatch?.fabricationDetected === true);
     const unifiedScore = computeUnifiedScore(det, modelMatch);
-    const unifiedBand = unifiedScore >= 8.0 ? 'Tốt' : (unifiedScore >= 6.5 ? 'Khá' : (unifiedScore >= 4.5 ? 'Trung bình' : 'Yếu'));
-    const verifiedOut = isFabricated ? [] : det.verifiedComponents;
+    const unifiedBand = mapScoreToStrictBand(unifiedScore);
+    const verifiedOut = (isFabricated || det.redFlagsTriggered?.length > 0) ? [] : det.verifiedComponents;
     const rejectedOut = (isFabricated && !det.fabricationDetected)
       ? ['Dấu hiệu phóng đại thành tích hoặc nêu số liệu thiếu cơ sở kiểm chứng thực tế', ...det.rejectedComponents]
       : det.rejectedComponents;
@@ -164,9 +217,9 @@ function groundSummary(result, pairs) {
       status: 'evaluated',
       score: unifiedScore,
       ratingBand: unifiedBand,
-      scoreNote: 'Điểm đối chiếu trực tiếp câu trả lời của bạn với các ý trọng tâm (keyPoints), lỗi cần tránh (redFlags) và tính khả tín của dữ kiện.',
+      scoreNote: 'Chấm nghiêm khắc theo chuẩn BARS: đối chiếu trực tiếp tiêu chí cốt lõi (keyPoints), lỗi loại trực tiếp (redFlags), vai trò cá nhân và độ vững trước câu hỏi xoáy.',
       suggestedStarAnswer: null,
-      strengths: (!isFabricated && unifiedScore >= 6.5) ? verifiedOut.slice(0, 3) : [],
+      strengths: (!isFabricated && det.redFlagsTriggered?.length === 0 && unifiedScore >= 6.8) ? verifiedOut.slice(0, 3) : [],
       verifiedComponents: verifiedOut,
       rejectedComponents: rejectedOut,
       followUpQuestions: det.followUpQuestions,
@@ -174,9 +227,9 @@ function groundSummary(result, pairs) {
       redFlags: source?.redFlags || [],
       referenceAnswer: source?.answerSample || '',
       critique: (isFabricated && !det.fabricationDetected)
-        ? 'Câu trả lời có dấu hiệu phóng đại hoặc nêu số liệu thiếu cơ sở kiểm chứng thực tế. Hãy trình bày lại bằng dự án thật, số liệu gốc (baseline) và cách đo lường cụ thể.'
+        ? 'Loại ở vòng kiểm chứng (Red Flag tính khả tín): Câu trả lời nêu số liệu hoặc thành tích thiếu cơ sở kiểm chứng thực tế. Bắt buộc trình bày bằng dự án thật, số liệu nền (baseline) và cách đo cụ thể.'
         : det.critique,
-      referenceNotice: 'Đáp án mẫu dùng để đối chiếu phương pháp lập luận; hãy trình bày bằng trải nghiệm thực tế của bạn.'
+      referenceNotice: 'Đáp án mẫu chỉ dùng để đối chiếu phương pháp lập luận; tuyệt đối không học vẹt số liệu không phải của bạn.'
     };
   });
 
@@ -186,63 +239,63 @@ function groundSummary(result, pairs) {
   let overallScore = null;
   if (scoredRows.length > 0) {
     const rawAvg = scoredRows.reduce((sum, row) => sum + row.score, 0) / scoredRows.length;
-    // Honest adjustment if candidate skipped more than half of the attempted turns
+    // STRICT SKIP PENALTY: ANY skipped question penalizes overall coverage (no longer free when skipping <= 50%!)
     const answeredRatio = scoredRows.length / qaBreakdown.length;
-    const adjusted = answeredRatio < 0.5 ? rawAvg * (0.75 + answeredRatio * 0.5) : rawAvg;
+    let adjusted = skippedCount > 0 ? rawAvg * (0.65 + 0.35 * answeredRatio) : rawAvg;
+    if (skippedCount >= 2) adjusted = Math.min(adjusted, 6.9);
     overallScore = Math.round(adjusted * 10) / 10;
   }
 
-  // Honest strengths (ZERO fake praise when all skipped or all weak!)
   const collectedStrengths = [];
   qaBreakdown.forEach((row, idx) => {
-    if (typeof row.score === 'number' && row.score >= 6.5 && row.verifiedComponents?.length > 0) {
-      collectedStrengths.push(`Câu ${idx + 1} (${row.score}/10): ${row.verifiedComponents[0]}`);
+    if (typeof row.score === 'number' && row.score >= 6.8 && row.verifiedComponents?.length > 0) {
+      collectedStrengths.push(`Lượt ${idx + 1} (${row.score}/10): ${row.verifiedComponents[0]}`);
     }
   });
 
-  // Actionable, question-specific improvements
   const collectedImprovements = [];
   qaBreakdown.forEach((row, idx) => {
     if (row.status === 'skipped') {
-      const kp = row.keyPoints?.[0] ? ` (cần nắm: ${row.keyPoints[0]})` : '';
-      collectedImprovements.push(`Câu ${idx + 1}: Đã bỏ qua — xem đáp án mẫu bên dưới để bổ sung kiến thức${kp}.`);
+      const kp = row.keyPoints?.[0] ? ` (tiêu chí cốt lõi: ${row.keyPoints[0]})` : '';
+      collectedImprovements.push(`Lượt ${idx + 1}: Bỏ qua / Chưa trả lời được — cần nắm vững phần kiến thức này${kp}.`);
     } else if (row.rejectedComponents?.length > 0) {
-      collectedImprovements.push(`Câu ${idx + 1} (${row.score}/10): ${row.rejectedComponents[0]}`);
-    } else if (row.followUpQuestions?.length > 0 && row.score < 8.5) {
-      collectedImprovements.push(`Câu ${idx + 1}: ${row.followUpQuestions[0]}`);
+      collectedImprovements.push(`Lượt ${idx + 1} (${row.score}/10): ${row.rejectedComponents[0]}`);
+    } else if (row.followUpQuestions?.length > 0 && row.score < 8.4) {
+      collectedImprovements.push(`Lượt ${idx + 1}: ${row.followUpQuestions[0]}`);
     }
   });
 
   let rating = 'Chưa đủ dữ liệu chấm điểm';
   if (overallScore !== null) {
-    if (overallScore >= 8.5) rating = 'Xuất sắc';
-    else if (overallScore >= 7.0) rating = 'Khá / Tốt';
-    else if (overallScore >= 5.0) rating = 'Trung bình (Cần bổ sung chiều sâu)';
-    else rating = 'Yếu (Cần luyện tập lại cách lập luận)';
+    if (overallScore >= 8.4) rating = 'Xuất sắc (Strong Hire)';
+    else if (overallScore >= 7.0) rating = 'Đạt chuẩn tuyển dụng (Hire)';
+    else if (overallScore >= 5.8) rating = 'Tạm chấp nhận / Còn lỗ hổng (Borderline)';
+    else if (overallScore >= 4.2) rating = 'Chưa đạt vòng lọc (No Hire)';
+    else rating = 'Yếu — Loại ngay ở vòng sàng lọc (Strong No Hire)';
   }
 
   let finalAdvice = '';
   if (overallScore === null) {
-    finalAdvice = 'Bạn đã bỏ qua tất cả các câu hỏi trong phiên này nên hệ thống không chấm điểm khống. Hãy đọc kỹ phần Trọng tâm cần nêu & Đáp án mẫu của từng câu bên dưới, sau đó bấm Luyện Tập Lại và tự diễn đạt bằng lời của mình.';
+    finalAdvice = 'Bạn đã bỏ qua toàn bộ câu hỏi nên hệ thống không cấp điểm. Hãy nghiên cứu kỹ các tiêu chí ăn điểm và đáp án mẫu bên dưới trước khi mở phiên phỏng vấn lại.';
   } else if (overallScore < 5.0) {
-    finalAdvice = 'Các câu trả lời hiện còn quá ngắn hoặc cảm tính, chưa chạm vào quy trình xử lý và tiêu chí kiểm chứng mà HR tìm kiếm. Hãy xem chi tiết các ý bị thiếu (Rejected/Missing) ở từng câu bên dưới và tập trả lời theo cấu trúc Nguyên nhân → Hành động cụ thể → Kết quả thực tế.';
-  } else if (overallScore < 7.5) {
-    finalAdvice = 'Bạn đã nắm được hướng xử lý cơ bản nhưng còn bỏ sót một số điều kiện biên, đánh đổi rủi ro hoặc kết quả đo lường cụ thể. Hãy rà lại các ý còn thiếu trong từng câu bên dưới để nâng mức điểm lên 8+.';
+    finalAdvice = 'Đánh giá thẳng thắn từ Hội đồng tuyển dụng: Với phong độ hiện tại, bạn sẽ bị loại ngay từ vòng đầu vì câu trả lời sáo rỗng, thiếu bằng chứng cá nhân hoặc hổng cơ chế nền tảng. Hãy loại bỏ hoàn toàn kiểu trả lời cảm tính/"nhóm em làm", tập giải thích rõ: Nguyên nhân gốc → Chính tay bạn làm bước gì → Đánh đổi rủi ro → Số liệu kiểm chứng trước/sau.';
+  } else if (overallScore < 7.0) {
+    finalAdvice = 'Đánh giá thẳng thắn: Bạn mới dừng ở mức kể lại bề mặt công việc (Borderline / Leaning No Hire). Khi bị xoáy sâu vào đánh đổi kỹ thuật, trường hợp biên hoặc bằng chứng số liệu nền (baseline), lập luận còn lỏng. Hãy rà lại toàn bộ các lỗi bị trừ điểm ở từng lượt bên dưới để nâng lên chuẩn Đạt (7.0+).';
   } else {
-    finalAdvice = 'Lập luận của bạn bám sát trọng tâm chuyên môn và có hành động thực chứng rõ ràng. Khi vào phỏng vấn thật, hãy chuẩn bị sẵn 1–2 số liệu thực tế từ dự án của bạn để sẵn sàng cho các câu hỏi đào sâu của Hiring Manager.';
+    finalAdvice = 'Bạn đạt ngưỡng tuyển dụng (Hire) nhờ chứng minh được hành động cá nhân, cơ chế thực thi và giữ được lập luận khi bị hỏi xoáy. Để chinh phục hội đồng khó tính nhất (Bar Raiser), hãy chuẩn bị sẵn số liệu phân vị/baseline và phương án dự phòng khi hệ thống lỗi cho mọi dự án trên CV/Portfolio.';
   }
 
   return {
     qaBreakdown,
     overallScore,
-    scoreNote: 'Điểm số là ước lượng tham khảo dựa trên đối chiếu câu trả lời với các tiêu chí trọng tâm (keyPoints & STAR), không phải quyết định tuyển dụng chính thức.',
+    scoreNote: 'Chấm nghiêm khắc theo thang BARS (Google re:Work & Tech Interview Handbook): khóa trần điểm khi thiếu Action/Result cá nhân, trừ điểm trực tiếp khi mắc Red Flag hoặc bỏ qua câu hỏi.',
     strengths: collectedStrengths.slice(0, 6),
     improvements: collectedImprovements.slice(0, 8),
     finalAdvice,
     rating,
     summary: overallScore === null
-      ? `Phiên gồm ${pairs.length} câu hỏi và cả ${skippedCount} câu đều được bỏ qua/chưa trả lời, vì vậy hệ thống giữ nguyên trạng thái chưa chấm điểm.`
-      : `Đã đánh giá ${scoredRows.length}/${pairs.length} câu trả lời thực tế${skippedCount ? ` (${skippedCount} câu bỏ qua không tính điểm khống)` : ''}, điểm trung bình đạt ${overallScore}/10 (${rating}).`
+      ? `Phiên gồm ${pairs.length} lượt hỏi và cả ${skippedCount} lượt đều bị bỏ qua/chưa trả lời, hệ thống giữ trạng thái chưa chấm điểm.`
+      : `Đã chấm nghiêm khắc ${scoredRows.length}/${pairs.length} lượt trả lời thực tế${skippedCount ? ` (khấu trừ tỷ lệ do bỏ qua ${skippedCount} câu)` : ''}, điểm tổng kết đạt ${overallScore}/10 — ${rating}.`
   };
 }
 

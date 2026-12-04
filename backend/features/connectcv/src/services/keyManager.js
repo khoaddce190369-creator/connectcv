@@ -4,6 +4,11 @@ const {providerErrorCode}=require('./securityError');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+if (!process.env.NODE_TEST_CONTEXT && process.env.KEYMANAGER_DISABLE_DOTENV !== '1') {
+  try {
+    require('dotenv').config({ path: path.resolve(__dirname, '../../../../.env') });
+  } catch {}
+}
 
 class KeyManager {
   constructor() {

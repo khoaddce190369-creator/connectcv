@@ -81,7 +81,7 @@ function createFeatureSecurity({ consumeBudget = userId => require('../services/
     }
 
     // ── 1. Generic field-type & payload-size guards FIRST (never burn quota on malformed inputs!) ──
-    for (const key of ['message', 'userMessage', 'question', 'candidateAnswer', 'jobTitle', 'companyName', 'position', 'reviewText', 'answer', 'text', 'jdText']) {
+    for (const key of ['message', 'userMessage', 'question', 'candidateAnswer', 'jobTitle', 'companyName', 'position', 'reviewText', 'answer', 'text', 'jdText', 'currentQuestion', 'projectContext', 'activeProbeQuestion']) {
       if (body[key] !== undefined && body[key] !== null && typeof body[key] !== 'string') {
         return res.status(400).json({ success: false, code: 'INVALID_FIELD_TYPE', message: 'Trường văn bản không hợp lệ: ' + key });
       }
@@ -89,7 +89,7 @@ function createFeatureSecurity({ consumeBudget = userId => require('../services/
     for (const key of ['history', 'messages', 'conversationHistory']) {
       if (body[key] !== undefined) {
         const a = body[key];
-        if (!Array.isArray(a) || a.length > 100 || JSON.stringify(a).length > 48000) {
+        if (!Array.isArray(a) || a.length > 120 || JSON.stringify(a).length > 64000) {
           return res.status(400).json({ success: false, code: 'INVALID_HISTORY', message: 'Lịch sử hội thoại quá dài hoặc không hợp lệ.' });
         }
       }

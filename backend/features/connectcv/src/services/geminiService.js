@@ -1,7 +1,12 @@
+const path = require('path');
+if (!process.env.NODE_TEST_CONTEXT && process.env.KEYMANAGER_DISABLE_DOTENV !== '1') {
+  try {
+    require('dotenv').config({ path: path.resolve(__dirname, '../../../../.env') });
+  } catch {}
+}
 const { providerErrorCode } = require('./securityError');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const keyManager = require('./keyManager');
-require('dotenv').config();
 
 const genAI = {
   getGenerativeModel(options) {
@@ -52,9 +57,18 @@ const DEFAULT_GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-3-flash-previe
 const MODEL_CHAIN = [
   DEFAULT_GEMINI_MODEL,
   'gemini-3-flash-preview',
-  'gemini-2.5-flash',
-  'gemini-2.0-flash'
+  'gemini-3.1-flash-lite-preview',
+  'gemini-3.5-flash-lite'
 ].filter((m, i, arr) => m && arr.indexOf(m) === i);
+
+function buildGenerationConfig(modelName, baseConfig = {}) {
+  const config = { ...baseConfig };
+  // gemini-2.5 / gemini-3-flash / gemini-3.1-flash-lite support thinkingBudget:0; gemini-3.5-flash-lite rejects it (HTTP 400)
+  if (/^gemini-(?:2\.5|3(?:\.0)?-flash|3\.1-flash-lite)/i.test(String(modelName || ''))) {
+    config.thinkingConfig = { thinkingBudget: 0 };
+  }
+  return config;
+}
 
 async function callGeminiJSON(prompt, preferredModel = DEFAULT_GEMINI_MODEL, options = {}) {
   const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 45000;
@@ -64,16 +78,19 @@ async function callGeminiJSON(prompt, preferredModel = DEFAULT_GEMINI_MODEL, opt
     const modelsToTry = [preferredModel, ...MODEL_CHAIN.filter(m => m !== preferredModel)];
     let lastError = null;
 
-    for (const modelName of modelsToTry) {
+    for (let idx = 0; idx < modelsToTry.length; idx++) {
+      const modelName = modelsToTry[idx];
+      const perAttemptMs = (idx === 0 && modelsToTry.length > 1) ? Math.min(timeoutMs, 8000) : timeoutMs;
       try {
+        const genConfig = buildGenerationConfig(modelName, { responseMimeType: 'application/json', maxOutputTokens });
         const model = client.getGenerativeModel({
           model: modelName,
-          generationConfig: { responseMimeType: 'application/json', maxOutputTokens, thinkingConfig: { thinkingBudget: 0 } }
-        }, { timeout: timeoutMs });
+          generationConfig: genConfig
+        }, { timeout: perAttemptMs });
 
         const result = await withTimeout(
           model.generateContent(prompt),
-          timeoutMs
+          perAttemptMs
         );
 
         const text = result.response.text();
@@ -104,7 +121,7 @@ async function callGeminiText(prompt, preferredModel = DEFAULT_GEMINI_MODEL) {
 
     for (const modelName of modelsToTry) {
       try {
-        const model = client.getGenerativeModel({ model: modelName, generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingBudget: 0 } } }, { timeout: 45000 });
+        const model = client.getGenerativeModel({ model: modelName, generationConfig: buildGenerationConfig(modelName, { maxOutputTokens: 4096 }) }, { timeout: 45000 });
         const result = await withTimeout(model.generateContent(prompt), 45000);
         return result.response.text();
       } catch (error) {

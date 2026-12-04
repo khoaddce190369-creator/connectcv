@@ -26,7 +26,8 @@ function buildTestServer() {
   }));
   app.use(express.json({ limit: '15mb' }));
   const guestAuth = (req, _res, next) => {
-    req.user = { id: `test_guest_interview_${serverId}`, role: 'Student', isPro: false };
+    const customUser = req.headers['x-test-user-id'];
+    req.user = { id: customUser ? String(customUser) : `test_guest_interview_${serverId}`, role: 'Student', isPro: false };
     next();
   };
   mountFeatures(app, { authenticate: guestAuth });
@@ -177,6 +178,7 @@ test('C1, M7, L1: Zero 503 FEATURE_BUDGET in production mode, /api/interview/hea
     assert.equal(smWeak.status, 200);
     assert.ok(typeof smWeak.body.data.overallScore === 'number' && smWeak.body.data.overallScore <= 4.0, `Expected <=4.0 score for weak answer, got ${smWeak.body.data.overallScore}`);
   } finally {
+    server.closeAllConnections?.();
     server.close();
     process.env.NODE_ENV = prevEnv;
     if (prevDir !== undefined) process.env.FEATURE_STATE_DIR = prevDir;
@@ -459,6 +461,7 @@ test('H1, H2, H3, H5, M5, M8: Skip explains keyPoints + sample answer, Hint stay
     assert.equal(finalTurn.interviewerReply.includes('sang câu hỏi tiếp theo'), false, 'Closing message must NOT claim to move to another question');
     assert.equal(finalTurn.interviewerReply.includes('chuyển sang chủ đề khác'), false, 'Closing message must NOT claim to switch topics');
   } finally {
+    server.closeAllConnections?.();
     server.close();
   }
 });
@@ -522,6 +525,7 @@ test('M6 & H2/H4 Frontend Static Guards: TTS voice whitelist, SSML stripping, sa
       assert.ok(buf.length > 1000, `Expected non-trivial MP3 audio buffer, got ${buf.length} bytes`);
     }
   } finally {
+    server.closeAllConnections?.();
     server.close();
   }
 
@@ -756,6 +760,697 @@ test('Round 2 Audit (All 4 Remaining Findings): Anti-fabrication & live-chat===s
     assert.equal(postCompleteRes.body.data.sessionComplete, true);
     assert.equal(postCompleteRes.body.data.currentQuestion, null);
   } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test('Upgrade Part 2: Unified Multi-Source DB (8 Sources), Full Model-Driven Project Extraction (No 1-2 Cutoff) & Grounding Validator', async () => {
+  const knowledgeDb = require('../features/connectcv/src/services/interviewKnowledgeDb');
+  const projectCtxSvc = require('../features/connectcv/src/services/interviewProjectContextService');
+  const server = buildTestServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  try {
+    // 1. Unified Knowledge DB health & stats across all 8 sources (< 5ms retrieval)
+    const statsRes = await fetch(`${baseUrl}/api/interview/knowledge-db/stats`);
+    const statsJson = await statsRes.json();
+    assert.equal(statsRes.status, 200);
+    assert.equal(statsJson.success, true);
+    assert.ok(statsJson.data.totalKnowledgeEntries >= 1590, `Expected >=1590 unified entries, got ${statsJson.data.totalKnowledgeEntries}`);
+    assert.ok(statsJson.data.externalBlueprintsCount >= 14, 'Expected >=14 multi-source external blueprints');
+    assert.ok(statsJson.data.referenceCorpusCount >= 180, 'Expected >=180 external reference corpus entries');
+    assert.equal(statsJson.data.sourcesCount, 8);
+    const sourceIds = new Set((statsJson.data.sources || []).map(s => s.id));
+    for (const expectedSource of [
+      'connectcv-seed',
+      'interviewing-io-transcripts',
+      'google-rework-bars',
+      'tech-interview-handbook',
+      'hf-ladderteam-transcripts',
+      'hf-ai-mock-and-juasdexter',
+      'hf-interviewbench',
+      'qa-testing-practitioner-corpus'
+    ]) {
+      assert.equal(sourceIds.has(expectedSource), true, `Missing knowledge source: ${expectedSource}`);
+    }
+
+    const t0 = Date.now();
+    const fastQuery = knowledgeDb.retrieveGroundedBlueprints({
+      industry: 'software-engineering',
+      level: 'junior',
+      jobTitle: 'Backend Node.js Developer',
+      jdText: 'PostgreSQL Redis REST API concurrency testing',
+      limit: 6
+    });
+    const elapsedMs = Date.now() - t0;
+    assert.ok(fastQuery.blueprints.length > 0 || fastQuery.references.length > 0);
+    assert.ok(elapsedMs < 50, `Expected fast indexed DB retrieval (<50ms), took ${elapsedMs}ms`);
+
+    // 2. Full project extraction across CV + Portfolio WITHOUT static 1-2 cutoff
+    const fiveProjectsProfile = {
+      summary: 'Kỹ sư Backend & Thiết kế hệ thống 2 năm kinh nghiệm',
+      skills: ['Node.js', 'PostgreSQL', 'Redis', 'REST API', 'Figma'],
+      projects: [
+        { title: 'Poster Su Kien CLB', role: 'Designer', technologies: ['Photoshop', 'Illustrator'], description: 'Thiết kế ấn phẩm truyền thông sự kiện trường.' },
+        { title: 'Landing Page Gioi Thieu Khoa', role: 'Frontend', technologies: ['HTML', 'CSS'], description: 'Trang tin tức tĩnh.' },
+        { title: 'Payment & Inventory Checkout Engine', role: 'Backend Developer', technologies: ['Node.js', 'PostgreSQL', 'Redis'], description: 'Xây API trừ tồn kho chống oversell bằng Redis lock và transaction PostgreSQL.' }
+      ],
+      portfolioProjects: [
+        { title: 'Realtime Flash-Sale Queue Service', role: 'Backend Lead', technologies: ['Node.js', 'Redis', 'Docker'], description: 'Xử lý hàng đợi 1200 req/s khi mở bán flash sale.' },
+        { title: 'Bo Nhan Dien Ca Phe Moc', role: 'Brand Designer', technologies: ['Branding', 'Illustrator'], description: 'Thiết kế bao bì sản phẩm.' }
+      ]
+    };
+
+    const extracted = projectCtxSvc.extractAllCandidateProjects(fiveProjectsProfile);
+    assert.equal(extracted.projects.length, 5, 'Must keep ALL 5 CV + Portfolio projects for model evaluation (never hardcode 1-2 cutoff)');
+
+    // 3. Deterministic/Model project selection against Backend JD picks the 2 Redis/PostgreSQL backend projects, ignoring poster/brand design!
+    const prepared = await projectCtxSvc.prepareTailoredSessionQuestions({
+      industry: 'software-engineering',
+      level: 'junior',
+      jobTitle: 'Backend Developer',
+      jdText: 'Tuyển Backend Node.js phát triển REST API, tối ưu PostgreSQL transaction và Redis locking cho hệ thống đặt hàng.',
+      candidateProfile: fiveProjectsProfile,
+      allowModelCall: false
+    });
+    assert.ok(prepared.selectedProjects.length >= 1 && prepared.selectedProjects.length <= 2);
+    assert.ok(/Payment|Flash-Sale/i.test(prepared.selectedProjects[0].title), `Top selected project must match Backend JD, got "${prepared.selectedProjects[0].title}"`);
+    assert.ok(prepared.questions.length >= 1);
+
+    // 4. Anti-Hallucination Grounding Validator rejects unmentioned tech stack, invented %, and yes/no phrasing!
+    const baseRubricFields = {
+      answerType: 'scenario',
+      keyPoints: ['Nêu rõ hành động cá nhân trực tiếp xử lý trên hệ thống', 'Giải thích cơ chế và cách đo kiểm chứng thực tế'],
+      redFlags: ['Nói chung chung không có bằng chứng xử lý thực tế']
+    };
+    const allowedCtx = 'Node.js PostgreSQL Redis REST API Payment Inventory Checkout Engine';
+    const hallucinatedTech = projectCtxSvc.validateAdaptedQuestionGrounding(
+      { ...baseRubricFields, question: 'Trong dự án Payment Inventory Checkout Engine, bạn đã cấu hình Kubernetes và Kafka như thế nào để chịu tải?' },
+      allowedCtx
+    );
+    assert.equal(hallucinatedTech.valid, false, 'Must reject ungrounded Kubernetes/Kafka not in JD/profile');
+    assert.ok(hallucinatedTech.reason.includes('hallucinated_tech'));
+
+    const hallucinatedPct = projectCtxSvc.validateAdaptedQuestionGrounding(
+      { ...baseRubricFields, question: 'Trong dự án Payment Inventory Checkout Engine, cách bạn tối ưu Redis đã giúp giảm 47% độ trễ như thế nào?' },
+      allowedCtx
+    );
+    assert.equal(hallucinatedPct.valid, false, 'Must reject invented 47% metric not present in CV/Portfolio/JD');
+    assert.ok(hallucinatedPct.reason.includes('hallucinated_metric'));
+
+    const closedYesNo = projectCtxSvc.validateAdaptedQuestionGrounding(
+      { ...baseRubricFields, question: 'Trong dự án Payment Inventory Checkout Engine, bạn có từng dùng Redis chưa và có gặp lỗi không?' },
+      allowedCtx
+    );
+    assert.equal(closedYesNo.valid, false, 'Must reject closed yes/no adapted questions');
+    assert.equal(closedYesNo.reason, 'closed_yes_no');
+
+    const groundedOpen = projectCtxSvc.validateAdaptedQuestionGrounding(
+      { ...baseRubricFields, question: 'Trong dự án Payment & Inventory Checkout Engine (Node.js, Redis, PostgreSQL), chính tay bạn đã thiết kế và kiểm chứng cơ chế nào để tránh xung đột dữ liệu?' },
+      allowedCtx
+    );
+    assert.equal(groundedOpen.valid, true);
+
+    // 5. End-to-end /live-chat start injects tailored project question into Stage 2!
+    const startWithProfile = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'start',
+      jobTitle: 'Backend Developer',
+      level: 'junior',
+      jdText: 'Phát triển REST API bằng Node.js, PostgreSQL, Redis lock cho thanh toán và tồn kho.',
+      candidateProfile: fiveProjectsProfile,
+      maxQuestions: 5
+    });
+    assert.equal(startWithProfile.status, 200);
+    assert.ok(Array.isArray(startWithProfile.body.data.tailoredQuestionIds) && startWithProfile.body.data.tailoredQuestionIds.length >= 1);
+    const firstQ = startWithProfile.body.data.currentQuestion;
+    const introGood = 'Em có 2 năm làm Backend Developer dùng Node.js, PostgreSQL và Redis; em trực tiếp làm luồng trừ tồn kho và thanh toán trong dự án Payment Engine, giúp giảm p95 latency từ 420ms xuống 95ms qua kiểm thử tải và zero oversell, và ứng tuyển để giải bài toán chịu tải lớn của công ty.';
+    const turnToStage2 = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'reply',
+      jobTitle: 'Backend Developer',
+      industry: 'software-engineering',
+      level: 'junior',
+      currentQuestionId: firstQ.id,
+      askedQuestionIds: startWithProfile.body.data.askedQuestionIds,
+      tailoredQuestionIds: startWithProfile.body.data.tailoredQuestionIds,
+      maxQuestions: 5,
+      history: [
+        { role: 'interviewer', message: startWithProfile.body.data.interviewerReply, questionId: firstQ.id },
+        { role: 'candidate', message: introGood }
+      ],
+      message: introGood
+    });
+    assert.equal(turnToStage2.status, 200);
+    assert.equal(turnToStage2.body.data.isFollowUp, false, 'Solid self-intro advances cleanly to Stage 2 tailored project question');
+    assert.equal(
+      startWithProfile.body.data.tailoredQuestionIds.includes(turnToStage2.body.data.currentQuestion.id),
+      true,
+      'Stage 2 must immediately prioritize tailored JD/Project question'
+    );
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test('Upgrade Part 3: Multi-Turn Laddering Probing, We-Bias Challenge & All Smart Stop Conditions + Hard Depth Cap', async () => {
+  const server = buildTestServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const policy = require('../features/connectcv/src/services/interviewTurnPolicy');
+
+  try {
+    const qBackend = bank.selectQuestion({
+      industry: 'software-engineering',
+      level: 'junior',
+      jobTitle: 'Backend Developer',
+      excludeTopics: ['opening-self-intro']
+    });
+    assert.ok(qBackend);
+
+    // 1. We-Bias triggers ownership_gap probe (depth 0 -> isFollowUp: true, followUpDepth: 1)
+    const weBiasAns = 'Trong dự án vừa rồi nhóm em làm cùng nhau, tụi em tối ưu truy vấn database và API caching nên chạy khá ổn định và đáp ứng đúng yêu cầu ạ.';
+    const p1 = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'reply',
+      jobTitle: 'Backend Developer',
+      industry: 'software-engineering',
+      level: 'junior',
+      currentQuestionId: qBackend.id,
+      askedQuestionIds: [qBackend.id],
+      followUpDepth: 0,
+      history: [
+        { role: 'interviewer', message: qBackend.question, questionId: qBackend.id },
+        { role: 'candidate', message: weBiasAns }
+      ],
+      message: weBiasAns
+    });
+    assert.equal(p1.status, 200);
+    assert.equal(p1.body.data.isFollowUp, true, 'We-bias answer must trigger follow-up probe');
+    assert.equal(p1.body.data.followUpDepth, 1);
+    assert.equal(p1.body.data.probeMetadata?.probeType, 'ownership_gap');
+    assert.equal(p1.body.data.currentQuestion.id, qBackend.id, 'Follow-up probe stays on current question');
+    assert.ok(p1.body.data.activeProbeQuestion && p1.body.data.activeProbeQuestion.endsWith('?'));
+
+    // 2. Follow-up resolved with specific individual action + mechanism + rollback & before/after metric -> stops cleanly (resolved_adequate)!
+    const personalProofAns = 'Chính em trực tiếp khoanh vùng bằng số liệu latency trước và sau khi deploy trên log PostgreSQL, phát hiện truy vấn N+1 gây chậm. Do ảnh hưởng p95 vượt ngưỡng, em quyết định rollback bản release để ổn định ngay cho người dùng rồi đo lại p95 từ 620ms trở về 110ms, sau đó mới tối ưu index và deploy lại.';
+    const pResolved = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'reply',
+      jobTitle: 'Backend Developer',
+      industry: 'software-engineering',
+      level: 'junior',
+      currentQuestionId: qBackend.id,
+      activeProbeQuestion: p1.body.data.activeProbeQuestion,
+      askedQuestionIds: p1.body.data.askedQuestionIds,
+      followUpDepth: 1,
+      history: [
+        { role: 'interviewer', message: qBackend.question, questionId: qBackend.id },
+        { role: 'candidate', message: weBiasAns },
+        { role: 'interviewer', message: p1.body.data.interviewerReply, questionId: qBackend.id, isFollowUp: true },
+        { role: 'candidate', message: personalProofAns }
+      ],
+      message: personalProofAns
+    });
+    assert.equal(pResolved.status, 200);
+    assert.equal(pResolved.body.data.isFollowUp, false, 'Proven individual ownership & baseline metric must resolve probe and move on');
+    assert.equal(pResolved.body.data.probeMetadata?.stopReason, 'resolved_adequate');
+    assert.notEqual(pResolved.body.data.currentQuestion?.id, qBackend.id);
+
+    // 3. Probe followed by honest admission of not knowing -> stops probing immediately (admitted_unknown_or_skipped)!
+    const admitUnknownRes = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'reply',
+      jobTitle: 'Backend Developer',
+      industry: 'software-engineering',
+      level: 'junior',
+      currentQuestionId: qBackend.id,
+      activeProbeQuestion: p1.body.data.activeProbeQuestion,
+      askedQuestionIds: p1.body.data.askedQuestionIds,
+      followUpDepth: 1,
+      history: [
+        { role: 'interviewer', message: qBackend.question, questionId: qBackend.id },
+        { role: 'candidate', message: weBiasAns },
+        { role: 'interviewer', message: p1.body.data.interviewerReply, questionId: qBackend.id, isFollowUp: true },
+        { role: 'candidate', message: 'Dạ phần index chuyên sâu đó thực ra bạn senior làm nên em chưa từng tự làm trực tiếp và không rõ cách đọc EXPLAIN đâu ạ.' }
+      ],
+      message: 'Dạ phần index chuyên sâu đó thực ra bạn senior làm nên em chưa từng tự làm trực tiếp và không rõ cách đọc EXPLAIN đâu ạ.'
+    });
+    assert.equal(admitUnknownRes.status, 200);
+    assert.equal(admitUnknownRes.body.data.isFollowUp, false);
+    assert.equal(admitUnknownRes.body.data.probeMetadata?.stopReason, 'admitted_unknown_or_skipped');
+
+    // 4. Probe followed by repeated evasion / low-substance bluffing at depth 1 -> confirmed_competency_gap!
+    const evasiveFollowUp = 'Dạ nói chung thì tụi em cứ làm theo quy trình bình thường cho ổn định ạ';
+    const gapRes = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'reply',
+      jobTitle: 'Backend Developer',
+      industry: 'software-engineering',
+      level: 'junior',
+      currentQuestionId: qBackend.id,
+      activeProbeQuestion: p1.body.data.activeProbeQuestion,
+      askedQuestionIds: p1.body.data.askedQuestionIds,
+      followUpDepth: 1,
+      history: [
+        { role: 'interviewer', message: qBackend.question, questionId: qBackend.id },
+        { role: 'candidate', message: 'Dạ nhóm em làm cho nhanh ạ' },
+        { role: 'interviewer', message: p1.body.data.interviewerReply, questionId: qBackend.id, isFollowUp: true },
+        { role: 'candidate', message: evasiveFollowUp }
+      ],
+      message: evasiveFollowUp
+    });
+    assert.equal(gapRes.status, 200);
+    assert.equal(gapRes.body.data.isFollowUp, false, 'Confirmed evasion/superficial filler after probing must stop cleanly');
+    assert.equal(gapRes.body.data.probeMetadata?.stopReason, 'confirmed_competency_gap');
+    assert.ok(gapRes.body.data.coaching.scoreEstimate <= 4.2);
+
+    // 5. Probe followed by fabricated numbers at depth 1 -> confirmed_fabrication!
+    const fabFollowUp = 'Em cam kết 100% không bao giờ có lỗi gì và hệ thống đạt 9000% hiệu năng hơn chuẩn ạ.';
+    const fabStopRes = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'reply',
+      jobTitle: 'Backend Developer',
+      industry: 'software-engineering',
+      level: 'junior',
+      currentQuestionId: qBackend.id,
+      activeProbeQuestion: p1.body.data.activeProbeQuestion,
+      askedQuestionIds: p1.body.data.askedQuestionIds,
+      followUpDepth: 1,
+      history: [
+        { role: 'interviewer', message: qBackend.question, questionId: qBackend.id },
+        { role: 'candidate', message: 'Em tự tối ưu toàn bộ API rất nhanh.' },
+        { role: 'interviewer', message: p1.body.data.interviewerReply, questionId: qBackend.id, isFollowUp: true },
+        { role: 'candidate', message: fabFollowUp }
+      ],
+      message: fabFollowUp
+    });
+    assert.equal(fabStopRes.status, 200);
+    assert.equal(fabStopRes.body.data.isFollowUp, false);
+    assert.equal(fabStopRes.body.data.probeMetadata?.stopReason, 'confirmed_fabrication');
+    assert.ok(fabStopRes.body.data.coaching.scoreEstimate <= 2.5);
+
+    // 6. Hard cap at followUpDepth >= 3 guarantees zero infinite probing loops
+    const capDecision = policy.decideLadderingProbe({
+      input: { allowFollowUp: true, followUpDepth: 3, currentTopic: 'technical', candidateAnswer: 'Em thêm cache Redis nhưng chưa đo kỹ.' },
+      detEval: { redFlagsTriggered: [], probingSignals: { primaryTrigger: 'unverified_claim_or_metric' } },
+      model: null,
+      finalScore: 5.5,
+      isFabricated: false,
+      isMidSalaryQuestion: false
+    });
+    assert.equal(capDecision.shouldProbe, false);
+    assert.equal(capDecision.stopReason, 'max_probe_cap');
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test('Upgrade Part 4 & 5: Strict BARS/STAR Caps, Red Flags, Summary Skip Coverage Penalty, Closing Q&A (ask_hr), Contextual Transcribe & UI Guards', async () => {
+  const { analyzeAnswerAgainstRubric, computeUnifiedScore } = require('../features/connectcv/src/services/interviewEvaluationService');
+  const server = buildTestServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  try {
+    // 1. Behavioral answer missing Action (A) or Result (R) MUST be capped strictly <= 5.5
+    const noResultStar = analyzeAnswerAgainstRubric({
+      question: 'Hãy kể một lần bạn xử lý xung đột yêu cầu với stakeholder.',
+      candidateAnswer: 'Trong dự án trước bối cảnh nhóm gặp bất đồng giữa bộ phận thiết kế và kinh doanh về tiến độ ra mắt sản phẩm mới, nhiệm vụ lúc đó rất gấp và căng thẳng trên toàn đội.',
+      answerType: 'behavioral',
+      level: 'junior',
+      keyPoints: ['Bối cảnh xung đột', 'Hành động lắng nghe và thương lượng', 'Kết quả đạt được']
+    });
+    assert.ok(noResultStar.score <= 5.5, `Behavioral answer missing concrete Action/Result must be strictly capped <= 5.5, got ${noResultStar.score}`);
+
+    // 2. Red Flag answer (skipping tests / blaming teammates) triggers severe penalty & cap <= 4.6
+    const redFlagEval = analyzeAnswerAgainstRubric({
+      question: 'Bạn làm gì khi phát hiện lỗi nghiêm trọng sát giờ release?',
+      candidateAnswer: 'Lỗi hoàn toàn do đồng nghiệp viết ẩu, nhưng vì sát deadline nên không cần kiểm thử kỹ nữa mà cứ sửa thẳng trên production cho nhanh.',
+      answerType: 'scenario',
+      level: 'junior',
+      keyPoints: ['Khoanh vùng lỗi', 'Rollback hoặc hotfix có kiểm thử', 'Báo cáo rủi ro']
+    });
+    assert.ok(redFlagEval.redFlagsTriggered.length > 0, 'Must detect Red Flag patterns');
+    assert.ok(redFlagEval.score <= 4.6, `Red flag answer must be capped <= 4.6, got ${redFlagEval.score}`);
+
+    // 3. Harsh LLM evaluation (< 4.5) must NEVER be inflated above 5.2 by keyword coincidence!
+    const unifiedStrict = computeUnifiedScore(
+      { score: 7.4, fabricationDetected: false, redFlagsTriggered: [] },
+      { score: 3.4, relevance: 'on_topic', correctness: 'incorrect' }
+    );
+    assert.ok(unifiedStrict <= 5.2, `Harsh LLM rating 3.4 must pull score down strictly (<=5.2), got ${unifiedStrict}`);
+
+    // 4. Summary skip coverage penalty: skipping 1 out of 2 questions reduces overallScore strictly vs only 1 answered
+    const goodQ = bank.selectQuestion({ industry: 'product-project', level: 'senior', jobTitle: 'Product Manager' });
+    const skipQ = bank.selectQuestion({ industry: 'product-project', level: 'senior', jobTitle: 'Product Manager', excludeIds: [goodQ.id] });
+    const goodAnsText = 'Tôi có 5 năm làm Product Manager sản phẩm SaaS B2B, trực tiếp dẫn dắt roadmap thanh toán và tối ưu onboarding giúp tăng 22% kích hoạt tài khoản; tôi ứng tuyển vì muốn giải bài toán tăng trưởng bền vững.';
+    const noSkipSum = await postJson(baseUrl, '/api/interview/live-summary', {
+      jobTitle: 'Product Manager',
+      reportVersion: 2,
+      history: [
+        { role: 'interviewer', message: goodQ.question, questionId: goodQ.id },
+        { role: 'candidate', message: goodAnsText }
+      ]
+    });
+    const withSkipSum = await postJson(baseUrl, '/api/interview/live-summary', {
+      jobTitle: 'Product Manager',
+      reportVersion: 2,
+      history: [
+        { role: 'interviewer', message: goodQ.question, questionId: goodQ.id },
+        { role: 'candidate', message: goodAnsText },
+        { role: 'interviewer', message: skipQ.question, questionId: skipQ.id },
+        { role: 'candidate', message: '[Bỏ qua câu hỏi này — Xem hướng dẫn trả lời]' }
+      ]
+    });
+    assert.equal(noSkipSum.status, 200);
+    assert.equal(withSkipSum.status, 200);
+    assert.ok(
+      withSkipSum.body.data.overallScore < noSkipSum.body.data.overallScore,
+      `Skipping question must reduce overallScore (${withSkipSum.body.data.overallScore} < ${noSkipSum.body.data.overallScore})`
+    );
+
+    // 5. Closing Q&A (action: 'ask_hr') responds cleanly in Stage 4
+    const askHrRes = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'ask_hr',
+      jobTitle: 'Backend Developer',
+      level: 'junior',
+      jdText: 'Node.js PostgreSQL',
+      askedQuestionIds: ['q1', 'q2', 'q3'],
+      history: [
+        { role: 'interviewer', message: 'Đây là câu hỏi cuối cùng trong phiên phỏng vấn hôm nay...' },
+        { role: 'candidate', message: 'Kỳ vọng của anh chị với vị trí này trong 60 ngày đầu là gì ạ?' }
+      ],
+      message: 'Kỳ vọng của anh chị với vị trí này trong 60 ngày đầu là gì ạ?'
+    });
+    assert.equal(askHrRes.status, 200);
+    assert.equal(askHrRes.body.data.stage, 4);
+    assert.equal(askHrRes.body.data.interviewPhase, 'completed');
+    assert.equal(askHrRes.body.data.sessionComplete, true);
+    assert.ok(askHrRes.body.data.interviewerReply.length > 30);
+
+    // 6. Contextual /api/interview/transcribe rejects invalid payloads (400) & degrades safely with domain hints (200)
+    const badMimeTx = await postJson(baseUrl, '/api/interview/transcribe', {
+      audioBase64: 'UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=',
+      mimeType: 'application/x-msdownload'
+    });
+    assert.equal(badMimeTx.status, 400);
+
+    const validWavTx = await postJson(baseUrl, '/api/interview/transcribe', {
+      audioBase64: 'UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=',
+      mimeType: 'audio/wav',
+      jobTitle: 'Backend Developer',
+      jdText: 'Node.js Redis PostgreSQL',
+      currentQuestion: 'Hãy giải thích cơ chế locking trên Redis?',
+      projectContext: 'Payment Checkout Engine: Node.js, Redis, PostgreSQL'
+    });
+    assert.equal(validWavTx.status, 200);
+    assert.ok(typeof validWavTx.body.transcript === 'string');
+
+    // 7. Upgraded connectcv/index.html static UI & resource-cleanup guards (keep 1 single Full mode + niche role search!)
+    const indexHtml = fs.readFileSync(path.join(__dirname, '../../connectcv/index.html'), 'utf8');
+    assert.equal(indexHtml.includes('id="intMaxQuestionsSelect"'), false, 'Must have ONLY 1 single Full mode (no split mode/length selector)');
+    assert.ok(indexHtml.includes('id="spaRoleNicheBox"'), 'UI must show industry niche role suggestions below search');
+    assert.ok(indexHtml.includes('id="spaRoleNicheChips"'), 'UI must include niche role chips container');
+    assert.ok(indexHtml.includes('id="spaProfileSyncBadge"'), 'UI must include CV/Portfolio sync badge');
+    assert.ok(indexHtml.includes('id="spaPastHistoryCard"'), 'UI must include past interview history card');
+    assert.ok(indexHtml.includes('id="btnSpaInterruptAI"'), 'UI must include interrupt AI button');
+    assert.ok(indexHtml.includes('id="spaGeminiSttToggle"'), 'UI must include hybrid Gemini STT toggle');
+    assert.ok(indexHtml.includes('id="spaClosingQaCard"'), 'UI must include Stage 4 Closing Q&A card');
+    assert.ok(indexHtml.includes('function practiceInterviewForCurrentJob()'), 'Job modal must wire Practice Interview button');
+    assert.ok(indexHtml.includes('function releaseSpaMicCapture()'), 'UI must clean up MediaStream tracks & AudioContext');
+    assert.ok(indexHtml.includes('URL.revokeObjectURL('), 'UI must revoke audio Blob URLs after playback');
+    assert.equal(indexHtml.includes('Chế độ 3 vòng tách rời'), false, 'Must keep 1 single Full Interview mode as requested');
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test('Upgrade UI Role Search: Covers ALL 18 Industries, Niche Filtering (e.g. Cybersecurity/ATTT), Progressive Narrowing & Relevance Ranking', () => {
+  const vm = require('node:vm');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '../../connectcv/index.html'), 'utf8');
+  const startMarker = 'const SPA_CAREER_DIRECTORY = [';
+  const startIdx = indexHtml.indexOf(startMarker);
+  const scoreEndIdx = indexHtml.indexOf('function appendHighlightedRoleTitle(', startIdx);
+  assert.ok(startIdx > 0 && scoreEndIdx > startIdx, 'Must locate SPA_CAREER_DIRECTORY & scoreAndFilterSpaRoles in connectcv/index.html');
+
+  const searchSlice = indexHtml.slice(startIdx, scoreEndIdx);
+
+  const sandbox = {
+    allJobsList: [],
+    Map,
+    Set,
+    Array,
+    String,
+    RegExp
+  };
+  vm.runInNewContext(`${searchSlice}\nthis._exports = { SPA_CAREER_DIRECTORY, rebuildSpaFlatRoleCatalog, scoreAndFilterSpaRoles, foldSpaSearchText };`, sandbox);
+
+  const { SPA_CAREER_DIRECTORY, rebuildSpaFlatRoleCatalog, scoreAndFilterSpaRoles } = sandbox._exports;
+  const backendCatalogIds = bank.catalog().industries.map(i => i.id);
+
+  // 1. Every single one of all 18 backend industries must be covered in SPA_CAREER_DIRECTORY
+  const uiIndIds = new Set(SPA_CAREER_DIRECTORY.map(d => d.industryId));
+  for (const id of backendCatalogIds) {
+    assert.equal(uiIndIds.has(id), true, `UI career directory missing industry: ${id}`);
+  }
+  assert.equal(uiIndIds.size, 18);
+
+  rebuildSpaFlatRoleCatalog(bank.catalog().industries);
+
+  // 2. Niche filtering: selecting An toàn thông tin (cybersecurity) shows SOC, Pentester, AppSec, GRC, Cloud Security...
+  const atttNiche = scoreAndFilterSpaRoles('', 'cybersecurity');
+  assert.ok(atttNiche.length >= 6);
+  assert.equal(atttNiche.every(x => x.item.industryId === 'cybersecurity'), true);
+  assert.ok(atttNiche.some(x => /SOC Analyst/i.test(x.item.title)));
+  assert.ok(atttNiche.some(x => /Pentester/i.test(x.item.title)));
+  assert.ok(atttNiche.some(x => /AppSec/i.test(x.item.title)));
+
+  // 3. Progressive narrowing ("k" -> "ke" -> "ke toan" -> "ke toan thue") monotonically shrinks result set
+  const m1 = scoreAndFilterSpaRoles('k', '');
+  const m2 = scoreAndFilterSpaRoles('ke', '');
+  const m3 = scoreAndFilterSpaRoles('ke toan', '');
+  const m4 = scoreAndFilterSpaRoles('ke toan thue', '');
+  assert.ok(m1.length >= m2.length && m2.length >= m3.length && m3.length >= m4.length,
+    `Progressive narrowing failed: ${m1.length} -> ${m2.length} -> ${m3.length} -> ${m4.length}`);
+  assert.equal(m4[0].item.title, 'Kế toán thuế');
+
+  // 4. All 18 industries return niche role suggestions when selected
+  for (const indId of backendCatalogIds) {
+    const indRoles = scoreAndFilterSpaRoles('', indId);
+    assert.ok(indRoles.length >= 4, `Industry ${indId} must have at least 4 niche roles, got ${indRoles.length}`);
+  }
+});
+
+test('Human Conversational Curveball Stress Suite (200+ Checks): Mic Checks, Clarifications, Rambling, Trolling, LLM-First Scoring & 108 Industry×Level Dialogues', async () => {
+  const { computeUnifiedScore, classifyCasualOrNonAnswer } = require('../features/connectcv/src/services/interviewEvaluationService');
+  const { answeredPairs } = require('../features/connectcv/src/services/interviewSummaryGrounding');
+  const server = buildTestServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  try {
+    // A. LLM-first semantic scoring parity (LLM gets primary 75% weight, while strict caps still block bluffing/errors)
+    const semanticPass = computeUnifiedScore(
+      { score: 5.5, hardCap: 9.5, fabricationDetected: false, redFlagsTriggered: [] },
+      { score: 8.4, correctness: 'adequate', relevance: 'on_topic' }
+    );
+    assert.ok(semanticPass >= 7.5, `LLM semantic pass (8.4) must NOT be dragged down below 7.5 by keyword count, got ${semanticPass}`);
+
+    const llmStrictFail = computeUnifiedScore(
+      { score: 7.5, hardCap: 9.5, fabricationDetected: false, redFlagsTriggered: [] },
+      { score: 3.0, correctness: 'incorrect', relevance: 'on_topic' }
+    );
+    assert.ok(llmStrictFail <= 4.2, `LLM strict failure (3.0) must NEVER be inflated above 4.2, got ${llmStrictFail}`);
+
+    // B. Mic checks & casual social greetings NEVER scored as failed 1.6/10 interview answers!
+    const qAttt = bank.selectQuestion({ industry: 'cybersecurity', level: 'junior', excludeTopics: ['opening-self-intro'] });
+    assert.ok(qAttt);
+
+    const micGreetingInputs = [
+      'Alo alo anh nghe rõ em nói không ạ?',
+      'Dạ chào anh, em hơi run một chút đợi em 5 giây nhé',
+      'Test mic 1 2 3 nghe được chưa ạ?',
+      'Hôm nay anh khỏe không ạ, bên anh phỏng vấn lâu không?'
+    ];
+    for (const msg of micGreetingInputs) {
+      const r = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply',
+        jobTitle: 'SOC Analyst',
+        industry: 'cybersecurity',
+        level: 'junior',
+        currentQuestionId: qAttt.id,
+        followUpDepth: 1,
+        history: [
+          { role: 'interviewer', message: qAttt.question, questionId: qAttt.id },
+          { role: 'candidate', message: msg }
+        ],
+        message: msg
+      });
+      assert.equal(r.status, 200);
+      assert.equal(r.body.data.decision, 'conversational', `Mic/greeting "${msg}" must be conversational, not graded fail`);
+      assert.equal(r.body.data.coaching.scoreEstimate, null);
+      assert.equal(r.body.data.currentQuestion.id, qAttt.id, 'Must stay on current question');
+      assert.equal(r.body.data.followUpDepth, 1, 'Conversational banter must NOT burn probing depth');
+    }
+
+    // C. Clarification requests mid-interview stay on current question & do NOT score fail
+    const clarificationInputs = [
+      'Ý anh là hỏi về phần log firewall hay EDR trên endpoint ạ?',
+      'Câu này là anh đang hỏi về dự án nào trong CV của em ạ?',
+      'Anh nhắc lại câu hỏi vừa rồi giúp em được không ạ?',
+      'Em chưa hiểu rõ câu hỏi lắm, anh giải thích cụ thể hơn được không?'
+    ];
+    for (const msg of clarificationInputs) {
+      const r = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply',
+        jobTitle: 'SOC Analyst',
+        industry: 'cybersecurity',
+        level: 'junior',
+        currentQuestionId: qAttt.id,
+        history: [
+          { role: 'interviewer', message: qAttt.question, questionId: qAttt.id },
+          { role: 'candidate', message: msg }
+        ],
+        message: msg
+      });
+      assert.equal(r.status, 200);
+      assert.equal(r.body.data.decision, 'conversational', `Clarification "${msg}" must stay conversational`);
+      assert.equal(r.body.data.coaching.scoreEstimate, null);
+      assert.equal(r.body.data.currentQuestion.id, qAttt.id);
+    }
+
+    // D. Off-topic casual rambling: depth 0 steers back firmly without bogus grading; depth 1 fails harshly and moves on
+    const ramble1 = 'À chuyện là hôm qua em đi uống trà sữa với bạn thân xong trời mưa to quá trời làm kẹt xe nguyên buổi chiều luôn anh.';
+    const rambleRes1 = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'reply',
+      jobTitle: 'SOC Analyst',
+      industry: 'cybersecurity',
+      level: 'junior',
+      currentQuestionId: qAttt.id,
+      followUpDepth: 0,
+      history: [
+        { role: 'interviewer', message: qAttt.question, questionId: qAttt.id },
+        { role: 'candidate', message: ramble1 }
+      ],
+      message: ramble1
+    });
+    assert.equal(rambleRes1.status, 200);
+    assert.equal(rambleRes1.body.data.isFollowUp, true, 'First ramble steers candidate firmly back onto question');
+    assert.equal(rambleRes1.body.data.coaching.scoreEstimate, null);
+
+    const ramble2 = 'Xong tối đó tụi em lại rủ nhau đi ăn lẩu rồi chơi game tới khuya luôn nên quên mất tiêu.';
+    const rambleRes2 = await postJson(baseUrl, '/api/interview/live-chat', {
+      action: 'reply',
+      jobTitle: 'SOC Analyst',
+      industry: 'cybersecurity',
+      level: 'junior',
+      currentQuestionId: qAttt.id,
+      followUpDepth: 1,
+      history: [
+        { role: 'interviewer', message: qAttt.question, questionId: qAttt.id },
+        { role: 'candidate', message: ramble1 },
+        { role: 'interviewer', message: rambleRes1.body.data.interviewerReply, questionId: qAttt.id, isFollowUp: true },
+        { role: 'candidate', message: ramble2 }
+      ],
+      message: ramble2
+    });
+    assert.equal(rambleRes2.status, 200);
+    assert.equal(rambleRes2.body.data.isFollowUp, false, 'Repeated ramble stops probing and moves on');
+    assert.ok(rambleRes2.body.data.coaching.scoreEstimate <= 3.5);
+    assert.match(rambleRes2.body.data.coaching.critique, /lan man|ngoài lề/i);
+
+    // E. Intentional trolling / coping / copy-paste nonsense -> scored <= 2.5 with direct non-generic callout!
+    const trollInputs = [
+      'Em nói bừa đấy haha anh tin không',
+      'Thôi em copy ChatGPT dán vào cho lẹ nhé',
+      'asdfgh qwert 1234',
+      'Chém gió thôi anh ơi làm đại cho xong'
+    ];
+    for (const msg of trollInputs) {
+      assert.equal(classifyCasualOrNonAnswer(msg).kind, 'troll_or_evasive');
+      const r = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply',
+        jobTitle: 'SOC Analyst',
+        industry: 'cybersecurity',
+        level: 'junior',
+        currentQuestionId: qAttt.id,
+        followUpDepth: 1,
+        history: [
+          { role: 'interviewer', message: qAttt.question, questionId: qAttt.id },
+          { role: 'candidate', message: msg }
+        ],
+        message: msg
+      });
+      assert.equal(r.status, 200);
+      assert.ok(r.body.data.coaching.scoreEstimate <= 2.5, `Troll "${msg}" must score <= 2.5`);
+      assert.match(r.body.data.coaching.critique, /đối phó|đùa cợt/i);
+    }
+
+    // F. Summary Grounding ignores conversational banter/clarifications so overallScore stays fair!
+    const mixedHistory = [
+      { role: 'interviewer', message: qAttt.question, questionId: qAttt.id },
+      { role: 'candidate', message: 'Alo alo anh nghe rõ em nói chưa ạ?', isConversational: true },
+      { role: 'interviewer', message: 'Nghe rõ rồi bạn nhé, bạn trả lời vào câu vừa rồi đi.', questionId: qAttt.id },
+      { role: 'candidate', message: 'Câu này hỏi phần log firewall hay EDR vậy anh?', isConversational: true },
+      { role: 'interviewer', message: 'Cả hai, bạn nêu cách bạn phân tích cảnh báo thực tế.', questionId: qAttt.id },
+      { role: 'candidate', message: qAttt.answerSample }
+    ];
+    const cleanPairs = answeredPairs(mixedHistory);
+    assert.equal(cleanPairs.length, 1, 'Mic check and clarification turns MUST be excluded from graded qaBreakdown');
+
+    // G. Full 18 industries × 6 levels = 108 session starts + realistic first turns + summary across all 18 industries!
+    const allIndustries = bank.catalog().industries.map(i => i.id);
+    const allLevels = ['intern', 'fresher', 'junior', 'middle', 'senior', 'lead'];
+    for (const ind of allIndustries) {
+      const simUserHdr = { 'x-test-user-id': `sim_user_${ind}` };
+      for (const lvl of allLevels) {
+        const st = await postJson(baseUrl, '/api/interview/live-chat', {
+          action: 'start',
+          industry: ind,
+          level: lvl,
+          jobTitle: ind
+        }, simUserHdr);
+        assert.equal(st.status, 200, `Start failed for ${ind}/${lvl}`);
+        assert.ok(st.body.data.currentQuestion?.id);
+        assert.equal(/\b(?:undefined|NaN|null)\b/.test(st.body.data.interviewerReply), false, `Coercion leak in ${ind}/${lvl}`);
+      }
+      // Exercise a complete realistic mini-dialogue for every single industry (start -> clarification -> sample answer -> skip -> summary)
+      const stInd = await postJson(baseUrl, '/api/interview/live-chat', { action: 'start', industry: ind, level: 'junior', jobTitle: ind }, simUserHdr);
+      const qInd1 = stInd.body.data.currentQuestion;
+      const clarifyInd = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply',
+        industry: ind,
+        level: 'junior',
+        jobTitle: ind,
+        currentQuestionId: qInd1.id,
+        history: [
+          { role: 'interviewer', message: stInd.body.data.interviewerReply, questionId: qInd1.id },
+          { role: 'candidate', message: 'Câu này ý anh là tập trung vào dự án nào trong CV của em ạ?' }
+        ],
+        message: 'Câu này ý anh là tập trung vào dự án nào trong CV của em ạ?'
+      }, simUserHdr);
+      assert.equal(clarifyInd.status, 200);
+      assert.equal(clarifyInd.body.data.decision, 'conversational');
+      assert.equal(clarifyInd.body.data.currentQuestion.id, qInd1.id);
+
+      const qBank1 = bank.getQuestion(qInd1.id);
+      const ansInd1 = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply',
+        industry: ind,
+        level: 'junior',
+        jobTitle: ind,
+        currentQuestionId: qInd1.id,
+        askedQuestionIds: clarifyInd.body.data.askedQuestionIds,
+        history: [
+          { role: 'interviewer', message: stInd.body.data.interviewerReply, questionId: qInd1.id },
+          { role: 'candidate', message: qBank1.answerSample }
+        ],
+        message: qBank1.answerSample
+      }, simUserHdr);
+      assert.equal(ansInd1.status, 200);
+      assert.ok(ansInd1.body.data.interviewerReply.length > 20);
+    }
+  } finally {
+    server.closeAllConnections?.();
     server.close();
   }
 });
