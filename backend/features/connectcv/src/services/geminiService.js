@@ -85,6 +85,9 @@ async function callGeminiJSON(prompt, preferredModel = DEFAULT_GEMINI_MODEL, opt
         const genConfig = buildGenerationConfig(modelName, { responseMimeType: 'application/json', maxOutputTokens });
         const model = client.getGenerativeModel({
           model: modelName,
+          ...(typeof options.systemInstruction === 'string' && options.systemInstruction.trim()
+            ? { systemInstruction: options.systemInstruction.trim() }
+            : {}),
           generationConfig: genConfig
         }, { timeout: perAttemptMs });
 

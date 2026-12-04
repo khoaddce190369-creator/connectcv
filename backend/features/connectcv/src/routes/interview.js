@@ -332,7 +332,15 @@ router.post('/live-chat', async (req,res)=>{
    let model=null;
    if(!plan.local){
      try{
-       model=await callGeminiJSON(policy.buildLiveAssessmentPrompt(input),'gemini-3-flash-preview',{timeoutMs:12000,maxOutputTokens:950});
+       model=await callGeminiJSON(
+         policy.buildLiveAssessmentPrompt(input),
+         'gemini-3-flash-preview',
+         {
+           timeoutMs: 16000,
+           maxOutputTokens: 1000,
+           systemInstruction: policy.buildLiveAssessmentSystemPrompt(input)
+         }
+       );
      }catch{
        // Seamless fallback to deterministic BARS & Laddering Probing engine when Gemini is unavailable
      }

@@ -6962,11 +6962,6 @@
           spaFollowUpDepth = data.data.followUpDepth || 0;
           spaConsecutiveSkips = data.data.consecutiveSkips || 0;
 
-          if (data.data.assessmentNotice) {
-            const noticeEl = document.getElementById('spaAssessmentNotice');
-            if (noticeEl) noticeEl.textContent = data.data.assessmentNotice;
-          }
-
           const opening = data.data.interviewerReply || data.data.reply;
           spaIntHistory = [{ role: 'interviewer', message: opening, questionId: spaCurrentQuestion?.id }];
 

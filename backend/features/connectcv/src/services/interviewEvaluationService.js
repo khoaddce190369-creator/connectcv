@@ -622,36 +622,36 @@ function analyzeAnswerAgainstRubric({
     primaryTrigger = 'stress_edge_case';
   }
 
-  // 8. Build STRICT, REALISTIC, NON-SUGARCOATED Hiring Manager Critique
+  // 8. Build STRICT yet natural, specific Hiring Manager Critique (identifying exact missing details)
   let critique = '';
   if (redFlagsTriggered.length > 0) {
-    critique = `Không đạt vòng phỏng vấn (Dính Red Flag — ${score}/10): Bạn mắc lỗi nghiêm trọng mà nhà tuyển dụng đánh trượt ngay: ${redFlagsTriggered.join('; ')}. ${missingKeyPoints.length ? 'Ngoài ra bạn còn bỏ sót tiêu chí cốt lõi: ' + missingKeyPoints.join('; ') + '.' : ''}`;
+    critique = `Dính điểm loại trực tiếp (${score}/10): Bạn mắc lỗi nghiêm trọng mà nhà tuyển dụng đánh trượt ngay (${redFlagsTriggered.join('; ')}). ${missingKeyPoints.length ? 'Bạn cũng chưa làm rõ được: ' + missingKeyPoints.join('; ') + '.' : ''}`;
   } else if (score >= 7.8) {
     const gapTail = missingKeyPoints.length > 0
-      ? ` Tuy nhiên nếu gặp hội đồng tuyển dụng khó, họ sẽ xoáy thêm vào: ${missingKeyPoints.join('; ')}.`
-      : (!hasEdgeCaseOrTradeoffSignal ? ' Để đạt mức Xuất sắc tuyệt đối (Bar Raiser), hãy chủ động nêu luôn giới hạn chịu tải hoặc đánh đổi rủi ro mà không đợi bị hỏi xoáy.' : ' Lập luận chặt chẽ, rõ vai trò cá nhân và có dữ kiện kiểm chứng thuyết phục.');
-    critique = `Đạt chuẩn tuyển dụng (${score}/10): Bạn giải quyết trực diện trọng tâm${matchedKeyPoints.length ? ' (' + matchedKeyPoints.join('; ') + ')' : ''}.${gapTail}`;
+      ? ` Tuy nhiên nếu gặp người phỏng vấn kỹ tính, họ sẽ hỏi sâu thêm về: ${missingKeyPoints.join('; ')}.`
+      : (!hasEdgeCaseOrTradeoffSignal ? ' Để nổi bật hơn nữa, bạn nên nói thêm phần giới hạn chịu tải hoặc đánh đổi rủi ro nếu hệ thống gặp sự cố.' : ' Lập luận rõ ràng, tách được phần việc cá nhân và có bằng chứng kiểm chứng.');
+    critique = `Đạt chuẩn phỏng vấn (${score}/10): Bạn trả lời sát trọng tâm${matchedKeyPoints.length ? ' (' + matchedKeyPoints.join('; ') + ')' : ''}.${gapTail}`;
   } else if (score >= 6.5) {
     const weakSpot = ownershipGap
-      ? 'chưa tách bạch thật sắc vai trò cá nhân khỏi công việc chung của nhóm'
+      ? 'vẫn nói nhiều về nhóm mà chưa tách rõ phần chính tay bạn trực tiếp làm'
       : (missingKeyPoints.length > 0
-          ? `còn thiếu chiều sâu ở ý: ${missingKeyPoints.join('; ')}`
-          : 'chưa phân tích sâu đánh đổi (trade-off) và trường hợp biên khi xảy ra lỗi');
-    critique = `Đạt mức cơ bản nhưng dễ bị mất điểm khi hỏi sâu (${score}/10): Hướng xử lý chính đúng, nhưng bạn ${weakSpot}. Trước Tech Lead/Hiring Manager khắt khe, câu trả lời này mới ở ngưỡng lưỡng lự (Borderline/Leaning Hire).`;
+          ? `còn thiếu ý về ${missingKeyPoints.join('; ')}`
+          : 'chưa phân tích sâu đánh đổi (trade-off) và cách xử lý khi có tình huống bất thường');
+    critique = `Đạt mức cơ bản nhưng còn lửng (${score}/10): Hướng đi của bạn đúng, nhưng bạn ${weakSpot}.`;
   } else if (score >= 4.5) {
     const fatalFlaws = [];
-    if (ownershipGap) fatalFlaws.push('núp bóng "chúng em/nhóm" mà không chứng minh được chính tay bạn làm gì');
+    if (ownershipGap) fatalFlaws.push('bạn đang kể chung sức cả nhóm mà chưa chỉ rõ chính tay bạn đã làm bước nào');
     if (answerType === 'behavioral' && (!starChecks.action || !starChecks.result)) {
-      fatalFlaws.push(`khung STAR bị gãy do thiếu ${!starChecks.action ? 'Hành động trực tiếp (A)' : ''}${!starChecks.action && !starChecks.result ? ' và ' : ''}${!starChecks.result ? 'Kết quả kiểm chứng được (R)' : ''}`);
+      fatalFlaws.push(`thiếu ${!starChecks.action ? 'chi tiết cách chính tay bạn thực hiện' : ''}${!starChecks.action && !starChecks.result ? ' và ' : ''}${!starChecks.result ? 'kết quả cụ thể đo được sau đó' : ''}`);
     }
-    if (hasFluffyClaimOnly) fatalFlaws.push('tuyên bố kết quả cảm tính không có số liệu nền (baseline) hay cách đo');
-    if (missingKeyPoints.length > 0) fatalFlaws.push(`bỏ sót tiêu chí bắt buộc: ${missingKeyPoints.join('; ')}`);
-    critique = `Chưa đạt yêu cầu tuyển dụng (${score}/10 — Dưới chuẩn): Trong phỏng vấn thực tế câu trả lời này sẽ bị đánh giá là nông và thiếu thực chứng do ${fatalFlaws.join('; ') || 'bạn mới nói khái quát mà không giải thích được cơ chế thực thi'}.`;
+    if (hasFluffyClaimOnly) fatalFlaws.push('chỉ nêu kết quả chung chung mà thiếu số liệu trước/sau hay cách đo');
+    if (missingKeyPoints.length > 0) fatalFlaws.push(`chưa đề cập đến: ${missingKeyPoints.join('; ')}`);
+    critique = `Còn nông, chưa đủ sức thuyết phục (${score}/10): Câu trả lời mới lướt bề mặt vì ${fatalFlaws.join('; ') || 'bạn mới kể tên việc chứ chưa đi vào cách làm cụ thể'}.`;
   } else {
-    const missList = missingKeyPoints.length > 0 ? missingKeyPoints.join('; ') : 'cơ chế xử lý gốc rễ, hành động cá nhân trực tiếp và bằng chứng đo lường kết quả';
+    const missList = missingKeyPoints.length > 0 ? missingKeyPoints.join('; ') : 'cách bạn trực tiếp thực hiện, lý do chọn giải pháp và kết quả thực tế';
     critique = isVagueSuperficial
-      ? `Loại ngay ở vòng sàng lọc (${score}/10): Câu trả lời "${rawAns.slice(0, 60)}" hoàn toàn sáo rỗng và cảm tính. Nhà tuyển dụng không chấm điểm cho lời hứa chung chung mà đòi hỏi bằng chứng cụ thể về: ${missList}.`
-      : `Không đạt (${score}/10 — No Hire): Câu trả lời hổng kiến thức trọng tâm và thiếu bằng chứng thực tế. Bạn bỏ sót các tiêu chí cốt lõi: ${missList}.`;
+      ? `Chưa đạt (${score}/10): Câu trả lời "${rawAns.slice(0, 60)}" còn quá chung chung, chưa đưa ra được việc cụ thể hay bằng chứng về: ${missList}.`
+      : `Chưa đạt (${score}/10): Câu trả lời còn thiếu trọng tâm và chưa làm rõ được: ${missList}.`;
   }
 
   // Targeted probing follow-ups

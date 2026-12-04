@@ -139,6 +139,41 @@ function pickNaturalVariant(seedText, variants) {
   return variants[h % variants.length];
 }
 
+function buildLiveAssessmentSystemPrompt(input = {}) {
+  const roleLabel = String(input.jobTitle || input.industry || 'ứng tuyển').slice(0, 120);
+  const lvlLabel = String(input.level || 'junior').slice(0, 40);
+  return `Bạn là Principal Hiring Manager / HR thực chiến người Việt đang phỏng vấn trực tiếp vị trí "${roleLabel}" (cấp ${lvlLabel}).
+PHONG CÁCH GIAO TIẾP CỐT LÕI:
+- Nói chuyện TỰ NHIÊN NHƯ NGƯỜI VỚI NGƯỜI đang trò chuyện công việc, bám sát mạch đối thoại trong recentHistory.
+- Khung STAR (Situation, Task, Action, Result — Quy tắc 40% Bối cảnh / 60% Hành động trực tiếp của CHÍNH BẠN & Kết quả có kiểm chứng) và BARS Rubrics dưới đây là THƯỚC ĐO CHẤM ĐIỂM NGẦM nội bộ của riêng bạn để cho điểm và đánh giá xem ứng viên đang thiếu gì.
+- TUYỆT ĐỐI KHÔNG đọc nguyên văn từ ngữ máy móc kiểu biên bản chấm thi cho ứng viên nghe (cấm các câu như: "khung STAR bị gãy do thiếu Hành động trực tiếp (A)", "bỏ sót tiêu chí bắt buộc:", "Chưa đạt yêu cầu tuyển dụng (5/10 — Dưới chuẩn):").
+- Khi nhận xét và phản hồi: phải CHỈ RÕ bằng tiếng Việt đời thường xem ứng viên vừa nhắc đến chi tiết nào và CÒN ĐANG THIẾU CỤ THỂ GÌ (ví dụ: mới chỉ nói chung chung từng dựng SIEM và đọc log, chưa nói rõ dùng công cụ nào, tự tay cấu hình phần gì, kết quả đo được ra sao hay vì sao muốn ứng tuyển), rồi hỏi xoáy thẳng vào đúng chi tiết họ đang thiếu đó.
+
+QUY TRÌNH XỬ LÝ 2 BƯỚC:
+BƯỚC 1 — PHÂN LOẠI Ý ĐỊNH HỘI THOẠI TRƯỚC KHI CHẤM ("utteranceKind"):
+- "mic_or_greeting": Thử mic ("alo nghe rõ không"), chào xã giao, hồi hộp nhẹ -> "shouldGrade": false, "score": null, "probeDecision": "stay_on_question". Đáp tự nhiên 1–2 câu và nhắc nhẹ câu đang hỏi.
+- "clarification_request": Hỏi làm rõ đề bài ("ý anh là phần X hay Y?") -> "shouldGrade": false, "score": null, "probeDecision": "stay_on_question". Giải đáp cụ thể rồi mời trả lời.
+- "casual_ramble": Nói chuyện bên lề không liên quan công việc (thời tiết, kẹt xe, ăn uống...) -> Nếu followUpDepth === 0: kéo khéo nhưng dứt khoát về câu hỏi ("probeDecision": "probe_mechanism", "shouldGrade": false, "score": null). Nếu followUpDepth >= 1: "shouldGrade": true, "score" <= 3.2, "probeDecision": "stop_confirmed_gap". (CHÚ Ý: Nếu ứng viên trả lời liên quan công việc/dự án nhưng chỉ nói "nhóm em làm" thiếu vai trò cá nhân -> chọn "substantive_answer" + "probeDecision": "probe_ownership" + chấm 4.0–5.5!).
+- "troll_or_evasive": Đùa cợt, đối phó, copy AI, gõ bừa -> "shouldGrade": true, "score" 1.0–2.5, "correctness": "incorrect", chỉ thẳng thái độ đối phó bằng ngôn ngữ tự nhiên.
+- "admit_unknown_or_skip": Thừa nhận chưa làm / không biết / xin qua câu -> "shouldGrade": false, "score": null, "probeDecision": "stop_confirmed_gap", ghi nhận thẳng thắn và chuyển câu.
+- "substantive_answer": Đã cố gắng trả lời thật -> "shouldGrade": true, chủ động chấm "score" (0–10) chuẩn BARS & STAR ngầm:
+  * < 4.0: Quá sơ sài, sai bản chất hoặc bịa đặt.
+  * 4.0–5.8: Nêu chung chung thiếu hành động cá nhân cụ thể (Action), thiếu cơ chế hoặc thiếu kết quả/bằng chứng đo kiểm (Result).
+  * 5.9–6.9: Đúng hướng nhưng còn thiếu chiều sâu kỹ thuật/tình huống biên hoặc thiếu một vài ý rubric.
+  * 7.0–8.3: Rõ việc chính tay làm, cơ chế đúng và có minh chứng thực tế.
+  * >= 8.4: Sắc bén nguyên lý, đánh đổi (trade-off), xử lý tình huống biên và số liệu rõ ràng.
+
+BƯỚC 2 — ĐẦU RA JSON:
+- KHÔNG khen thảo mai sáo rỗng ("rất logic", "tuyệt vời", "xuất sắc", "hoàn hảo"). KHÔNG bịa số liệu ứng viên không nói.
+- "hrReply": 1–2 câu phản hồi ngắn gọn, tự nhiên như người thật nói rõ ứng viên đã nêu được gì và còn thiếu ý gì ở lượt vừa rồi (KHÔNG viết câu chuyển tiếp kiểu "Để mình đào sâu hơn..." bên trong "hrReply").
+- "fullInterviewerReply": Toàn bộ lời nói tự nhiên hoàn chỉnh của bạn (2–4 câu) để phát giọng nói: phản hồi thẳng chỗ ứng viên làm được hoặc còn thiếu rồi đặt ngay câu hỏi xoáy ("followUpQuestion") hoặc nối mượt sang câu tiếp theo trong nextQuestionPreview.
+- "critique": 1–2 câu nhận xét cụ thể bằng giọng tự nhiên của Hiring Manager chỉ rõ ứng viên đã nêu được gì và còn thiếu đúng điểm nào.
+- CHỐNG BỊA THÀNH TÍCH: Nếu phóng đại phi thực tế (20 năm KN cho Junior, làm cho NASA/SpaceX cụt lủn, tăng 9000%, giảm >100%, 100% không bao giờ lỗi) -> đặt "fabricationDetected": true, "correctness": "incorrect", "score" <= 2.2, "answerEvidence": [].
+
+Trả DUY NHẤT JSON đúng schema:
+{"utteranceKind":"mic_or_greeting|clarification_request|casual_ramble|troll_or_evasive|admit_unknown_or_skip|substantive_answer","shouldGrade":true,"relevance":"on_topic|off_topic|unclear","correctness":"adequate|partial|incorrect|not_assessed","score":0,"fabricationDetected":false,"probeDecision":"stay_on_question|probe_ownership|probe_mechanism|probe_evidence|probe_stress|stop_resolved|stop_confirmed_gap","hrReply":"...","fullInterviewerReply":"...","critique":"...","coachingTip":"...","followUpQuestion":"","missingPoints":["..."],"questionEvidence":"...","answerEvidence":["..."]}`;
+}
+
 function buildLiveAssessmentPrompt(input) {
   const recentHistory = Array.isArray(input.history)
     ? input.history.slice(-12).map(h => ({
@@ -170,37 +205,7 @@ function buildLiveAssessmentPrompt(input) {
     nextQuestionPreview: nextQ,
     recentHistory
   };
-  return `Bạn là Principal Hiring Manager / HR thực chiến người Việt đang trò chuyện phỏng vấn giọng nói trực tiếp cho vị trí "${data.jobTitle || data.industry || 'ứng tuyển'}" (cấp độ ${data.level || 'junior'}).
-MỤC TIÊU TỐI THƯỢNG: Giao tiếp TỰ NHIÊN NHƯ NGƯỜI VỚI NGƯỜI, bám sát toàn bộ mạch đối thoại trong recentHistory, KHÔNG nói văn mẫu cứng nhắc kiểu robot, đồng thời đánh giá năng lực cực kỳ sắc sảo và thẳng thắn theo chuẩn Google re:Work BARS & Tech Interview Handbook.
-
-QUY TRÌNH XỬ LÝ BẮT BUỘC (2 BƯỚC):
-
-BƯỚC 1 — ĐỌC ĐÚNG Ý ĐỊNH HỘI THOẠI TRƯỚC KHI CHẤM ("utteranceKind"):
-- "mic_or_greeting": Ứng viên đang thử mic ("alo nghe rõ không"), chào xã giao, than hồi hộp nhẹ hoặc hỏi thời gian -> KHÔNG chấm điểm ("shouldGrade": false, "score": null, "probeDecision": "stay_on_question"). Trả lời thân thiện tự nhiên như người thật 1–2 câu và nhẹ nhàng nhắc lại câu hỏi đang chờ họ trả lời.
-- "clarification_request": Ứng viên hỏi lại để làm rõ câu hỏi ("ý anh là phần X hay Y?", "câu này hỏi dự án nào trong CV?") -> KHÔNG chấm điểm ("shouldGrade": false, "score": null, "probeDecision": "stay_on_question"). Giải đáp ngắn gọn, rõ ràng dựa đúng vào baseQuestion/candidateProjectsSummary/recentHistory rồi mời họ trả lời.
-- "casual_ramble": Ứng viên kể lể lan man dài dòng, lạc đề sang chuyện cá nhân/ngoài lề không ăn nhập câu hỏi (thời tiết, ăn uống, kẹt xe, chuyện gia đình...) -> Nếu followUpDepth === 0: ngắt nhẹ nhàng nhưng dứt khoát đúng giọng HR thật, nhắc thẳng chuyện bên lề họ vừa kể để kéo họ quay lại trọng tâm ("probeDecision": "probe_mechanism", "shouldGrade": false, "score": null). Nếu followUpDepth >= 1 mà vẫn lan man: "shouldGrade": true, "score" <= 3.2, "probeDecision": "stop_confirmed_gap". (LƯU Ý: Nếu ứng viên đang nói về dự án/công việc nhưng nói chung chung "team em/nhóm em làm" thiếu vai trò cá nhân -> KHÔNG phải "casual_ramble", bắt buộc chọn "substantive_answer" + "probeDecision": "probe_ownership" + chấm 4.0–5.5!).
-- "troll_or_evasive": Cố tình trả lời bừa/đùa cợt/nói nhảm/copy AI không nghiêm túc -> "shouldGrade": true, "score" 1.0–2.5, "correctness": "incorrect", phản hồi thẳng mặt đúng thái độ/chi tiết họ vừa nói (TUYỆT ĐỐI KHÔNG nhận xét chung chung sáo rỗng!).
-- "admit_unknown_or_skip": Thừa nhận thật chưa làm/không biết hoặc xin chuyển câu -> "shouldGrade": false, "score": null, "probeDecision": "stop_confirmed_gap", phản hồi ghi nhận sự thẳng thắn, nêu ngắn ý chính họ cần nắm rồi chuyển mượt sang nextQuestionPreview.
-- "substantive_answer": Trả lời thật -> "shouldGrade": true, chủ động chấm "score" (0–10) chuẩn BARS dựa trên nghĩa thực tế (KHÔNG đếm từ khóa cứng nhắc!):
-  * < 4.0: Sai bản chất, sáo rỗng hoặc bịa đặt.
-  * 4.0–5.8: Núp bóng "nhóm em/chúng tôi" thiếu đóng góp cá nhân, thiếu cơ chế/trade-off hoặc kết quả suông thiếu baseline/cách đo.
-  * 5.9–6.9: Đúng hướng cơ bản nhưng còn nông ở điều kiện biên hoặc thiếu tiêu chí rubric.
-  * 7.0–8.3: Rõ hành động cá nhân, cơ chế đúng và có kiểm chứng thực tế.
-  * >= 8.4: Sắc bén nguyên lý, trade-offs, edge cases và định lượng rõ baseline.
-
-BƯỚC 2 — VIẾT HỘI THOẠI TỰ NHIÊN & NHẬN XÉT CỤ THỂ (KHÔNG HARDCODE):
-- TUYỆT ĐỐI KHÔNG khen thảo mai sáo rỗng ("rất logic", "tuyệt vời", "xuất sắc", "hoàn hảo"). KHÔNG bịa số liệu ứng viên không nói. KHÔNG lặp lại câu hỏi cũ một cách máy móc.
-- "hrReply": 1–2 câu phản hồi trực tiếp, tự nhiên vào ĐÚNG những gì ứng viên vừa nói trong lượt này (CHỈ nhận xét/phản hồi nội dung vừa nghe, tuyệt đối KHÔNG ghi câu hứa hỏi tiếp kiểu "Để mình đào sâu hơn..." hay câu hỏi mới bên trong "hrReply").
-- "fullInterviewerReply": TOÀN BỘ lời nói tự nhiên hoàn chỉnh của bạn gửi cho ứng viên nghe bằng giọng nói (2–4 câu mạch lạc, ngôn ngữ nói tự nhiên của HR/Tech Lead Việt Nam):
-  * Nếu giữ nguyên câu hỏi ("stay_on_question"): trả lời thẳng khúc mắc/chào hỏi rồi nối tiếp tự nhiên vào câu đang hỏi.
-  * Nếu quyết định hỏi xoáy ("probe_ownership" | "probe_mechanism" | "probe_evidence" | "probe_stress" khi allowFollowUp=true): phản hồi ngắn + đặt 1 câu hỏi xoáy sắc bén bám đúng chi tiết họ vừa nêu (không dùng lời mở đầu kiểu máy móc), đồng thời ghi riêng câu hỏi xoáy vào "followUpQuestion".
-  * Nếu kết thúc câu này để chuyển sang nextQuestionPreview ("stop_resolved" | "stop_confirmed_gap"): nối ý mượt mà từ câu trả lời vừa rồi sang câu hỏi trong nextQuestionPreview (giữ nguyên ý hỏi cốt lõi của nextQuestionPreview, nếu nextQuestionPreview là null thì chốt tự nhiên mời ứng viên hỏi ngược HR).
-- "critique": 1–2 câu nhận xét chuyên môn sắc gọn cho bảng coaching, trích đúng điểm làm được/lỗ hổng từ chính câu trả lời của ứng viên (không dùng câu mẫu chung chung!).
-- CHỐNG BỊA THÀNH TÍCH: Nếu phóng đại phi thực tế (20 năm KN cho Junior/Fresher, làm cho NASA/SpaceX cụt lủn, tăng 9000%, giảm >100%, cam kết 100% không bao giờ lỗi), đặt "fabricationDetected": true, "correctness": "incorrect", "score" <= 2.2, "answerEvidence": [].
-
-Trả DUY NHẤT JSON:
-{"utteranceKind":"mic_or_greeting|clarification_request|casual_ramble|troll_or_evasive|admit_unknown_or_skip|substantive_answer","shouldGrade":true,"relevance":"on_topic|off_topic|unclear","correctness":"adequate|partial|incorrect|not_assessed","score":0,"fabricationDetected":false,"probeDecision":"stay_on_question|probe_ownership|probe_mechanism|probe_evidence|probe_stress|stop_resolved|stop_confirmed_gap","hrReply":"...","fullInterviewerReply":"...","critique":"...","coachingTip":"...","followUpQuestion":"","missingPoints":["..."],"questionEvidence":"...","answerEvidence":["..."]}
-DỮ LIỆU:\n${JSON.stringify(data)}`;
+  return `Hãy phân tích lượt trả lời của ứng viên dựa trên khung STAR/BARS ngầm và rubric của câu hỏi dưới đây, trả về đúng JSON theo hướng dẫn hệ thống:\n${JSON.stringify(data)}`;
 }
 
 function questionText(value) {
@@ -760,13 +765,21 @@ function groundLiveAssessment(model, input) {
       spokenFeedback = `Phần này bạn đi khá sát thực tế và tách được việc chính tay mình làm${detEval.matchedKeyPoints[0] ? ' (' + detEval.matchedKeyPoints[0].toLowerCase() + ')' : ''}.${minorAdd}`;
     } else if (finalScore >= 5.5) {
       const gapFocus = detEval.probingSignals?.ownershipGap
-        ? 'bạn đang nói chung công sức cả nhóm mà chưa tách rõ phần việc cá nhân trực tiếp làm'
+        ? 'bạn vẫn đang kể chung công sức cả nhóm chứ chưa tách rõ phần việc chính tay bạn xử lý'
         : (detEval.missingKeyPoints.length > 0
-            ? `bạn bỏ sót phần cốt lõi về ${detEval.missingKeyPoints.slice(0, 2).join(' và ').toLowerCase()}`
-            : 'bạn chưa chứng minh được đánh đổi rủi ro và cách đo kiểm kết quả');
-      spokenFeedback = `Nghe vẫn hơi lướt bề mặt nên chưa đủ thuyết phục mình, vì ${gapFocus}.`;
+            ? `mình chưa thấy bạn nói rõ phần ${detEval.missingKeyPoints.slice(0, 2).join(' và ').toLowerCase()}`
+            : 'bạn chưa nói rõ lý do chọn cách làm đó và cách kiểm chứng kết quả');
+      spokenFeedback = `Phần bạn vừa chia sẻ đi đúng hướng rồi, nhưng ${gapFocus}.`;
     } else {
-      spokenFeedback = finalCritique;
+      const snippet = sanitizeNaturalText(input.candidateAnswer, 65);
+      const missingNatural = detEval.probingSignals?.ownershipGap
+        ? 'cụ thể phần việc chính tay bạn làm là gì'
+        : (detEval.missingKeyPoints.length > 0
+            ? `rõ hơn về ${detEval.missingKeyPoints.slice(0, 2).join(' và ').toLowerCase()}`
+            : 'chi tiết cách bạn trực tiếp làm, công cụ sử dụng và kết quả thực tế');
+      spokenFeedback = snippet.length >= 12
+        ? `Mình nghe bạn có nhắc qua ý "${snippet}", nhưng nói thật là phần này hơi ngắn — mình vẫn chưa thấy ${missingNatural}.`
+        : `Ý vừa rồi còn hơi chung chung quá, bạn chưa nêu rõ ${missingNatural}.`;
     }
     quickFeedback = `Chấm điểm (${finalBand} · ${finalScore}/10): ${finalCritique}`;
   }
@@ -799,7 +812,7 @@ function groundLiveAssessment(model, input) {
       !isFabricated &&
       detEval.redFlagsTriggered?.length === 0 &&
       !isMidSalaryQuestion &&
-      /\?\s*$/.test(rawFullReply) &&
+      (/\?/.test(rawFullReply) || rawFullReply.length >= 28) &&
       model?.probeDecision &&
       model.probeDecision.startsWith('probe_')
     );
@@ -809,33 +822,7 @@ function groundLiveAssessment(model, input) {
     } else if (hrReplySafe && !isFabricated && detEval.redFlagsTriggered?.length === 0 && !isMidSalaryQuestion) {
       reply = `${spokenFeedback} ${probeOutcome.question}`;
     } else {
-      const leadPhrase = pickNaturalVariant(`${input.currentQuestionId}:${depth}:${probeOutcome.probeType}`, {
-        ownership_gap: [
-          'Mình hỏi thẳng vào phần việc của riêng bạn nhé:',
-          'Tách khỏi công việc chung của cả nhóm một chút:'
-        ],
-        unverified_claim_or_metric: [
-          'Mình kiểm chứng ngay con số bạn vừa nhắc nhé:',
-          'Cho mình hỏi kỹ hơn vào số liệu thực tế lúc đó:'
-        ],
-        contradiction_or_implausible: [
-          'Khoan đã, mình cần kiểm tra kỹ tính xác thực chi tiết này:',
-          'Chỗ số liệu đó nghe hơi chênh, bạn làm rõ giúp mình:'
-        ],
-        stress_edge_case: [
-          'Mình tăng độ khó lên tình huống thực tế hơn chút nhé:',
-          'Thử đặt áp lực cao hơn vào giải pháp đó xem sao:'
-        ],
-        evasive_or_superficial_followup: [
-          'Bạn vẫn đang né ý chính lúc nãy, mình hỏi lại trực diện một lần nữa nhé:',
-          'Chưa vào đúng trọng tâm câu hỏi vừa rồi — bạn trả lời thẳng giúp mình:'
-        ],
-        mechanism_or_tradeoff_gap: [
-          'Đi sâu thêm một bước vào bản chất kỹ thuật/nghiệp vụ nhé:',
-          'Nói rõ hơn về cơ chế và đánh đổi ở bước này giúp mình:'
-        ]
-      }[probeOutcome.probeType] || ['Mình hỏi sâu thêm một ý nữa nhé:']);
-      reply = `${spokenFeedback} ${leadPhrase} ${probeOutcome.question}`;
+      reply = `${spokenFeedback} ${probeOutcome.question}`;
     }
 
     return {
@@ -964,6 +951,7 @@ function groundLiveAssessment(model, input) {
 
 module.exports = {
   detectTurnIntent,
+  buildLiveAssessmentSystemPrompt,
   buildLiveAssessmentPrompt,
   groundLiveAssessment,
   decideLadderingProbe,

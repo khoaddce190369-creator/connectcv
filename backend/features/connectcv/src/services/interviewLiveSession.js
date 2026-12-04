@@ -379,8 +379,7 @@ function decorateTurn(data, input, plan) {
       requestedLevel: input.requestedLevel || input.level,
       ...(levelNote ? { levelNote } : {}),
       totalQuestionsInBank: plan.totalBankQuestions,
-      bankStatus: 'multi_source_grounded',
-      assessmentNotice: 'Phỏng vấn nghiêm khắc theo chuẩn BARS (Google re:Work & Tech Interview Handbook) · Có hỏi xoáy kiểm chứng đa lượt.'
+      bankStatus: 'multi_source_grounded'
     };
   }
 
@@ -413,8 +412,7 @@ function decorateTurn(data, input, plan) {
       requestedLevel: input.requestedLevel || input.level,
       ...(levelNote ? { levelNote } : {}),
       totalQuestionsInBank: plan.totalBankQuestions,
-      bankStatus: 'multi_source_grounded',
-      assessmentNotice: 'Phỏng vấn nghiêm khắc theo chuẩn BARS (Google re:Work & Tech Interview Handbook) · Có hỏi xoáy kiểm chứng đa lượt.'
+      bankStatus: 'multi_source_grounded'
     };
   }
 
@@ -449,8 +447,7 @@ function decorateTurn(data, input, plan) {
     requestedLevel: input.requestedLevel || input.level,
     ...(levelNote ? { levelNote } : {}),
     totalQuestionsInBank: plan.totalBankQuestions,
-    bankStatus: 'multi_source_grounded',
-    assessmentNotice: 'Phỏng vấn nghiêm khắc theo chuẩn BARS (Google re:Work & Tech Interview Handbook) · Có hỏi xoáy kiểm chứng đa lượt.'
+    bankStatus: 'multi_source_grounded'
   };
 }
 
