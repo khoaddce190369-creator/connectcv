@@ -212,6 +212,10 @@ function groundSummary(result, pairs) {
       ? ['Dấu hiệu phóng đại thành tích hoặc nêu số liệu thiếu cơ sở kiểm chứng thực tế', ...det.rejectedComponents]
       : det.rejectedComponents;
 
+    const modelCritique = (typeof modelMatch?.critique === 'string' && modelMatch.critique.trim().length >= 20)
+      ? modelMatch.critique.trim().slice(0, 800)
+      : '';
+
     return {
       ...pair,
       status: 'evaluated',
@@ -227,8 +231,8 @@ function groundSummary(result, pairs) {
       redFlags: source?.redFlags || [],
       referenceAnswer: source?.answerSample || '',
       critique: (isFabricated && !det.fabricationDetected)
-        ? 'Loại ở vòng kiểm chứng (Red Flag tính khả tín): Câu trả lời nêu số liệu hoặc thành tích thiếu cơ sở kiểm chứng thực tế. Bắt buộc trình bày bằng dự án thật, số liệu nền (baseline) và cách đo cụ thể.'
-        : det.critique,
+        ? 'Số liệu hoặc thành tích vừa nêu chưa khớp thực tế và thiếu căn cứ đo kiểm. Khi phỏng vấn thật, cần trình bày đúng số liệu gốc (baseline) và cách bạn trực tiếp kiểm chứng.'
+        : (modelCritique || det.critique),
       referenceNotice: 'Đáp án mẫu chỉ dùng để đối chiếu phương pháp lập luận; tuyệt đối không học vẹt số liệu không phải của bạn.'
     };
   });
@@ -275,14 +279,19 @@ function groundSummary(result, pairs) {
   }
 
   let finalAdvice = '';
+  const modelOverallAdvice = (typeof result?.overallAdvice === 'string' && result.overallAdvice.trim().length >= 40)
+    ? result.overallAdvice.trim().slice(0, 1500)
+    : '';
   if (overallScore === null) {
-    finalAdvice = 'Bạn đã bỏ qua toàn bộ câu hỏi nên hệ thống không cấp điểm. Hãy nghiên cứu kỹ các tiêu chí ăn điểm và đáp án mẫu bên dưới trước khi mở phiên phỏng vấn lại.';
+    finalAdvice = 'Bạn đã bỏ qua toàn bộ câu hỏi nên chưa có đủ dữ liệu đánh giá. Hãy xem lại phần gợi ý cách trả lời và luyện tập lại từng câu trước khi phỏng vấn thật.';
+  } else if (modelOverallAdvice) {
+    finalAdvice = modelOverallAdvice;
   } else if (overallScore < 5.0) {
-    finalAdvice = 'Đánh giá thẳng thắn từ Hội đồng tuyển dụng: Với phong độ hiện tại, bạn sẽ bị loại ngay từ vòng đầu vì câu trả lời sáo rỗng, thiếu bằng chứng cá nhân hoặc hổng cơ chế nền tảng. Hãy loại bỏ hoàn toàn kiểu trả lời cảm tính/"nhóm em làm", tập giải thích rõ: Nguyên nhân gốc → Chính tay bạn làm bước gì → Đánh đổi rủi ro → Số liệu kiểm chứng trước/sau.';
+    finalAdvice = 'Với phần thể hiện vừa rồi, điểm yếu lớn nhất là bạn trả lời còn ngắn, thiếu chi tiết chính tay mình làm và chưa có số liệu kiểm chứng. Trước khi phỏng vấn thật, hãy chuẩn bị sẵn 2 dự án ruột theo mạch: Bối cảnh bài toán → Bước chính tay bạn làm → Lý do chọn giải pháp/đánh đổi → Kết quả đo được trước và sau.';
   } else if (overallScore < 7.0) {
-    finalAdvice = 'Đánh giá thẳng thắn: Bạn mới dừng ở mức kể lại bề mặt công việc (Borderline / Leaning No Hire). Khi bị xoáy sâu vào đánh đổi kỹ thuật, trường hợp biên hoặc bằng chứng số liệu nền (baseline), lập luận còn lỏng. Hãy rà lại toàn bộ các lỗi bị trừ điểm ở từng lượt bên dưới để nâng lên chuẩn Đạt (7.0+).';
+    finalAdvice = 'Bạn đã đi đúng hướng cơ bản nhưng khi bị hỏi xoáy sâu vào đánh đổi kỹ thuật, trường hợp ngoại lệ hoặc số liệu gốc thì lập luận còn hơi mỏng. Hãy ôn lại các điểm góp ý ở từng lượt bên dưới để tự tin hơn trước hội đồng tuyển dụng khó tính.';
   } else {
-    finalAdvice = 'Bạn đạt ngưỡng tuyển dụng (Hire) nhờ chứng minh được hành động cá nhân, cơ chế thực thi và giữ được lập luận khi bị hỏi xoáy. Để chinh phục hội đồng khó tính nhất (Bar Raiser), hãy chuẩn bị sẵn số liệu phân vị/baseline và phương án dự phòng khi hệ thống lỗi cho mọi dự án trên CV/Portfolio.';
+    finalAdvice = 'Bạn giữ lập luận khá vững, tách rõ được vai trò cá nhân và trả lời sát thực tế khi bị hỏi xoáy. Để nổi bật hơn nữa ở vòng chuyên môn sâu, hãy chuẩn bị thêm phương án xử lý khi hệ thống gặp tải đột biến hoặc lỗi phụ thuộc.';
   }
 
   return {
@@ -294,8 +303,8 @@ function groundSummary(result, pairs) {
     finalAdvice,
     rating,
     summary: overallScore === null
-      ? `Phiên gồm ${pairs.length} lượt hỏi và cả ${skippedCount} lượt đều bị bỏ qua/chưa trả lời, hệ thống giữ trạng thái chưa chấm điểm.`
-      : `Đã chấm nghiêm khắc ${scoredRows.length}/${pairs.length} lượt trả lời thực tế${skippedCount ? ` (khấu trừ tỷ lệ do bỏ qua ${skippedCount} câu)` : ''}, điểm tổng kết đạt ${overallScore}/10 — ${rating}.`
+      ? `Phiên gồm ${pairs.length} lượt hỏi và cả ${skippedCount} lượt đều bị bỏ qua/chưa trả lời.`
+      : `${finalAdvice} (Điểm tổng kết: ${overallScore}/10 — ${rating}${skippedCount ? `, đã khấu trừ do bỏ qua ${skippedCount} câu` : ''}).`
   };
 }
 

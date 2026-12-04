@@ -570,6 +570,10 @@ function analyzeAnswerAgainstRubric({
       if (hasMechanismOrCausalSignal) base += 0.7;
       if (hasOutcomeOrVerifySignal && !hasFluffyClaimOnly) base += 0.9;
       if (hasEdgeCaseOrTradeoffSignal) base += 0.5;
+      // Follow-up answers often dive deep into architecture/metrics outside the original intro rubric keywords
+      if (isFollowUpTurn && wordCount >= 16 && (hasMechanismOrCausalSignal || hasOutcomeOrVerifySignal) && !repCheck.deflectionDetected) {
+        base += 1.6;
+      }
       score = base;
 
       // If 0 full keyPoints matched on a technical/scenario question and not a follow-up turn, cap strictly!
@@ -765,13 +769,16 @@ function classifyCasualOrNonAnswer(rawText = '') {
 function computeUnifiedScore(detEval, modelSignal = null) {
   if (!detEval) return 0;
   const hardCap = typeof detEval.hardCap === 'number' ? detEval.hardCap : 9.5;
-  if (detEval.fabricationDetected || detEval.score <= 2.2) {
+  if (detEval.fabricationDetected || detEval.redFlagsTriggered?.length > 0) {
     return detEval.score;
   }
   if (modelSignal && modelSignal.fabricationDetected === true) {
     return Math.min(detEval.score, 2.2);
   }
   const hasModelNum = modelSignal && typeof modelSignal.score === 'number' && Number.isFinite(modelSignal.score) && modelSignal.score >= 0 && modelSignal.score <= 10;
+  if (!hasModelNum && detEval.score <= 2.2) {
+    return detEval.score;
+  }
   if (hasModelNum) {
     // If LLM judges the answer harshly (< 5.0 or incorrect), respect the strict bar — never let keyword overlap inflate it!
     if (modelSignal.correctness === 'incorrect' || modelSignal.score < 5.0) {

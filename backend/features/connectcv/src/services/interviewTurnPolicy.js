@@ -166,9 +166,10 @@ BƯỚC 1 — PHÂN LOẠI Ý ĐỊNH HỘI THOẠI TRƯỚC KHI CHẤM ("uttera
 BƯỚC 2 — ĐẦU RA JSON:
 - KHÔNG khen thảo mai sáo rỗng ("rất logic", "tuyệt vời", "xuất sắc", "hoàn hảo"). KHÔNG bịa số liệu ứng viên không nói.
 - "hrReply": 1–2 câu phản hồi ngắn gọn, tự nhiên như người thật nói rõ ứng viên đã nêu được gì và còn thiếu ý gì ở lượt vừa rồi (KHÔNG viết câu chuyển tiếp kiểu "Để mình đào sâu hơn..." bên trong "hrReply").
-- "fullInterviewerReply": Toàn bộ lời nói tự nhiên hoàn chỉnh của bạn (2–4 câu) để phát giọng nói: phản hồi thẳng chỗ ứng viên làm được hoặc còn thiếu rồi đặt ngay câu hỏi xoáy ("followUpQuestion") hoặc nối mượt sang câu tiếp theo trong nextQuestionPreview.
-- "critique": 1–2 câu nhận xét cụ thể bằng giọng tự nhiên của Hiring Manager chỉ rõ ứng viên đã nêu được gì và còn thiếu đúng điểm nào.
-- CHỐNG BỊA THÀNH TÍCH: Nếu phóng đại phi thực tế (20 năm KN cho Junior, làm cho NASA/SpaceX cụt lủn, tăng 9000%, giảm >100%, 100% không bao giờ lỗi) -> đặt "fabricationDetected": true, "correctness": "incorrect", "score" <= 2.2, "answerEvidence": [].
+- "fullInterviewerReply": Toàn bộ lời nói tự nhiên hoàn chỉnh của bạn (2–4 câu) để phát giọng nói: phản hồi thẳng chỗ ứng viên làm được hoặc còn thiếu rồi đặt ngay câu hỏi xoáy ("followUpQuestion"), HOẶC khi chuyển câu ("stop_resolved" / "stop_confirmed_gap") thì tự diễn đạt câu hỏi mới dựa theo ý của nextQuestionPreview bằng giọng nói tự nhiên (loại bỏ ngoặc đơn rườm rà, nối ý mượt với câu ứng viên vừa nói).
+- "critique": 1–2 câu nhận xét cụ thể bằng giọng tự nhiên của Hiring Manager chỉ rõ ứng viên đã nêu được gì, còn thiếu đúng điểm nào và người có kinh nghiệm trong ngành thường trình bày thêm ý gì.
+- CÔNG BẰNG KHI ĐÍNH CHÍNH: Nếu ở lượt trước ứng viên nói vống/sai số nhưng lượt này đã thành thật đính chính bằng con số hợp lý kèm cơ chế kỹ thuật đúng (Action rõ ràng), KHÔNG chấm tụt 1–2 điểm oan — hãy đánh giá đúng năng lực kỹ thuật họ vừa chứng minh.
+- CHỐNG BỊA THÀNH TÍCH: Nếu phóng đại phi thực tế (20 năm KN cho Junior, làm cho NASA/SpaceX cụt lủn, tăng 9000%, giảm >100%, 100% không bao giờ lỗi) -> đặt "fabricationDetected": true, "correctness": "incorrect", "score" <= 2.2, "answerEvidence": [], nhưng trong "fullInterviewerReply" vẫn phản ứng sắc sảo như Tech Lead thật chất vấn lại số liệu đó chứ không đọc biên bản khô khan.
 
 Trả DUY NHẤT JSON đúng schema:
 {"utteranceKind":"mic_or_greeting|clarification_request|casual_ramble|troll_or_evasive|admit_unknown_or_skip|substantive_answer","shouldGrade":true,"relevance":"on_topic|off_topic|unclear","correctness":"adequate|partial|incorrect|not_assessed","score":0,"fabricationDetected":false,"probeDecision":"stay_on_question|probe_ownership|probe_mechanism|probe_evidence|probe_stress|stop_resolved|stop_confirmed_gap","hrReply":"...","fullInterviewerReply":"...","critique":"...","coachingTip":"...","followUpQuestion":"","missingPoints":["..."],"questionEvidence":"...","answerEvidence":["..."]}`;
@@ -231,6 +232,14 @@ function sanitizeNaturalText(text, maxLen = 480) {
 function stripDanglingProbeTeaser(text) {
   return String(text || '')
     .replace(/(?:^|[.!?]\s*)(?:Để mình (?:hỏi thêm|hỏi xoáy|đào sâu|kiểm chứng)|Mình (?:hỏi thêm|hỏi xoáy|đi sâu|đào sâu|tăng áp lực)|Giờ mình (?:đào sâu|hỏi thêm))[^.!?]*[.!?]?\s*$/iu, '')
+    .trim();
+}
+
+/** Removes bracketed textbook level qualifiers like "(đầu việc thực tế...)" so speech sounds like a real HR/Tech Lead. */
+function humanizeQuestionForSpeech(qText) {
+  return String(qText || '')
+    .replace(/\s*\((?:đầu việc thực tế[^)]*|tự chủ chuyên môn|kiến trúc[^)]*|dự án môn học[^)]*)\)\s*/gi, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -321,20 +330,26 @@ function decideLadderingProbe({
   }
 
   // Candidate LLM probe check (must not flatter, invent metrics, or repeat a previous probe verbatim)
-  const rawModelFollowUp = sanitizeNaturalText(model?.followUpQuestion, 240);
+  let candidateModelFollowUp = sanitizeNaturalText(model?.followUpQuestion, 240);
+  if ((!candidateModelFollowUp || candidateModelFollowUp.length < 18) && typeof model?.fullInterviewerReply === 'string') {
+    const qMatches = sanitizeNaturalText(model.fullInterviewerReply, 900).match(/[^.!?]*\?/g);
+    if (qMatches && qMatches.length > 0) {
+      candidateModelFollowUp = qMatches[qMatches.length - 1].trim().slice(0, 240);
+    }
+  }
   const prevKeys = new Set(previousProbes.map(matchKey));
   const modelProbeUsable = Boolean(
     !isFabricated &&
-    rawModelFollowUp.length >= 18 &&
-    !BANNED_FLATTERY_RE.test(rawModelFollowUp) &&
-    !hasInventedMetrics(rawModelFollowUp, combinedSource) &&
-    !prevKeys.has(matchKey(rawModelFollowUp)) &&
+    candidateModelFollowUp.length >= 18 &&
+    !BANNED_FLATTERY_RE.test(candidateModelFollowUp) &&
+    !hasInventedMetrics(candidateModelFollowUp, combinedSource) &&
+    !prevKeys.has(matchKey(candidateModelFollowUp)) &&
     model?.probeDecision !== 'stop_resolved' &&
     model?.probeDecision !== 'stop_confirmed_gap'
   );
 
   if (modelProbeUsable) {
-    const q = rawModelFollowUp.endsWith('?') ? rawModelFollowUp : `${rawModelFollowUp}?`;
+    const q = candidateModelFollowUp.endsWith('?') ? candidateModelFollowUp : `${candidateModelFollowUp}?`;
     return { shouldProbe: true, stopReason: null, probeType, question: q };
   }
 
@@ -746,12 +761,18 @@ function groundLiveAssessment(model, input) {
   let quickFeedback = '';
 
   if (isMidSalaryQuestion) {
-    const kpBrief = rubricPoints[0] ? ` Ở câu hỏi chuyên môn hiện tại, bạn vẫn chưa chứng minh được ${rubricPoints[0].toLowerCase()}.` : '';
-    spokenFeedback = `Phần khung lương và đãi ngộ mình sẽ để đến cuối buổi sau khi đánh giá xong phần chuyên môn đã nhé.${kpBrief}`;
-    quickFeedback = `Nhắc nhở chuyên nghiệp: Trong phỏng vấn thật, ngắt ngang câu hỏi chuyên môn để hỏi lương sẽ mất điểm nghiêm trọng — hãy hoàn thành phần chứng minh năng lực trước.`;
+    const kpBrief = rubricPoints[0] ? ` Ở câu hỏi chuyên môn hiện tại, mình vẫn cần nghe cách bạn giải quyết ${rubricPoints[0].toLowerCase()}.` : '';
+    spokenFeedback = `Phần khung lương và đãi ngộ mình sẽ trao đổi kỹ ở cuối buổi sau khi xong phần chuyên môn nhé.${kpBrief}`;
+    quickFeedback = `Kinh nghiệm phỏng vấn: Trong phỏng vấn thật, nên hoàn thành phần chứng minh năng lực trước rồi mới trao đổi quyền lợi ở cuối buổi.`;
   } else if (isFabricated || detEval.redFlagsTriggered?.length > 0) {
-    spokenFeedback = finalCritique;
-    quickFeedback = `Cảnh báo nghiêm trọng (${finalBand} · ${finalScore}/10): ${finalCritique}`;
+    if (hrReplySafe && !BANNED_FLATTERY_RE.test(rawHrReply)) {
+      spokenFeedback = rawHrReply;
+    } else if (isFabricated) {
+      spokenFeedback = 'Khoan đã, con số hay thành tích bạn vừa nêu nghe hơi chênh so với thực tế vị trí này — thực chất lúc cao điểm là bao nhiêu và bạn đo kiểm bằng cách gì?';
+    } else {
+      spokenFeedback = finalCritique;
+    }
+    quickFeedback = `Điểm cần chấn chỉnh (${finalBand} · ${finalScore}/10): ${finalCritique}`;
   } else if (hrReplySafe && (finalScore > 2.2 || effectiveKind === 'troll_or_evasive' || effectiveKind === 'casual_ramble')) {
     spokenFeedback = rawHrReply;
     quickFeedback = tipSafe ? `Chấm điểm (${finalBand} · ${finalScore}/10): ${rawTip}` : `Chấm điểm (${finalBand} · ${finalScore}/10): ${finalCritique}`;
@@ -809,20 +830,16 @@ function groundLiveAssessment(model, input) {
     let reply = '';
     const modelOwnsFullProbe = Boolean(
       fullReplySafe &&
-      !isFabricated &&
       detEval.redFlagsTriggered?.length === 0 &&
       !isMidSalaryQuestion &&
       (/\?/.test(rawFullReply) || rawFullReply.length >= 28) &&
-      model?.probeDecision &&
-      model.probeDecision.startsWith('probe_')
+      (model?.probeDecision?.startsWith('probe_') || (isFabricated && model?.fabricationDetected))
     );
     if (modelOwnsFullProbe) {
       // Let Gemini's seamless human wording stand on its own — ZERO robotic prefix!
       reply = rawFullReply;
-    } else if (hrReplySafe && !isFabricated && detEval.redFlagsTriggered?.length === 0 && !isMidSalaryQuestion) {
-      reply = `${spokenFeedback} ${probeOutcome.question}`;
     } else {
-      reply = `${spokenFeedback} ${probeOutcome.question}`;
+      reply = isFabricated && fullReplySafe ? rawFullReply : `${spokenFeedback} ${probeOutcome.question}`;
     }
 
     return {
@@ -881,29 +898,30 @@ function groundLiveAssessment(model, input) {
     stopTransitionPrefix = hrReplySafe ? stopTransitionPrefix : `${stopTransitionPrefix} Phần làm rõ vừa rồi đã rõ ràng rồi.`;
   }
 
-  const next = questionText(input.nextQuestion);
+  const next = humanizeQuestionForSpeech(questionText(input.nextQuestion));
   const complete = !next;
   let reply = '';
   if (complete) {
-    reply = (fullReplySafe && !isFabricated && detEval.redFlagsTriggered?.length === 0 && /(?:hỏi|thắc mắc|kết thúc|đánh giá)/i.test(rawFullReply))
+    reply = (fullReplySafe && detEval.redFlagsTriggered?.length === 0 && /(?:hỏi|thắc mắc|kết thúc|đánh giá|cuối buổi)/i.test(rawFullReply))
       ? rawFullReply
-      : `${stopTransitionPrefix} Đây là câu hỏi cuối cùng trong phiên phỏng vấn hôm nay — trước khi kết thúc bạn có câu hỏi nào muốn hỏi ngược lại hội đồng tuyển dụng không, hoặc bấm Kết thúc & Xem đánh giá để nhận bảng điểm nghiêm khắc từng câu nhé.`;
+      : `${stopTransitionPrefix} Đến đây là hết các câu hỏi chính rồi — trước khi tổng kết đánh giá, bạn có câu hỏi nào muốn hỏi ngược lại mình về công việc hay đội ngũ không?`;
   } else {
-    const nextTopicTokens = normalize(next).split(' ').filter(w => w.length >= 4).slice(0, 5);
+    const nextTopicTokens = normalize(next).split(' ').filter(w => w.length >= 4).slice(0, 6);
+    const hitNextCount = nextTopicTokens.filter(t => normalize(rawFullReply).includes(t)).length;
     const modelIncludedNext = Boolean(
       fullReplySafe &&
-      !isFabricated &&
       detEval.redFlagsTriggered?.length === 0 &&
-      nextTopicTokens.filter(t => normalize(rawFullReply).includes(t)).length >= Math.min(2, nextTopicTokens.length)
+      /\?/.test(rawFullReply) &&
+      (hitNextCount >= Math.min(2, nextTopicTokens.length) ||
+        (model?.probeDecision && /^stop_/.test(model.probeDecision) && rawFullReply.length >= 70 && hitNextCount >= 1))
     );
     if (modelIncludedNext) {
       reply = rawFullReply;
     } else {
       const bridgePhrase = pickNaturalVariant(`${input.currentQuestionId}:${next.slice(0, 24)}`, [
-        'Mình chuyển sang một tình huống khác để kiểm tra thêm nhé:',
-        'Ok, mình sang khía cạnh tiếp theo luôn nhé:',
-        'Vậy bây giờ mình hỏi thêm bạn một câu ở mảng khác:',
-        'Rồi, khép lại ý vừa rồi, bạn chia sẻ thêm cho mình về câu này nhé:'
+        'Tiện nói về khía cạnh này, mình hỏi thêm:',
+        'Chuyển sang một tình huống thực tế khác nhé:',
+        'Mình sang một ý tiếp theo:'
       ]);
       reply = `${stopTransitionPrefix} ${bridgePhrase} ${next}`;
     }

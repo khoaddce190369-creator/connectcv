@@ -279,12 +279,16 @@ router.post('/live-chat', async (req,res)=>{
    const levelNames={intern:'Intern',fresher:'Fresher',junior:'Junior',middle:'Middle',senior:'Senior',lead:'Lead'};
    const lvl=levelNames[value.requestedLevel||value.level]||'';
    const projHint = (plan.selectedProjects && plan.selectedProjects[0]?.title)
-    ? ` Mình đã xem qua hồ sơ dự án "${stripHtmlAndBidi(plan.selectedProjects[0].title, 80)}" và bản JD của bạn rồi.`
+    ? ` Mình đã xem qua dự án "${stripHtmlAndBidi(plan.selectedProjects[0].title, 80)}" và bản JD của bạn rồi.`
     : '';
+   const rawQ1 = plan.next ? String(plan.next.question || '').trim() : '';
+   const cleanQ1 = rawQ1
+    .replace(/^Để mở đầu buổi phỏng vấn[\s\S]*?(?=bạn hãy\b)/i, '')
+    .replace(/^bạn hãy\s+/i, 'bạn ');
    const intro=roleLabel
-    ? `Chào bạn, rất vui được trao đổi cho vị trí ${roleLabel}${lvl?' ('+lvl+')':''}.${projHint} Cứ trao đổi tự nhiên như đi làm nhé, mình vào phần mở đầu luôn: `
-    : 'Chào bạn, rất vui được trao đổi cùng bạn hôm nay. Cứ thoải mái chia sẻ thẳng thắn theo đúng trải nghiệm thật nhé, mình bắt đầu với câu mở đầu: ';
-   const reply=stripHtmlAndBidi(plan.next?intro+plan.next.question:'Ngành và cấp độ này chưa có câu hỏi trong bộ biên soạn hiện tại. Hãy chọn mục khác hoặc quay lại sau.',2500);
+    ? `Chào bạn, hôm nay mình sẽ trao đổi cùng bạn cho vị trí ${roleLabel}${lvl?' ('+lvl+')':''}.${projHint} Cứ nói chuyện thoải mái như đi phỏng vấn thật nhé — trước tiên, `
+    : 'Chào bạn, rất vui được trao đổi cùng bạn hôm nay. Cứ chia sẻ tự nhiên theo đúng trải nghiệm thật nhé — trước tiên, ';
+   const reply=stripHtmlAndBidi(plan.next ? intro + cleanQ1 : 'Ngành và cấp độ này chưa có câu hỏi phù hợp. Hãy chọn mục khác hoặc dán thêm JD nhé.',2500);
    data={interviewerReply:reply,reply,quickFeedback:'',quickEvaluation:'',interviewPhase:plan.next?'opening':'completed',decision:plan.next?'next_question':'complete'};
    }else if(plan.closingQa){
     const candidateQ = stripHtmlAndBidi(value.message, 1200);
@@ -405,10 +409,10 @@ QUY TẮC CHẤM NGHIÊM KHẮC (0–10):
 CHỐNG BỊA THÀNH TÍCH: Nếu câu trả lời phóng đại phi thực tế (VD: "20 năm KN" cho cấp Junior/Fresher, "thiết kế cho NASA/SpaceX" cụt lủn, "tăng 9000%", "giảm >100%", "100% không bao giờ lỗi"), bắt buộc đặt "fabricationDetected": true, "correctness": "incorrect", "score" <= 2.2 và "suggestedStarAnswer" rỗng.
 suggestedStarAnswer chỉ chọn CÂU NGUYÊN VĂN hoàn chỉnh từ candidateAnswer CỦA CHÍNH answerId đó; phần mơ hồ hoặc không tìm được để "".
 Trả DUY NHẤT JSON:
-{"qaBreakdown":[{"answerId":"answer-1","score":0,"correctness":"adequate|partial|incorrect","fabricationDetected":false,"suggestedStarAnswer":{"situation":"","task":"","action":"","result":""}}]}
+{"overallAdvice":"3–5 câu đánh giá tổng thể như Tech Lead/Senior HR debrief sau phỏng vấn thật: năng lực thực chiến nổi bật ở đâu, 2–3 lỗ hổng kỹ thuật/tư duy cần ôn gấp cho vị trí này và mẹo trả lời sắc bén hơn ở buổi phỏng vấn thật.","qaBreakdown":[{"answerId":"answer-1","score":0,"correctness":"adequate|partial|incorrect","fabricationDetected":false,"critique":"1–2 câu nhận xét cụ thể bằng giọng người thật: câu này làm được gì, hổng kiến thức nào và cách người có kinh nghiệm trả lời chuẩn.","suggestedStarAnswer":{"situation":"","task":"","action":"","result":""}}]}
 `;
       try {
-        modelResult = await callGeminiJSON(prompt, 'gemini-3-flash-preview', { timeoutMs: 12000, maxOutputTokens: 1200 });
+        modelResult = await callGeminiJSON(prompt, 'gemini-3-flash-preview', { timeoutMs: 14000, maxOutputTokens: 1600 });
       } catch {
         // Seamless fallback to deterministic rubric & STAR evaluation when Gemini is unavailable
         modelResult = { qaBreakdown: [] };
