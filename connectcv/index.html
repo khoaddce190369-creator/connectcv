@@ -1156,7 +1156,7 @@
 
       <div class="p-6 sm:p-8 space-y-5">
       <!-- Hàng 1: Ngành nghề + Vị trí ứng tuyển -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 spa-stagger-1">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 relative z-30 spa-stagger-1">
         <div class="md:col-span-5">
           <label for="intIndustrySelect" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Ngành nghề</label>
           <select id="intIndustrySelect" onchange="onSpaIndustrySelectChange(this.value)" class="input-upwork w-full font-semibold text-slate-800 border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15 transition-all duration-150 cursor-pointer">
@@ -1197,14 +1197,14 @@
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
           </div>
-          <div id="spaRoleSearchDropdown" class="hidden absolute z-40 left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.16)] overflow-hidden spa-dropdown-enter">
-            <div id="spaRoleSearchList" class="max-h-60 overflow-y-auto divide-y divide-slate-100"></div>
+          <div id="spaRoleSearchDropdown" class="hidden absolute z-50 left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-[0_14px_34px_-10px_rgba(15,23,42,0.18)] overflow-hidden spa-dropdown-enter">
+            <div id="spaRoleSearchList" class="max-h-60 overflow-y-auto overscroll-contain divide-y divide-slate-100"></div>
           </div>
         </div>
       </div>
 
       <!-- Hàng 2: Cấp độ + Giọng đọc -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 spa-stagger-2">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-20 spa-stagger-2">
         <div>
           <label for="intDifficultySelect" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Cấp độ</label>
           <select id="intDifficultySelect" class="input-upwork w-full font-semibold text-slate-800 border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15 transition-all duration-150 cursor-pointer">
@@ -1227,7 +1227,7 @@
 
       <div id="intSetupErrorBox" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium"></div>
 
-      <div class="spa-stagger-3">
+      <div class="relative z-10 spa-stagger-3">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
           <label for="intJdInput" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider">Mô tả công việc (JD)</label>
           <span id="spaProfileSyncBadge" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full"></span>
@@ -1235,7 +1235,7 @@
         <textarea id="intJdInput" rows="3" class="input-upwork w-full text-slate-800 border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15 transition-all duration-150" placeholder="Dán mô tả công việc (JD) nếu có..."></textarea>
       </div>
 
-      <div class="pt-1 flex flex-wrap items-center justify-end gap-3 spa-stagger-4">
+      <div class="pt-1 flex flex-wrap items-center justify-end gap-3 relative z-0 spa-stagger-4">
         <button onclick="startSpaVoiceInterview()" id="btnStartSpaVoice" class="group inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 text-xs sm:text-sm font-semibold tracking-wide shadow-xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.985] transition-all duration-200 cursor-pointer">
           <svg class="w-4 h-4 transition-transform duration-200 group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
           <span>Bắt đầu phỏng vấn</span>
