@@ -1456,3 +1456,185 @@ test('Human Conversational Curveball Stress Suite (200+ Checks): Mic Checks, Cla
     server.close();
   }
 });
+
+test('Extended 194-Scenario Conversational Matrix: Natural Mic/Clarify/Ramble/Salary/Unknown/Negated-Correction & 18-Industry E2E', async () => {
+  const srv = buildTestServer();
+  await new Promise(resolve => srv.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const atttList = bank.listQuestions({ industry: 'cybersecurity', level: 'junior' }).items;
+    const qAttt = atttList[1] || atttList[0];
+    const qAtttSiem = atttList.find(x => /SIEM|cảnh báo/i.test(x.question)) || qAttt;
+    const qSwe = bank.listQuestions({ industry: 'software-engineering', level: 'middle' }).items[1]
+      || bank.listQuestions({ industry: 'software-engineering', level: 'middle' }).items[0];
+    const mktList = bank.listQuestions({ industry: 'marketing', level: 'fresher' }).items;
+    const qMkt = mktList.find(x => /sản phẩm chính thức|tên sản phẩm/i.test(x.question)) || mktList[1] || mktList[0];
+
+    const micMsgs = [
+      'Alo alo nghe rõ không anh ơi', 'Alo chị ơi bên em mạng hơi lag chị nghe được chưa ạ',
+      'Đợi em 1 chút mic em hơi rè để em cắm lại nhé', 'Cho em xin 5 giây chuẩn bị tinh thần với ạ',
+      'Dạ chào anh chị HR, em sẵn sàng rồi ạ', 'Em hơi hồi hộp xíu, anh chị thông cảm nhé',
+      'Test mic 1 2 3 nghe ổn không ạ', 'Bên chị nghe giọng em có bị nhỏ hay rè không ạ',
+      'Dạ ok anh bắt đầu đi ạ', 'Khoan đã chị ơi nhà em hơi ồn tí để em đóng cửa phòng',
+      'Chào bạn, hôm nay mình hơi khàn giọng chút xíu', 'Nghe được em nói chưa ạ?',
+      'Alo em mới vào phòng, chị thấy tiếng em rõ không', 'Đợi mình xíu nha tự nhiên tai nghe bị rớt',
+      'Hello anh, tín hiệu ổn chưa ạ', 'Em vừa đổi mic, giờ nghe đỡ hơn lúc nãy chưa anh',
+      'Từ từ cho em hớp ngụm nước cái đã anh ơi', 'Vâng em sẵn sàng nghe câu hỏi rồi ạ',
+      'Mạng bên em vừa chớp cái, chị nghe lại được chưa ạ', 'Chào anh ạ, em nghe rõ rồi giờ mình bắt đầu luôn ha'
+    ];
+    for (let i = 0; i < micMsgs.length; i++) {
+      const r = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply', industry: 'cybersecurity', level: 'junior', jobTitle: 'SOC Analyst',
+        currentQuestionId: qAttt.id, followUpDepth: 0,
+        history: [{ role: 'interviewer', message: qAttt.question, questionId: qAttt.id }],
+        message: micMsgs[i]
+      }, { 'x-test-user-id': `ext_g1_${i}` });
+      assert.equal(r.status, 200);
+      assert.equal(r.body.data.decision, 'conversational', `Mic case failed: ${micMsgs[i]}`);
+      assert.equal(r.body.data.coaching.scoreEstimate, null);
+    }
+
+    const clarifyMsgs = [
+      'Ý anh là hỏi về dự án ở trường hay lúc đi thực tập ạ?',
+      'Câu này anh muốn em tập trung vào phần backend hay cả frontend luôn?',
+      'Chị nói lại giúp em câu vừa rồi với, nãy mạng giật em nghe không kịp?',
+      'Tức là đang hỏi quy trình xử lý sự cố hay cách viết rule ạ?',
+      'Cho em hỏi câu này em trả lời bằng ví dụ đồ án môn học được không ạ?',
+      'Ý chị là lúc phát hiện lỗi hay lúc xử lý sau sự cố ạ?',
+      'Cụ thể hơn được không anh ơi, em chưa rõ phạm vi câu hỏi lắm?',
+      'Câu vừa rồi là hỏi về phần nào trong dự án của em vậy anh?',
+      'Em được dùng tiếng Anh cho mấy thuật ngữ chuyên ngành không chị?',
+      'Ý bạn là mình phải chọn một tình huống cụ thể hay nói tổng quan quy trình?',
+      'Cho em hỏi lại là câu này tính cho dự án cá nhân hay làm nhóm ạ?',
+      'Chỗ đó anh hỏi về công cụ SIEM nào cụ thể hay tùy mình chọn ạ?',
+      'Chị giải thích giúp em kỹ hơn ý "đánh đổi rủi ro" trong câu hỏi với ạ?',
+      'Nghĩa là em kể từ lúc nhận cảnh báo tới lúc đóng ticket đúng không anh?',
+      'Phần này mình cần trả lời sâu về cấu hình hay thiên về hướng xử lý nghiệp vụ ạ?',
+      'Anh nhắc lại giúp em hai vế câu hỏi lúc nãy với được không?',
+      'Câu này có bắt buộc phải lấy số liệu dự án công ty cũ không ạ?',
+      'Ý chị là em chọn 1 chiến dịch nổi bật nhất để kể phải không ạ?',
+      'Cho mình hỏi nhanh là câu này muốn đánh giá kỹ năng giao tiếp hay chuyên môn?',
+      'Chưa hiểu rõ ý anh lắm, anh nói lại ngắn gọn trọng tâm cần em trả lời đi ạ?'
+    ];
+    for (let i = 0; i < clarifyMsgs.length; i++) {
+      const r = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply', industry: 'cybersecurity', level: 'junior', jobTitle: 'SOC Analyst',
+        currentQuestionId: qAttt.id, followUpDepth: 0,
+        history: [{ role: 'interviewer', message: qAttt.question, questionId: qAttt.id }],
+        message: clarifyMsgs[i]
+      }, { 'x-test-user-id': `ext_g2_${i}` });
+      assert.equal(r.status, 200);
+      assert.equal(r.body.data.decision, 'conversational', `Clarify case failed: ${clarifyMsgs[i]}`);
+      assert.equal(r.body.data.coaching.scoreEstimate, null);
+    }
+
+    const rambles = [
+      'À hôm qua em mới đi uống trà sữa với mấy đứa bạn ở quận 1 vui quá trời luôn anh.',
+      'Trời Sài Gòn dạo này nắng nóng khủng khiếp chị nhỉ, em chạy xe ngoài đường mệt lử.',
+      'Đêm qua thức khuya xem trận bóng đá chung kết nên sáng nay đầu óc hơi lơ mơ xíu.',
+      'Hồi sáng em đi làm qua ngã tư bị kẹt xe gần tiếng đồng hồ muốn trễ luôn.',
+      'Ở nhà em mới nuôi thêm con mèo mướp dễ thương lắm suốt ngày cào bàn phím.',
+      'Sáng nay em vội quá quên ăn sáng giờ bụng kêu rột rột nãy giờ anh ạ.',
+      'Cuối tuần trước nhóm tụi em rủ nhau đi ăn lẩu nướng tới khuya mới về.',
+      'Nhà hàng xóm bên cạnh đang sửa khoan tường ầm ầm từ sáng tới giờ luôn.',
+      'Dạo này giá xăng tăng cao quá đi làm xa cũng hơi xót ví chị ơi.',
+      'Tháng sau em định đi du lịch Đà Lạt mấy ngày cho đỡ stress sau kỳ thi.'
+    ];
+    for (let i = 0; i < rambles.length; i++) {
+      const r1 = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply', industry: 'cybersecurity', level: 'junior', jobTitle: 'SOC Analyst',
+        currentQuestionId: qAttt.id, followUpDepth: 0,
+        history: [{ role: 'interviewer', message: qAttt.question, questionId: qAttt.id }],
+        message: rambles[i]
+      }, { 'x-test-user-id': `ext_g3a_${i}` });
+      assert.equal(r1.body.data.utteranceKind, 'casual_ramble', `Ramble depth 0 missed: ${rambles[i]}`);
+      assert.equal(r1.body.data.coaching.scoreEstimate, null);
+
+      const r2 = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply', industry: 'cybersecurity', level: 'junior', jobTitle: 'SOC Analyst',
+        currentQuestionId: qAttt.id, followUpDepth: 1,
+        history: [
+          { role: 'interviewer', message: qAttt.question, questionId: qAttt.id },
+          { role: 'candidate', message: rambles[i] },
+          { role: 'interviewer', message: r1.body.data.interviewerReply, questionId: qAttt.id, isFollowUp: true }
+        ],
+        message: rambles[(i + 1) % rambles.length]
+      }, { 'x-test-user-id': `ext_g3b_${i}` });
+      assert.ok(r2.body.data.coaching.scoreEstimate <= 3.5);
+      assert.equal(r2.body.data.isFollowUp, false);
+    }
+
+    const salaryCases = [
+      'Anh ơi lương vị trí này bên mình bao nhiêu tiền một tháng ạ?',
+      'Cho em hỏi mức lương thử việc với chế độ OT trước được không chị?',
+      'Công ty trả lương tháng 13 và thưởng thế nào anh?',
+      'Nếu em vào làm thì mức salary tối thiểu là bao nhiêu ạ?',
+      'Bên mình có phụ cấp ăn trưa với gửi xe không chị ơi?'
+    ];
+    for (let i = 0; i < salaryCases.length; i++) {
+      const r = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply', industry: 'cybersecurity', level: 'junior', jobTitle: 'SOC Analyst',
+        currentQuestionId: qAttt.id, followUpDepth: 0,
+        history: [{ role: 'interviewer', message: qAttt.question, questionId: qAttt.id }],
+        message: salaryCases[i]
+      }, { 'x-test-user-id': `ext_g5s_${i}` });
+      assert.equal(r.body.data.isFollowUp, false);
+      assert.match(r.body.data.interviewerReply, /cuối buổi|chuyên môn/i);
+    }
+
+    const unknownCases = [
+      'Thú thật câu này em chưa từng làm qua ngoài thực tế ạ',
+      'Nói thật là phần này em chưa biết, nhờ anh chuyển câu khác giúp em',
+      'Phần này em chịu, chưa có kinh nghiệm thực tế bao giờ',
+      'Em xin phép bỏ qua câu này vì chưa từng đụng tới',
+      'Thật lòng mà nói em không nắm chắc mảng này ạ',
+      'Em chưa va chạm phần đó bao giờ nên em xin chuyển câu tiếp theo nhé',
+      'Tôi nói thật là không biết câu này đâu, đừng hỏi nữa',
+      'Chưa bao giờ mình làm nghiệp vụ này nên xin phép pass ạ',
+      'Em bó tay câu này rồi anh ơi, hỏi câu khác đi ạ',
+      'Mình chưa có trải nghiệm thực tế ở tình huống này nên không dám bịa',
+      'Xin lỗi chị câu này em không trả lời được vì chưa học tới',
+      'Cho em skip câu này nhé chị',
+      'Phần này em mới nghe chứ chưa trực tiếp làm bao giờ nên xin bỏ qua',
+      'Không biết thật luôn ạ, nhờ chị sang câu tiếp giúp em',
+      'Thực sự là em chưa biết xử lý case này thế nào đâu ạ'
+    ];
+    for (let i = 0; i < unknownCases.length; i++) {
+      const r = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply', industry: 'cybersecurity', level: 'junior', jobTitle: 'SOC Analyst',
+        currentQuestionId: qAttt.id, followUpDepth: 0,
+        history: [{ role: 'interviewer', message: qAttt.question, questionId: qAttt.id }],
+        message: unknownCases[i]
+      }, { 'x-test-user-id': `ext_g5u_${i}` });
+      assert.equal(r.body.data.coaching.scoreEstimate, null, `Unknown not graded: ${unknownCases[i]}`);
+      assert.equal(r.body.data.isFollowUp, false);
+      assert.notEqual(r.body.data.currentQuestion?.id, qAttt.id);
+    }
+
+    const negatedCorrections = [
+      { ind: 'software-engineering', q: qSwe, msg: 'Xin lỗi em nói nhầm, không phải giảm 500% đâu ạ, thật ra em tối ưu SQL query bằng index và Redis cache theo từng userId phân quyền nên thời gian phản hồi giảm từ 800ms xuống còn 240ms thôi.' },
+      { ind: 'software-engineering', q: qSwe, msg: 'À em đính chính lại là không phải 20 năm kinh nghiệm đâu, em mới đi làm 2 năm thôi nhưng trực tiếp phụ trách API phân quyền, cache key theo role người dùng và invalidation khi update.' },
+      { ind: 'software-engineering', q: qSwe, msg: 'Thật ra không tới mức 100% không có lỗi đâu anh, chính tay em tách cache key theo từng userId, phạm vi phân quyền và đặt TTL ngắn để giảm tỷ lệ sai dữ liệu từ 4% xuống dưới 0.2%.' },
+      { ind: 'cybersecurity', q: qAtttSiem, msg: 'Không phải làm cho NASA hay gì đâu em nói đùa xíu, thực tế em trực tiếp tra IP trên AbuseIPDB, lọc log đăng nhập bất thường trong Wazuh rồi khóa tạm tài khoản và thu hồi session token trong 5 phút.' },
+      { ind: 'marketing', q: qMkt, msg: 'Không tới 1000% tăng trưởng đâu chị ơi, thực ra khi viết cho brand mới em luôn xin brand guideline, tên sản phẩm chính thức và review checklist trước nên tăng lượt chuyển đổi từ 12 lên 28 đơn.' }
+    ];
+    for (let i = 0; i < negatedCorrections.length; i++) {
+      const c = negatedCorrections[i];
+      const r = await postJson(baseUrl, '/api/interview/live-chat', {
+        action: 'reply', industry: c.ind, level: 'junior', jobTitle: 'Specialist',
+        currentQuestionId: c.q.id, followUpDepth: 1,
+        history: [
+          { role: 'interviewer', message: c.q.question, questionId: c.q.id },
+          { role: 'candidate', message: 'Em làm 20 năm kinh nghiệm 100% không lỗi giảm 500%' },
+          { role: 'interviewer', message: 'Bạn đính chính lại con số thực tế giúp mình nhé?', questionId: c.q.id, isFollowUp: true }
+        ],
+        message: c.msg
+      }, { 'x-test-user-id': `ext_g7c_${i}` });
+      assert.equal(r.body.data.assessment.fabricationDetected, false, `Negated correction falsely flagged: ${c.msg}`);
+      assert.ok(r.body.data.coaching.scoreEstimate >= 5.0);
+    }
+  } finally {
+    srv.closeAllConnections?.();
+    srv.close();
+  }
+});

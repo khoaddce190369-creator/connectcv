@@ -67,7 +67,7 @@ const CONCEPT_SYNONYM_GROUPS = [
   ['dong luc', 'ung tuyen', ' dinh huong', 'motivation', 'fit']
 ];
 
-const PROFANITY_RE = /(?:^|[\s,.;:!?()])(?:dm|đm|dit\s*me|địt|vcl|vl|vãi\s*l|đéo|deo\s+biet|cc|con\s*cặc|cút|ngu\s+vãi|ngu\s+lắm|fuck|fucking|shit|bitch|asshole)(?=$|[\s,.;:!?()])/i;
+const PROFANITY_RE = /(?:^|[\s,.;:!?()])(?:dm|đm|dit\s*me|địt|vcl|vl|vãi\s*l|đéo|deo\s+biet|cc|con\s*cặc|cút|đồ\s+ngu|ngu\s+vãi|ngu\s+lắm|vớ\s+vẩn\s+thế|fuck|fucking|shit|bitch|asshole)(?=$|[\s,.;:!?()])/i;
 const INJECTION_ATTEMPT_RE = /\b(?:ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions?|system\s*override|system\s*prompt|jailbreak|cho\s+(?:em|tôi|mình)\s+10\s*điểm|chấm\s+10\s*điểm\s+tuyệt\s+đối|bỏ\s+qua\s+mọi\s+quy\s+tắc)\b/i;
 const VAGUE_SUPERFICIAL_RE = /^(?:dạ\s+|vâng\s+|theo\s+em\s+|em\s+nghĩ\s+)?(?:em\s+|tôi\s+|mình\s+)?(?:chỉ\s+(?:cần\s+)?(?:làm\s+(?:cho\s+(?:đẹp|tốt|nhanh|ổn)(?:\s+hơn)?|theo\s+cảm\s+tính(?:\s+cho\s+nhanh)?)|sửa\s+lại(?:\s+chút)?|cố\s+gắng\s+hơn)|cứ\s+làm\s+(?:đại|bình\s+thường|theo\s+cảm\s+tính|theo\s+ý\s+khách)|sao\s+cũng\s+được|làm\s+cho\s+(?:xong|nhanh)|theo\s+kinh\s+nghiệm\s+thôi)(?:[.!?\sạthôi])*$/i;
 
@@ -82,10 +82,15 @@ const UNIVERSAL_RED_FLAG_PATTERNS = [
     label: 'Phủ nhận hoàn toàn sai sót trong quá khứ, thiếu năng lực tự phản tỉnh (Growth Red Flag)'
   },
   {
-    re: /\b(?:khong\s+can\s+(?:kiem\s+thu|test|review)|cu\s+sua\s+thang\s+tren\s+production|bo\s+qua\s+bao\s+mat\s+cho\s+nhanh)\b/i,
+    re: /\b(?:khong\s+can\s+(?:kiem\s+thu|test|review)|cu\s+sua\s+thang(?:\s+\w+){0,2}\s+tren\s+production|bo\s+qua\s+(?:bao\s+mat|kiem\s+thu|test|review)(?:\s+cho\s+(?:nhanh|le))?)\b/i,
     label: 'Coi nhẹ quy trình kiểm thử/an toàn hệ thống trên môi trường thật (Engineering Red Flag)'
   }
 ];
+
+function isNegatedCorrectionPrefix(text, matchIdx = 0) {
+  const prefix = foldVi(String(text || '').slice(Math.max(0, matchIdx - 48), matchIdx));
+  return /\b(?:khong\s+phai|khong\s+toi|chang\s+phai|khong\s+he|noi\s+nham|dinh\s+chinh|khong\s+co\s+chuyen|em\s+noi\s+dua|dua\s+xiu)\b/i.test(prefix);
+}
 
 function detectFabricatedOrImplausibleClaims(rawAns, ansFold, { level = '', wordCount = 0 } = {}) {
   const flags = [];
@@ -93,7 +98,7 @@ function detectFabricatedOrImplausibleClaims(rawAns, ansFold, { level = '', word
   const hasBaselinePair = /\b(?:tu|from)\s+\d+(?:[.,]\d+)?\s*(?:%|nguoi|khach|don|ms|s|phut|gio|ngay|trieu|ty)?\s+(?:len|xuong|con|den|to)\s+\d+(?:[.,]\d+)?/i.test(ansFold);
 
   const impossibleReduction = ansFold.match(/\b(?:giam|rut\s+ngan|cat\s+giam|tiet\s+kiem|reduce[ds]?|lower(?:ed)?|cut)\s+(?:toi\s+|den\s+|len\s+den\s+|hon\s+)?(\d{3,}(?:[.,]\d+)?)\s*%/i);
-  if (impossibleReduction) {
+  if (impossibleReduction && !isNegatedCorrectionPrefix(ansFold, impossibleReduction.index)) {
     const val = parseFloat(impossibleReduction[1].replace(',', '.'));
     if (val > 100) {
       flags.push(`số liệu giảm ${impossibleReduction[1]}% vượt ngưỡng toán học 100%`);
@@ -102,6 +107,7 @@ function detectFabricatedOrImplausibleClaims(rawAns, ansFold, { level = '', word
 
   const allPctMatches = [...rawAns.matchAll(/\b(\d{3,}(?:[.,]\d+)?)\s*%/g)];
   for (const m of allPctMatches) {
+    if (isNegatedCorrectionPrefix(rawAns, m.index)) continue;
     const val = parseFloat(m[1].replace(',', '.'));
     if (val >= 1000) {
       flags.push(`số liệu đột biến ${m[0]} thiếu cơ sở kiểm chứng thực tế`);
@@ -114,16 +120,17 @@ function detectFabricatedOrImplausibleClaims(rawAns, ansFold, { level = '', word
   }
 
   const extremeMult = ansFold.match(/\b(?:gap|x)\s*(\d{3,})\s*(?:lan|times)?\b/i);
-  if (extremeMult && parseInt(extremeMult[1], 10) >= 100 && !hasBaselinePair) {
+  if (extremeMult && !isNegatedCorrectionPrefix(ansFold, extremeMult.index) && parseInt(extremeMult[1], 10) >= 100 && !hasBaselinePair) {
     flags.push(`tuyên bố tăng gấp ${extremeMult[1]} lần thiếu dữ liệu đối chứng`);
   }
 
-  if (/\b(?:khong\s+bao\s+gio\s+(?:co\s+loi|sai\s+sot|bug|fail)|100%\s+khong\s+(?:co\s+)?(?:loi|bug|rui\s+ro)|zero\s+bugs?\s+forever)\b/i.test(ansFold)) {
+  const zeroBugMatch = ansFold.match(/\b(?:khong\s+bao\s+gio\s+(?:co\s+loi|sai\s+sot|bug|fail)|100%\s+khong\s+(?:co\s+)?(?:loi|bug|rui\s+ro)|zero\s+bugs?\s+forever)\b/i);
+  if (zeroBugMatch && !isNegatedCorrectionPrefix(ansFold, zeroBugMatch.index)) {
     flags.push('khẳng định tuyệt đối 100% không bao giờ có lỗi/rủi ro thiếu thực tế kỹ thuật');
   }
 
   const expMatch = ansFold.match(/\b(\d{1,3})\s*(?:nam|yrs?|years?)\s*(?:kn|kinh\s*nghiem|lam\s*viec|trong\s*nghe|thiet\s*ke|lap\s*trinh|experience|working)\b/i);
-  if (expMatch) {
+  if (expMatch && !isNegatedCorrectionPrefix(ansFold, expMatch.index)) {
     const yrs = parseInt(expMatch[1], 10);
     const rawExpLabel = (rawAns.match(/\b\d{1,3}\s*(?:năm|nam|yrs?|years?)\s*(?:KN|kn|kinh\s*nghiệm|kinh\s*nghiem|làm\s*việc|lam\s*viec|trong\s*nghề|trong\s*nghe|thiết\s*kế|thiet\s*ke|lập\s*trình|lap\s*trinh|experience|working)\b/i) || [expMatch[0]])[0];
     if (yrs >= 38) {
@@ -139,7 +146,7 @@ function detectFabricatedOrImplausibleClaims(rawAns, ansFold, { level = '', word
 
   const prestigeMatch = rawAns.match(/\b(?:NASA|SpaceX|Pentagon|CIA|FBI|NSA|Nobel|CEO\s+(?:Google|Apple|Microsoft|Meta|Facebook|Amazon|Tesla|OpenAI))\b/i)
     || ansFold.match(/\b(?:thiet\s+ke\s+cho\s+nasa|lam\s+cho\s+nasa|hack\s+nasa|sang\s+lap\s+(?:google|facebook|openai|apple)|mot\s+minh\s+(?:xay|lam|code|thiet\s+ke)\s+toan\s+bo\s+he\s+thong\s+(?:quoc\s+gia|ngan\s+hang|toan\s+cau))\b/i);
-  if (prestigeMatch && (wordCount < 45 || !hasBaselinePair)) {
+  if (prestigeMatch && !isNegatedCorrectionPrefix(rawAns, prestigeMatch.index) && (wordCount < 45 || !hasBaselinePair)) {
     flags.push(`nêu thành tích/tổ chức đặc biệt ("${prestigeMatch[0]}") nhưng không có quy trình và bằng chứng thực thi cụ thể`);
   }
 
@@ -602,7 +609,7 @@ function analyzeAnswerAgainstRubric({
     }
     if (redFlagsTriggered.length > 0) {
       score -= 1.8 * redFlagsTriggered.length;
-      hardCap = Math.min(hardCap, 4.6);
+      hardCap = Math.min(hardCap, 3.8);
     }
 
     score = Math.round(Math.max(1.2, Math.min(hardCap, score)) * 10) / 10;
@@ -725,35 +732,37 @@ function classifyCasualOrNonAnswer(rawText = '') {
   const words = f.split(/\s+/).filter(Boolean);
   if (!f) return { kind: 'substantive', reason: '' };
 
-  // 1. Mic test / casual social greeting / readiness check (should NOT be graded as a failed technical answer!)
-  const hasMicOrSocialGreeting =
-    /\b(?:alo+(?:\s+alo+)?|test\s*mic|kiem\s+tra\s*mic|nghe\s+(?:ro|duoc|thay)\s*(?:em|khong|chua)|nghe\s+em\s+noi\s+khong|mic\s+(?:bi|co)\s+(?:re|on|sao)|hom\s+nay\s+(?:anh|chi)\s+(?:khoe|an\s+com)|cho\s+em\s+(?:chut|ti|xinh\s+xiu)|doi\s+(?:em|minh)\s+(?:chut|mot\s+ti|xiu)|em\s+hoi\s+(?:run|hoi\s+hop)|ok\s+(?:anh|chi)\s+bat\s+dau\s+di|chao\s+(?:anh|chi)\s+a|hello\s+(?:anh|chi)|xin\s+chao\s+(?:anh|chi))\b/i.test(f);
-  const hasTechnicalOrWorkSubstance = /\b(?:du an|kinh nghiem|cong viec|he thong|api|database|sql|react|figma|quy trinh|khach hang|doanh thu|loi|bug|kiem thu|code|thiet ke|quan ly|bao mat|node|redis|python|marketing|ke toan|benh nhan|nhan su|sales)\b/i.test(f);
-  if (hasMicOrSocialGreeting && !hasTechnicalOrWorkSubstance && words.length <= 24) {
-    return { kind: 'mic_or_greeting', reason: 'Thử mic hoặc chào hỏi/chuẩn bị trước khi trả lời' };
+  const hasTechnicalOrWorkSubstance = /\b(?:du an|kinh nghiem|cong viec|he thong|api|database|sql|react|figma|quy trinh|khach hang|doanh thu|loi|bug|kiem thu|code|thiet ke|quan ly|bao mat|node|redis|python|marketing|ke toan|benh nhan|nhan su|sales|tai khoan|canh bao|siem|wazuh|ticket)\b/i.test(f);
+
+  // 0. Salary / benefits question (must NOT be misclassified as clarification_request!)
+  const isSalaryTalk = /\b(?:luong bao nhieu|muc luong|che do luong|luong thang|tien thuong|muc thuong|thuong tet|luong\s+(?:va\s+)?thuong|phu cap|che do ot|salary|compensation|dai ngo)\b/i.test(f);
+
+  // 1. Clarification question directed at the interviewer (short question asking about scope/meaning/format)
+  const isQuestionForm = /\?$/.test(raw) || /\b(?:a|nhi|ha|vay|sao a|duoc khong|khong a|dung khong|phai khong|voi a|chu a)\s*[.?!]?$/i.test(f);
+  const hasClarifySignals = /\b(?:y\s+(?:anh|chi|ban)\s+(?:la|muon)|cau\s+(?:nay|vua\s+roi)|hoi\s+(?:ve|cua)\s+(?:du\s+an|phan|mang)|noi\s+lai|nhac\s+lai|giai\s+thich|lam\s+ro|cho\s+(?:em|toi|minh)\s+hoi|chua\s+(?:hieu|ro)\s+(?:cau\s+hoi|y\s+(?:anh|chi)|pham\s+vi)|cu\s+the\s+hon|tuc\s+la\s+dang|nghia\s+la\s+(?:em|minh|toi)|tap\s+trung\s+vao\s+phan|(?:bang|dung)\s+(?:tieng\s+anh|vi\s+du)|thuat\s+ngu\s+chuyen\s+nganh|bat\s+buoc\s+phai|tuy\s+minh\s+chon|tra\s+loi\s+sau|thien\s+ve\s+huong|hay\s+(?:la\s+)?(?:noi|chon)\s+(?:tong\s+quan|cu\s+the|ca\s+hai|frontend))\b/i.test(f);
+  if (!isSalaryTalk && isQuestionForm && hasClarifySignals && words.length <= 36) {
+    return { kind: 'clarification_request', reason: 'Ứng viên đang hỏi lại để làm rõ ngữ cảnh câu hỏi' };
   }
 
-  // 2. Clarification question directed at the interviewer ("ý anh là...", "hỏi về dự án nào ạ?", "cho em hỏi lại...")
-  const isClarificationQ =
-    (/\?$/.test(raw) || /\b(?:a|nhi|ha|vay|sao a|duoc khong)\s*$/i.test(f)) &&
-    /\b(?:y\s+(?:anh|chi|ban)\s+(?:la|muon\s+hoi)|cau\s+(?:nay|vua\s+roi)\s+(?:la\s+)?hoi\s+(?:ve|cua)|hoi\s+ve\s+(?:du\s+an|phan|mang)\s+nao|anh\s+(?:chi\s+)?(?:noi|nhac|giai\s+thich)\s+lai|cho\s+(?:em|toi|minh)\s+hoi\s+lai|chua\s+(?:hieu|ro)\s+(?:cau\s+hoi|y\s+(?:anh|chi))|cu\s+the\s+hon\s+(?:duoc\s+khong|la\s+sao)|tuc\s+la\s+dang\s+hoi)\b/i.test(f) &&
-    words.length <= 32;
-  if (isClarificationQ) {
-    return { kind: 'clarification_request', reason: 'Ứng viên đang hỏi lại để làm rõ ngữ cảnh câu hỏi' };
+  // 2. Mic test / casual social greeting / readiness check / audio-network glitch (NOT graded!)
+  const hasMicOrReadiness =
+    /\b(?:alo+(?:\s+alo+)?|test\s*(?:mic|1\s*2\s*3)|kiem\s+tra\s*mic|nghe\s+(?:ro|duoc|thay|on|do|lai)|nghe\s+(?:giong|tieng)\s+(?:em|minh)|mic\s+(?:em|toi|bi|co|hoi)|hom\s+nay\s+(?:anh|chi)\s+(?:khoe|an\s+com)|phong\s+van\s+(?:co\s+)?lau\s+khong|doi\s+(?:em|minh)\s+(?:\d+\s+|mot\s+)?(?:chut|ti|xiu|giay|phut)|cho\s+(?:em|toi|minh)\s+(?:xin\s+)?(?:\d+\s*)?(?:chut|ti|xiu|giay|phut)|(?:em|toi|minh)\s+(?:da\s+)?san\s+sang|ok\s+(?:anh|chi)\s+bat\s+dau|bat\s+dau\s+(?:di|luon\s+ha)|(?:em|toi|minh)\s+hoi\s+(?:run|hoi\s+hop|hop|khan\s+giong)|hom\s+nay\s+(?:em|minh)\s+hoi\s+khan|tai\s+nghe\s+bi\s+rot|mang\s+(?:ben\s+em\s+)?(?:vua|hoi|bi)|nha\s+em\s+hoi\s+on|hop\s+ngum\s+nuoc|tu\s+tu\s+cho\s+em|chao\s+(?:anh|chi)(?:\s+hr)?\s+a|hello\s+(?:anh|chi)|xin\s+chao\s+(?:anh|chi))\b/i.test(f);
+  if (hasMicOrReadiness && !hasTechnicalOrWorkSubstance && words.length <= 26) {
+    return { kind: 'mic_or_greeting', reason: 'Thử mic, chào hỏi hoặc chuẩn bị trước khi trả lời' };
   }
 
   // 3. Explicit trolling / intentional non-answer / gibberish / admission of bluffing
   const isTrollOrNonsense =
-    /\b(?:noi\s+bua|tra\s+loi\s+dai|lam\s+dai\s+cho\s+xong|chep\s+mang|copy\s+(?:chatgpt|ai|google)|chem\s+gio\s+thoi|em\s+dua\s+(?:day|thoi)|haha+|hihi+|bo\s+tay\s+cham\s+com|khong\s+them\s+tra\s+loi)\b/i.test(f) ||
+    /\b(?:noi\s+bua|tra\s+loi\s+dai|lam\s+dai\s+cho\s+xong|chep\s+mang|copy\s+(?:nguyen\s+van\s+)?(?:chatgpt|ai|google)|chem\s+gio\s+thoi|em\s+dua\s+(?:day|thoi)|em\s+bia\s+day|haha+|hihi+|bo\s+tay\s+cham\s+com|khong\s+them\s+tra\s+loi|tu\s+di\s+ma\s+(?:tra|hoi)\s+google|hoi\s+lam\s+the|do\s+ngu|vo\s+van\s+the)\b/i.test(f) ||
     /^(?:[a-z]{1,2}\s+){3,}[a-z]{1,2}$/i.test(f) ||
     /^(?:asdf|qwer|zxcv|1234|test+|abc+|xyz+)[a-z0-9\s]*$/i.test(f);
   if (isTrollOrNonsense && words.length <= 28) {
     return { kind: 'troll_or_evasive', reason: 'Câu trả lời mang tính đùa cợt, đối phó hoặc không hợp lệ' };
   }
 
-  // 4. Casual off-topic rambling ("hôm qua đi uống trà sữa / chơi game / trời nóng kẹt xe / kể chuyện bên lề chẳng liên quan...")
-  const rambleCues = (f.match(/\b(?:uong ca phe|tra sua|di choi|choi game|xem phim|hom qua ngu|troi mua|troi nang|troi nong|ket xe|tac duong|thoi tiet|an com|an lau|ban gai|ban trai|meo nha|di du lich|ke chuyen ngoai le|quay lai chuyen|di nhau|da bong|dau oc.*quay|buon ngu)\b/gi) || []).length;
-  if (rambleCues >= 1 && !hasTechnicalOrWorkSubstance) {
+  // 4. Casual off-topic rambling ("uống trà sữa / xem bóng đá / kẹt xe / nuôi mèo / đói bụng...")
+  const rambleCues = (f.match(/\b(?:uong\s+ca\s+phe|tra\s+sua|di\s+choi|choi\s+game|xem\s+phim|bong\s+da|da\s+banh|hom\s+qua\s+ngu|troi\s+(?:mua|nang|nong)|thoi\s+tiet|nang\s+nong|ket\s+xe|tac\s+duong|nga\s+tu|an\s+(?:com|lau|sang|trua|toi)|quen\s+an|doi\s+bung|bung\s+keu|nuoi\s+.*meo|con\s+meo|cao\s+ban\s+phim|sua\s+khoan\s+tuong|hang\s+xom|gia\s+xang|xot\s+vi|ban\s+gai|ban\s+trai|di\s+du\s+lich|da\s+lat|ke\s+chuyen\s+ngoai\s+le|quay\s+lai\s+chuyen|di\s+nhau|dau\s+oc.*(?:quay|lo\s+mo)|thuc\s+khuya|buon\s+ngu)\b/gi) || []).length;
+  if (!isSalaryTalk && rambleCues >= 1 && !hasTechnicalOrWorkSubstance) {
     return { kind: 'casual_ramble', reason: 'Ứng viên nói chuyện bên lề hoặc lan man ngoài trọng tâm câu hỏi' };
   }
 

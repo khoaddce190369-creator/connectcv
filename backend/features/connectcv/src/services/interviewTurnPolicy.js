@@ -50,20 +50,32 @@ function detectTurnIntent(candidateAnswer) {
     return { type: 'hint', reason: 'explicit_hint_request' };
   }
 
-  const intro = '(?:(?:da|vang|xin loi|sorry|well|thuc ra|that ra|thanh that ma noi)[,!. ]+)*';
+  const intro = '(?:(?:da|vang|xin loi|sorry|well|thuc ra|that ra|thu that|noi that(?: la| ma noi)?|that long(?: ma noi)?|thanh that ma noi)[,!. ]+)*';
   const speaker = '(?:(?:em|toi|minh|tui|i|we)\\s+)?';
-  const politeEnd = '(?:[,.!? ]*(?:a|nhe|nha|voi|giup (?:em|toi|minh)|duoc khong|please))*[.!? ]*';
+  const politeEnd = '(?:[,.!? ]*(?:a|nhe|nha|voi|giup (?:em|toi|minh)|di|duoc khong|please|chi|anh|oi))*[.!? ]*';
 
-  const command = '(?:bo qua(?: cau(?: hoi)?(?: nay)?)?|xin phep bo qua|chuyen(?: sang)?(?: cau(?: hoi)?| chu de)(?: khac| tiep theo| moi)|doi(?: sang)? cau(?: hoi)? khac|qua cau(?: hoi)? (?:khac|tiep theo)|cau(?: hoi)? (?:khac|tiep theo)(?: di)?|skip(?: this)?(?: question)?|move (?:on|to (?:another|the next) question)|next question|pass)';
-  const skip = new RegExp('^' + intro + '(?:(?:cho|xin|vui long|hay|please|can we|could we)\\s+)?' + speaker + '(?:(?:muon|xin|duoc|phep|want to|would like to)\\s+)?' + command + politeEnd + '$');
+  const command = '(?:bo qua(?: cau(?: hoi)?(?: nay)?)?|xin(?: phep)? bo qua|chuyen(?: sang)?(?: cau(?: hoi)?| chu de)(?: khac| tiep theo| moi)|doi(?: sang)? cau(?: hoi)? khac|qua cau(?: hoi)? (?:khac|tiep theo)|cau(?: hoi)? (?:khac|tiep theo)(?: di)?|skip(?: this)?(?: question)?|move (?:on|to (?:another|the next) question)|next question|pass)';
+  const skip = new RegExp('^' + intro + '(?:(?:cho|xin|vui long|hay|please|can we|could we)\\s+)?' + speaker + '(?:(?:muon|xin(?: phep)?|cho|duoc|phep|want to|would like to)\\s+)?' + command + politeEnd + '$');
   if (skip.test(text)) return { type: 'skip', reason: 'explicit_skip_request' };
+
+  const flexibleSkipRe = /\b(?:xin\s+(?:phep\s+)?(?:bo\s+qua|pass)|cho\s+(?:em|toi|minh)\s+(?:skip|bo\s+qua|xin\s+pass)|chuyen\s+(?:sang\s+)?cau\s+(?:khac|tiep)|hoi\s+cau\s+khac\s+di|sang\s+cau\s+tiep\s+giup)\b/u;
+  if (flexibleSkipRe.test(text) && text.length <= 160 && !/\b(?:nhung|tuy nhien)\s+(?:em|toi|minh)\s+(?:da|co|tung)\b/u.test(text)) {
+    return { type: 'skip', reason: 'explicit_skip_request' };
+  }
 
   const directMoveOn = new RegExp('^' + intro + '(?:em|toi|minh|i|we)\\b.{0,220}\\b(?:xin (?:qua|chuyen sang) cau khac|cho (?:em|toi|minh) (?:qua|chuyen sang) cau khac|bo qua cau nay|can we move on|could we move on)' + politeEnd + '$');
   if (directMoveOn.test(text)) return { type: 'skip', reason: 'explicit_skip_request' };
 
-  const questionLead = '(?:(?:cau(?: hoi)?(?: nay)?|cai nay|phan nay|chi tiet nay|co che nay|noi dung nay|mang nay|viec nay)\\s+)?';
+  const questionLead = '(?:(?:cau(?: hoi)?(?: nay)?|cai nay|phan nay|chi tiet nay|co che nay|noi dung nay|mang nay|viec nay|case nay)\\s+)?';
   const surrender = new RegExp('^' + intro + questionLead + speaker + '(?:chiu|bo tay|kho qua(?: em chua tra loi duoc)?|bi qua)(?: roi| thoi| mat roi)?(?:[.!?, ]*(?:cau khac di|chuyen cau khac|a|nhe|nha))*[.!? ]*$');
   if (surrender.test(text)) return { type: 'no_answer', reason: 'explicit_no_answer' };
+
+  // Broad natural admission of not knowing / having no real experience when short and lacking technical execution answer
+  const honestUnknownCore = /\b(?:(?:em|toi|minh)\s+)?(?:chua\s+(?:tung\s+|bao\s+gio\s+(?:(?:em|toi|minh)\s+)?)?(?:lam(?:\s+qua)?|va\s+cham|dung\s+toi|hoc\s+toi|co\s+(?:kinh\s+nghiem|trai\s+nghiem)|biet)|(?:chua|khong)\s+(?:biet|nam\s+chac|tra\s+loi\s+duoc|dam\s+bia)|bo\s+tay|em\s+chiu)\b/u;
+  const hasRealAnswerSubstance = /\b(?:em\s+da\s+(?:cau\s+hinh|viet|trien\s+khai|tao|xay|kiem\s+tra|toi\s+uu|chay)|quy\s+trinh|redis|sql|wazuh|burp|figma)\b/u;
+  if (honestUnknownCore.test(text) && text.length <= 160 && !hasRealAnswerSubstance.test(text)) {
+    return { type: 'no_answer', reason: 'explicit_no_answer' };
+  }
 
   const unknownVi = new RegExp(
     '^' + intro + questionLead + speaker +
@@ -737,9 +749,9 @@ function groundLiveAssessment(model, input) {
   }
 
   const ansFold = fold(input.candidateAnswer);
-  const isMidSalaryQuestion = /\b(?:luong bao nhieu|muc luong|che do luong|salary|compensation|bao nhieu tien mot thang)\b/.test(ansFold) &&
+  const isMidSalaryQuestion = /\b(?:luong bao nhieu|muc luong|che do luong|luong thang|tien thuong|muc thuong|thuong tet|luong\s+(?:va\s+)?thuong|phu cap|che do ot|salary|compensation|bao nhieu tien mot thang|dai ngo)\b/.test(ansFold) &&
     !/motivation-compensation/.test(String(input.currentTopic || '')) &&
-    ansFold.length < 140;
+    ansFold.length < 160;
 
   const chunks = new Set(String(input.candidateAnswer || '').split(/(?<=[.!?;])\s+|\n+/u).map(matchKey).filter(Boolean));
   const proposed = Array.isArray(model?.answerEvidence) ? model.answerEvidence : [];
